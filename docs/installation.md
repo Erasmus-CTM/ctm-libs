@@ -88,7 +88,12 @@ exercises that only AI feedback can assess stops that build until
 
 Every cogwheel opens the same settings dialog. Copy mode needs no account and
 makes no provider request. Direct API mode uses an OpenAI-compatible endpoint,
-model and personal key entered in the browser. Institutional defaults belong in
+model and personal key entered in the browser. Claude works directly too: with
+the base URL `https://api.anthropic.com/v1`, requests go to Anthropic's Messages
+API through the official Anthropic SDK, which is loaded only then
+(`feedback/anthropic-sdk.js`, built from the version pinned in `package.json` by
+`node scripts/build-anthropic-sdk.cjs`). Feedback asks for low effort and problem
+generation for medium effort. Institutional defaults belong in
 Quarto metadata; never put keys in the project (a key there stops the render):
 
 ```yaml
