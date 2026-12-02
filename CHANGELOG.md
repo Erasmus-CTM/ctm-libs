@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- AI feedback works with Claude: a base URL on api.anthropic.com (the new
+  "Claude (Anthropic)" entry under paid services) uses Anthropic's Messages API
+  through the official Anthropic SDK instead of chat/completions. Before, the
+  browser blocked these requests ("NetworkError when attempting to fetch
+  resource"): the API accepts a web page only with the SDK's browser opt-in
+  header. The SDK (`feedback/anthropic-sdk.js`, 1.16.0, Apache-2.0) is loaded
+  only when Claude is used. Feedback asks for low effort and generation for
+  medium (a model without effort is asked again without it); models with a
+  refusal fallback get `fallbacks: "default"`. "Fetch models" lists Claude
+  models too. CI checks the vendored file against the pinned SDK.
 - Settings: a page shows one gear. A component with its own page-level button
   (the Pyodide status row) hands it to `CTMSettings.mount(container, button)`,
   which moves the toolbar there instead of adding a second gear. Sections keep a
