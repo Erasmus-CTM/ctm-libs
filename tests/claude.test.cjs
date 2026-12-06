@@ -87,3 +87,69 @@ test('Other providers still use chat/completions', async () => {
   assert.equal(r.calls[0].url, 'https://example.invalid/v1/chat/completions');
   assert.equal(r.calls[0].headers.get('authorization'), 'Bearer test-only');
 });
+
+// Bounds of a Claude reply (P01/P02), with a stream we control.
+const ev = (event, data) => 'event: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n';
+const start = ev('message_start', { type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'c', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } });
+const blockStart = ev('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } });
+const delta = t => ev('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: t } });
+const tail = ev('content_block_stop', { type: 'content_block_stop', index: 0 }) + ev('message_delta', { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 5 } }) + ev('message_stop', { type: 'message_stop' });
+// A body we control: chunks pushed on a schedule; records cancel().
+function body(chunks, { keepOpen = false, everyMs = 0 } = {}) {
+  const state = { cancelled: false };
+  const enc = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(c) {
+      state.ctl = c;
+      for (const ch of chunks) { if (everyMs) await new Promise(r => setTimeout(r, everyMs)); if (state.cancelled) return; c.enqueue(enc.encode(ch)); }
+      if (!keepOpen) c.close();
+    },
+    cancel() { state.cancelled = true; }
+  });
+  return { get ctl() { return state.ctl; }, state, response: () => new Response(stream, { status: 200, headers: { 'content-type': 'text/event-stream' } }) };
+}
+const boundedClient = (fetch, deps = {}) => F.createClient({ baseUrl: 'https://api.anthropic.com/v1', model: 'claude-haiku-5-5', apiKey: 'x' }, { fetch, anthropic, ...deps });
+// Like a browser: aborting the request's signal errors the body.
+const fetchOf = b => async (url, init) => { init.signal?.addEventListener('abort', () => { b.state.abortedBySignal = true; try { b.ctl.error(new DOMException('aborted', 'AbortError')); } catch {} }); return b.response(); };
+
+
+const inTime = (promise, ms = 3000) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('hung')), ms))]);
+test('Claude bounds: a silent stream ends as TIMEOUT and aborts the request', async () => {
+  const b = body([start, blockStart, delta('Hi')], { keepOpen: true });
+  await assert.rejects(inTime(boundedClient(fetchOf(b), { timeoutMs: 300 }).request(fixtures.writing)), e => e.code === 'TIMEOUT' && /sent nothing new/.test(e.message));
+  assert.equal(b.state.abortedBySignal, true);
+});
+test('Claude bounds: a stream that keeps sending ends after twice the budget', async () => {
+  const b = body([start, blockStart, ...Array.from({ length: 100 }, () => delta('.'))], { keepOpen: true, everyMs: 100 });
+  await assert.rejects(inTime(boundedClient(fetchOf(b), { timeoutMs: 400 }).request(fixtures.writing)), e => e.code === 'TIMEOUT' && /took longer than/.test(e.message));
+});
+test('Claude bounds: more than 100,000 characters fail as OUTPUT_LIMIT while streaming', async () => {
+  const b = body([start, blockStart, delta('a'.repeat(60000)), delta('b'.repeat(60000)), tail], { keepOpen: true });
+  await assert.rejects(inTime(boundedClient(fetchOf(b)).request(fixtures.writing)), e => e.code === 'OUTPUT_LIMIT');
+});
+test('Claude bounds: the learner cancelling ends as ABORTED', async () => {
+  const b = body([start, blockStart, delta('Hi')], { keepOpen: true });
+  const ac = new AbortController();
+  setTimeout(() => ac.abort(), 100);
+  await assert.rejects(inTime(boundedClient(fetchOf(b)).request(fixtures.writing, { signal: ac.signal })), e => e.code === 'ABORTED');
+});
+test('Claude bounds: a clean close in the middle of a message is STREAM_INCOMPLETE', async () => {
+  const b = body([start, blockStart, delta('Partial answer that broke off')]);
+  await assert.rejects(inTime(boundedClient(fetchOf(b)).request(fixtures.writing)), e => e.code === 'STREAM_INCOMPLETE');
+});
+test('Claude bounds: a close before any message is STREAM_INCOMPLETE', async () => {
+  const b = body([]);
+  await assert.rejects(inTime(boundedClient(fetchOf(b)).request(fixtures.writing)), e => e.code === 'STREAM_INCOMPLETE');
+});
+test('Claude bounds: a body that ignores the abort still settles', async () => {
+  const b = body([start, blockStart, delta('Hi')], { keepOpen: true });
+  const ignoring = async () => b.response();
+  await assert.rejects(inTime(boundedClient(ignoring, { timeoutMs: 300 }).request(fixtures.writing)), e => e.code === 'TIMEOUT');
+});
+test('Claude: the client does not retry by itself', async () => {
+  assert.equal(F.claudeOptions('k', 'https://api.anthropic.com').maxRetries, 0);
+  let calls = 0;
+  const fetch = async () => { calls++; return new Response('{}', { status: 500, headers: { 'content-type': 'application/json' } }); };
+  await assert.rejects(inTime(boundedClient(fetch).request(fixtures.writing)), e => e.code === 'HTTP');
+  assert.equal(calls, 1);
+});

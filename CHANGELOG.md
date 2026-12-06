@@ -44,9 +44,14 @@
   after twice the budget (600 s for generation). Each limit cancels the reader.
   The feedback interface shows these failures and timeouts in the learner's
   language.
-- The Claude (Anthropic SDK) stream has the same bounds as the other streams
-  (P01/P02): it ends after the deadline of twice the time budget, and answer
-  text over 100,000 characters fails as `OUTPUT_LIMIT`.
+- The Claude (Anthropic SDK) stream has the bounds of the other streams
+  (P01/P02): it ends after the time budget without a stream event (the SDK
+  drops keep-alive `ping` events, so a provider that sends only those times
+  out) and after twice the budget in all; answer text over 100,000 characters
+  fails as `OUTPUT_LIMIT` while it streams; a reply that closes before its
+  message ends fails as `STREAM_INCOMPLETE`; a stopped request ends even when
+  the connection ignores the abort. The SDK no longer repeats a failed request
+  by itself (`maxRetries: 0`).
 - AI feedback works with Claude: a base URL on api.anthropic.com (the new
   "Claude (Anthropic)" entry under paid services) uses Anthropic's Messages API
   through the official Anthropic SDK instead of chat/completions. Before, the
