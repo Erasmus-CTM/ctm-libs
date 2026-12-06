@@ -53,7 +53,7 @@ test('changing generation-only fields does not reset a teaching hint counter',as
  const levels=[];const api=w.AIFeedback.attach({integration:'math-exercise',id:'original',button:w.document.querySelector('button'),output:w.document.querySelector('#out'),client:{request:async request=>{levels.push(request.feedback.level);return {text:'A hint',format:'markdown'};}},getRequest:()=>({profile:'mathematics',task:'Find x',responses:[{id:'x',value:'1'}],feedback:{language:'en'}})});
  await api.request();w.__aiFeedbackPolicies.layers[0].policies.shared.harder='TWO';await api.request();assert.deepEqual(levels,[1,2]);const ephemeral=w.AIFeedback.attach({integration:'math-exercise',id:'',button:w.document.createElement('button'),output:w.document.createElement('div'),client:{request:async()=>({text:'A hint',format:'markdown'})},getRequest:()=>({profile:'mathematics',task:'Find x',responses:[{id:'x',value:'1'}],feedback:{language:'en'}})});await ephemeral.request();assert.equal(w.sessionStorage.getItem('null|policy'),null);w.close();
 });
-test('Fetch models populates identical independent feedback and generation dropdowns',async()=>{
+test('Fetch models offers the same list in both model fields; each field keeps its own choice',async()=>{
  const w=new JSDOM('',{url:'https://course.invalid/task',runScripts:'outside-only'}).window;
  w.AbortSignal=AbortSignal;
  const calls=[];
@@ -63,13 +63,18 @@ test('Fetch models populates identical independent feedback and generation dropd
  w.AIFeedback.openSettings();
  const buttons=[...w.document.querySelectorAll('button')];
  await buttons.find(button=>button.textContent==='Fetch models').onclick();
- const feedback=w.document.querySelector('select[aria-label="Model"]');
- const generation=w.document.querySelector('select[aria-label="Model for generating problems"]');
- assert.ok(feedback&&!feedback.hidden);assert.ok(generation&&!generation.hidden);
- assert.deepEqual([...feedback.options].map(o=>o.value),[...generation.options].map(o=>o.value));
+ const feedback=w.document.getElementById('ai-feedback-model'),generation=w.document.getElementById('ai-feedback-generatorModel');
  assert.equal(feedback.value,'fast-model');assert.equal(generation.value,'reasoning-model');
- generation.value='another-model';generation.onchange();
- feedback.value='reasoning-model';feedback.onchange();
+ // The ▾ of each model field opens its list of the fetched models.
+ const menu=input=>{const toggle=w.document.querySelector('[aria-controls="'+input.id+'-menu"]');assert.ok(toggle&&!toggle.hidden);toggle.click();return w.document.getElementById(input.id+'-menu');};
+ const values=m=>[...m.querySelectorAll('.ai-feedback-preset')].map(o=>o.dataset.value);
+ const feedbackMenu=menu(feedback);
+ assert.deepEqual(values(feedbackMenu),['fast-model','reasoning-model','another-model']);
+ feedbackMenu.querySelector('[data-value="reasoning-model"]').click();
+ const generationMenu=menu(generation);
+ assert.deepEqual(values(generationMenu),['fast-model','reasoning-model','another-model']);
+ generationMenu.querySelector('[data-value="another-model"]').click();
+ assert.equal(feedback.value,'reasoning-model');assert.equal(generation.value,'another-model');
  buttons.find(button=>button.textContent==='Save settings').onclick();
  const cfg=w.AIFeedback.loadConfig();assert.equal(cfg.model,'reasoning-model');assert.equal(cfg.generatorModel,'another-model');
  assert.equal(calls.length,1);assert.equal(calls[0].url,'https://provider.invalid/v1/models');assert.equal(calls[0].options.headers.Authorization,'Bearer test-key');
@@ -83,7 +88,7 @@ test('generation selector registers with PR48 shared Settings and keeps the stan
  w.AIFeedback.saveConfig({mode:'api',baseUrl:'https://provider.invalid',model:'fast',generatorModel:'reasoning',storage:'local'});
  w.AIFeedback.settingsButton('en').click();assert.equal(opened,'ai');assert.equal(registered.id,'ai');assert.equal(registered.content.tagName,'DIV');
  assert.equal(registered.content.getAttribute('aria-labelledby'),'ctm-settings-ai-title');assert.equal(w.document.querySelectorAll('dialog.ai-feedback-settings').length,0);
- const generator=[...registered.content.querySelectorAll('label')].find(el=>el.firstChild.textContent==='Model for generating problems').querySelector('input');assert.equal(generator.value,'reasoning');
+ const generator=registered.content.querySelector('#ai-feedback-generatorModel');assert.equal(generator.value,'reasoning');
  [...registered.content.querySelectorAll('button')].find(b=>b.textContent==='Save settings').click();assert.equal(closed,1);assert.equal(w.AIFeedback.loadConfig().generatorModel,'reasoning');w.close();
 });
 

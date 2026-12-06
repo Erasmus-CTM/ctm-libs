@@ -44,6 +44,38 @@
   after twice the budget (600 s for generation). Each limit cancels the reader.
   The feedback interface shows these failures and timeouts in the learner's
   language.
+- The Claude (Anthropic SDK) stream has the same bounds as the other streams
+  (P01/P02): it ends after the deadline of twice the time budget, and answer
+  text over 100,000 characters fails as `OUTPUT_LIMIT`.
+- AI feedback works with Claude: a base URL on api.anthropic.com (the new
+  "Claude (Anthropic)" entry under paid services) uses Anthropic's Messages API
+  through the official Anthropic SDK instead of chat/completions. Before, the
+  browser blocked these requests ("NetworkError when attempting to fetch
+  resource"): the API accepts a web page only with the SDK's browser opt-in
+  header. The SDK (`feedback/anthropic-sdk.js`, 1.16.0, Apache-2.0) is loaded
+  only when Claude is used. Feedback asks for low effort and generation for
+  medium (a model without effort is asked again without it); models with a
+  refusal fallback get `fallbacks: "default"`. "Fetch models" lists Claude
+  models too. CI checks the vendored file against the pinned SDK.
+- Settings: a page shows one gear. A component with its own page-level button
+  (the Pyodide status row) hands it to `CTMSettings.mount(container, button)`,
+  which moves the toolbar there instead of adding a second gear. Sections keep a
+  fixed order: AI feedback, answers & storage, then component sections. The four
+  storage buttons sit in a 2×2 grid (one column on narrow screens).
+- AI feedback settings: the API base URL field offers, through a ▾ at its edge,
+  providers students can use for free (OpenRouter, Cerebras, Google Gemini,
+  Mistral) and local servers (Ollama, LM Studio); all allow requests from a web
+  page. The field stays free text. An ⓘ next to it explains how to get a key for
+  the provider the URL belongs to, with a link. After "Fetch models" both model
+  fields offer the models through the same ▾ and narrow the list while typing;
+  free models come first when the provider reports prices. The two extra model
+  selects are gone, and a new fetch clears an earlier error.
+- Fixed: package loading no longer writes its progress ("Loading sympy",
+  "Loaded mpmath, sympy", "No new packages to load") into a cell's output or
+  a checker's evidence. Since Pyodide 0.27.7 (#5621), `loadPackage` prints
+  it to the `stdout` given to `loadPyodide`; the worker now passes a silent
+  `messageCallback` unless the caller gives its own. Errors still reach
+  stderr.
 - Image feedback activities can opt into one correction exchange with
   `corrections="true"`. A short clarification is checked against the original
   image and preceding feedback; the replacement restarts at hint 1. Later hints
