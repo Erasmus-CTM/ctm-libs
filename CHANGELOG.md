@@ -2,6 +2,56 @@
 
 ## Unreleased
 
+- A streamed reply that is complete (a `finish_reason`) and then goes quiet
+  ends as a success after a short grace period (2 s), instead of an idle
+  timeout: a provider that keeps the connection open after finishing no longer
+  turns a finished answer into an error (internal audit of 20 Nov).
+- Two ctm-libs installations on one page stop it also when they carry the
+  same version with different files (B1 of the 30 Oct audit): the guard
+  compares a digest of each installation's files, not only the version,
+  because the version alone stayed 0.9.0 across many changes. The digest
+  covers every file (`feedback/`, `runtime/`, `ui/`, `locales/`,
+  `read-settings.ts` too), skips dotfiles such as `.DS_Store`, and reads CRLF
+  as LF; a folder inside `lua/` no longer crashes the render.
+- CI tests against ctm-checkers 4cff6aa, the commit the CTM Assessment package
+  ships (H3); it used 57823df.
+- `ctm-assessment: exam: true` makes an exam build: AI feedback and
+  similar-problem generation are off as with `ai-feedback: enabled: false`,
+  whatever the profiles and pages say (any level can set it, none can unset
+  it), and assets must be local (another value stops the render). Each page's
+  render says it is an exam build. Local builds without `exam` keep the warning
+  that AI feedback needs an internet connection. `exam: true` and
+  `ai-feedback: enabled: false` also count in `metadata-files` and
+  `format: html:` metadata at any level when the page has its own map of the
+  section, which Quarto's merged metadata then drops (M18).
+- A local build of a page with STACK questions (`.stack-question` blocks) stops
+  and names the page: they need the online build, because Maxima and SymPy are
+  not in the offline bundle. The JSXGraph-board stop names the page too.
+  The STACK stop is in `ctm.checkers.use("stack")`, which every STACK card
+  calls, so it also holds with `filters: [ctm-stack]` or `[ctm-stack,
+  ctm-assessment]`, where ctm-stack converts the blocks before ctm-libs' pass
+  or the pass never runs (X-2). The jsxgraph filter does not use ctm-libs:
+  its stop still needs ctm-libs' pass to run first.
+- Streamed replies (generation, solving) are bounded. A stream ends at
+  `[DONE]`, without reading or appending what follows. A `finish_reason`
+  marks the reply complete, but reading goes on to `[DONE]` or the end of the
+  stream, so content after it is kept (P01: the first `finish_reason` had cut
+  `[A,stop][B][C,stop]` to "A"). One that closes before either fails as
+  `STREAM_INCOMPLETE` instead of showing a clipped reply as complete. Answer text over 100,000 characters (streamed or
+  not) and an event line over 1 MiB fail as `OUTPUT_LIMIT` before they are
+  kept. Only content, reasoning and the finish renew the time budget, so
+  keep-alive comments no longer hold a request open; every stream also ends
+  after twice the budget (600 s for generation). Each limit cancels the reader.
+  The feedback interface shows these failures and timeouts in the learner's
+  language.
+- The Claude (Anthropic SDK) stream has the bounds of the other streams
+  (P01/P02): it ends after the time budget without a stream event (the SDK
+  drops keep-alive `ping` events, so a provider that sends only those times
+  out) and after twice the budget in all; answer text over 100,000 characters
+  fails as `OUTPUT_LIMIT` while it streams; a reply that closes before its
+  message ends fails as `STREAM_INCOMPLETE`; a stopped request ends even when
+  the connection ignores the abort. The SDK no longer repeats a failed request
+  by itself (`maxRetries: 0`).
 - AI feedback works with Claude: a base URL on api.anthropic.com (the new
   "Claude (Anthropic)" entry under paid services) uses Anthropic's Messages API
   through the official Anthropic SDK instead of chat/completions. Before, the

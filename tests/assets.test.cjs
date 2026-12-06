@@ -40,7 +40,7 @@ const table = JSON.parse(fs.readFileSync(path.join(C.library, 'assets.json'), 'u
 const runtime = fs.readFileSync(path.join(C.library, 'runtime', 'pyodide-runtime.js'), 'utf8');
 const pyVersion = runtime.match(/var indexURL = '[^']+\/v([^/]+)\/full\/';/)[1];
 function render(dir) { return C.render(dir, [], {CTM_COMPONENT_DEV: '1'}); }
-function project({local = true, resources = true, theme = true, extra = '', front = '', nested = false, manifest = true, body = ''} = {}) {
+function project({local = true, resources = true, theme = true, extra = '', front = '', nested = false, manifest = true, body = '', ai = false, exam = false} = {}) {
   const dir = C.tempdir('ctm-assets-');
   C.install(dir); C.installProbe(dir);
   const file = nested ? 'sub/page.qmd' : 'page.qmd';
@@ -49,7 +49,7 @@ function project({local = true, resources = true, theme = true, extra = '', fron
   C.write(dir, {
     '_quarto.yml': 'project:\n  type: default\n  render: [' + file + ']\n' + (resources ? '  resources: ["_ctm-assets/**"]\n' : '') +
       'filters: [ctm-libs, probe]\n' + (theme ? 'format:\n  html:\n    theme: [default, offline.scss]\n' : 'format: html\n') +
-      'ctm-assessment:\n  assets: ' + (local ? 'local' : 'cdn') + '\nai-feedback:\n  enabled: false\n' + extra,
+      'ctm-assessment:\n  assets: ' + (local ? 'local' : 'cdn') + '\n' + (exam ? '  exam: true\n' : '') + 'ai-feedback:\n  enabled: ' + ai + '\n' + extra,
     'offline.scss': '/*-- scss:defaults --*/\n$web-font-path: false;\n',
     [file]: '---\ntitle: Asset probe\n' + front + '---\n\n$x^2$\n' + body + C.probe('asset', 'return {mode=ctm.assets.mode(), url=ctm.assets.url("pyodide"), katex=ctm.assets.url("katex", "dist/katex.mjs")}'),
     ['_ctm-assets/pyodide/' + pyVersion + '/pyodide-lock.json']: JSON.stringify({packages: {numpy: {}}})
@@ -99,7 +99,11 @@ test('local preflight rejects missing bundle, wrong versions, missing resources/
     [{extra:'jsxgraph:\n  mjx_fonts: https://custom.test/fonts/\n'}, /author HTTP jsxgraph\.mjx_fonts/],
     [{extra:'jsxgraph:\n  src_mjx_preload: https://custom.test/preload.js\n'}, /author HTTP jsxgraph\.src_mjx_preload/],
     [{extra:'pyodide:\n  packages: [not-in-bundle]\n'}, /outside the local subset/],
-    [{body:'\n```{.jsxgraph}\nvar board = 1;\n```\n'}, /do not support JSXGraph boards/]
+    [{body:'\n```{.jsxgraph}\nvar board = 1;\n```\n'}, /do not support JSXGraph boards yet \(`\.jsxgraph` blocks, page\.qmd\)/],
+    [{body:'\n```{.stack-question #q1}\nquestion-text: "Differentiate \\(x^2\\)."\n```\n'},
+      /do not support STACK questions \(`\.stack-question` blocks, page\.qmd\): they need the online build, because Maxima and SymPy are not in the offline bundle/],
+    [{front:'ctm-assessment:\n  exam: maybe\n'}, /ctm-assessment: exam must be true or false \(found maybe in page\.qmd\)/],
+    [{local:false,manifest:false,resources:false,theme:false,exam:true}, /ctm-assessment: exam: true \(_quarto\.yml\) requires assets: local \(found cdn in _quarto\.yml\)/]
   ];
   for (const [options, message] of cases) {
     const p=project(options);
@@ -112,6 +116,38 @@ test('local preflight rejects missing bundle, wrong versions, missing resources/
     C.write(p.dir,{'_ctm-assets/manifest.json':JSON.stringify({v:1,versions:p.versions,files:{}})});
     const r=render(p.dir);assert.notEqual(r.status,0);assert.match(r.stderr,/version mismatch for katex/);
   } finally {fs.rmSync(p.dir,{recursive:true,force:true});}
+});
+
+// X-2: ctm-stack may run before ctm-libs' passes (filters: [ctm-stack,
+// ctm-assessment]) or without them (filters: [ctm-stack]); its cards then
+// reach the page without a `.stack-question` block for check(doc) to see.
+// The stop is in ctm.checkers.use("stack"), which every card's setup calls.
+test('a local build stops at a STACK card whatever the order of the filters', {skip: !C.hasQuarto}, () => {
+  const card = C.probe('card', 'ctm.checkers.use("stack")\nreturn true');
+  const checkers = {
+    '_extensions/ctm-checkers/_extension.yml': 'title: CTM checkers\nauthor: CTM team\nversion: 0.2.0\ncontributes:\n  metadata:\n    ctm-checkers:\n      api: "1.1"\n',
+    '_extensions/ctm-checkers/checkers.json': JSON.stringify({name: 'ctm-checkers', version: '0.2.0', api: '1.1', dependency: '0.2.0',
+      wheel: 'w.whl', script: 'ctm-checkers.js', parts: {stack: {wheel: 's.whl', script: 'ctm-checkers-stack.js', dependency: '0.2.0'}}}),
+    '_extensions/ctm-checkers/ctm-checkers.js': '', '_extensions/ctm-checkers/ctm-checkers-stack.js': ''};
+  for (const local of [false, true]) {
+    for (const filters of ['ctm-libs, probe', 'probe, ctm-libs', 'probe']) {
+      const p = project(local ? {body: card} : {local: false, manifest: false, resources: false, theme: false, body: card});
+      try {
+        C.write(p.dir, checkers);
+        const file = path.join(p.dir, '_quarto.yml');
+        fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('filters: [ctm-libs, probe]', 'filters: [' + filters + ']'));
+        const r = render(p.dir);
+        if (!local) {
+          assert.equal(r.status, 0, filters + ': ' + r.stderr);
+          assert.match(C.html(p.dir, p.file), /ctm-checkers-stack\.js/, filters);
+          continue;
+        }
+        assert.notEqual(r.status, 0, filters);
+        assert.match(r.stderr, /do not support STACK questions \(`\.stack-question` blocks, page\.qmd\): they need the online build/, filters);
+        assert.ok(!fs.existsSync(path.join(p.dir, 'page.html')), filters);
+      } finally {fs.rmSync(p.dir, {recursive: true, force: true});}
+    }
+  }
 });
 
 test('local worker receives an absolute page URL and loads only subset packages without micropip', async () => {
@@ -176,6 +212,58 @@ test('local preflight catches format-scoped project overrides hidden by nearer s
     assert.match(r.stderr,/author HTTP jsxgraph\.src_jxg.*format\.html/);
     assert.match(r.stderr,/author HTTP jsxgraph\.mjx_fonts.*format\.html/);
   } finally {fs.rmSync(p.dir,{recursive:true,force:true});}
+});
+
+test('an exam build has no AI feedback whatever the profiles and pages say, and the render says so', {skip: !C.hasQuarto}, () => {
+  // AI feedback and similar problems are on in _quarto.yml; the exam profile
+  // only adds exam: true, and the page's exam: false does not undo it.
+  const p=project({ai:true,front:'ctm-assessment:\n  exam: false\n',extra:'  similar: true\n  mode: api\n  without-ai: text\n',
+    body:'\n::: {.ai-feedback #essay}\nWrite one sentence about energy.\n:::\n'
+      +C.probe('exam','local on, reason = ctm.feedback.enabled(); return {on=on, reason=reason}')});
+  try {
+    C.write(p.dir,{'_quarto-exam.yml':'ctm-assessment:\n  exam: true\n'});
+    let r=render(p.dir);assert.equal(r.status,0,r.stderr);
+    assert.match(r.stderr,/AI feedback needs an internet connection even when assets are local/);
+    assert.match(C.html(p.dir,p.file),/feedback-core\.js/);
+    r=C.render(p.dir,['--profile','exam'],{CTM_COMPONENT_DEV:'1'});assert.equal(r.status,0,r.stderr);
+    const html=C.html(p.dir,p.file);
+    assert.deepEqual(C.probes(html).exam,{on:false,reason:'ctm-assessment: exam: true (_quarto-exam.yml)'});
+    assert.doesNotMatch(html,/feedback-core\.js|ai-feedback\.js|__aiFeedbackConfig|"similar"/);
+    assert.match(html,/ai-feedback-task/);
+    assert.match(r.stderr,/ctm-assessment: exam build \(exam: true in _quarto-exam\.yml\): page\.qmd has no AI feedback or similar problems and uses local assets only/);
+    assert.doesNotMatch(r.stderr,/needs an internet connection/);
+  } finally {fs.rmSync(p.dir,{recursive:true,force:true});}
+});
+
+// M18: Quarto's merged metadata loses metadata-files and format-scoped
+// metadata when the page has its own ctm-assessment map; exam: true there
+// still makes an exam build, at every level.
+test('exam: true in metadata-files or format-scoped metadata survives a page\'s own ctm-assessment map', {skip: !C.hasQuarto}, () => {
+  const theme = '    theme: [default, offline.scss]\n';
+  const exam = {'exam.yml': 'ctm-assessment:\n  exam: true\n'};
+  const cases = [
+    ['metadata-files', {extra: 'metadata-files: [exam.yml]\n'}, exam, null, 'exam.yml'],
+    ['format scope', {}, {}, theme + '    ctm-assessment:\n      exam: true\n', '_quarto.yml (format.html)'],
+    ['format-scoped metadata-files', {}, exam, theme + '    metadata-files: [exam.yml]\n', 'exam.yml'],
+    ['a metadata file\'s format scope', {extra: 'metadata-files: [exam.yml]\n'},
+      {'exam.yml': 'format:\n  html:\n    ctm-assessment:\n      exam: true\n'}, null, 'exam.yml (format.html)'],
+    ['the page\'s metadata-files', {nested: true, front: 'metadata-files: [exam.yml]\n'}, {'sub/exam.yml': exam['exam.yml']}, null, 'sub/exam.yml'],
+    ['_metadata.yml format scope', {}, {'_metadata.yml': 'format:\n  html:\n    ctm-assessment:\n      exam: true\n'}, null, '_metadata.yml (format.html)'],
+  ];
+  for (const [name, options, files, config, origin] of cases) {
+    const p = project({...options, front: (options.front || '') + 'ctm-assessment:\n  save: none\n',
+      body: C.probe('exam', 'return ctm.settings.entry("ctm-assessment", "exam")')});
+    try {
+      C.write(p.dir, files);
+      if (config) {
+        const file = path.join(p.dir, '_quarto.yml');
+        fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(theme, config));
+      }
+      const r = render(p.dir); assert.equal(r.status, 0, name + ': ' + r.stderr);
+      assert.deepEqual(C.probes(C.html(p.dir, p.file)).exam, {value: true, origin}, name);
+      assert.match(r.stderr, /ctm-assessment: exam build/, name);
+    } finally {fs.rmSync(p.dir, {recursive: true, force: true});}
+  }
 });
 
 test('local asset preflight and API 3 saved-answer registration retain all store settings', {skip: !C.hasQuarto}, () => {

@@ -51,7 +51,8 @@ The bootstrap
 `settings.bool`'s `digits`, the `pyodide-interaktiv` catalogue).
 
 Every filter of a page gets the same instance (`_G.__ctmLibs`); a page that
-would combine two installations of different versions stops. The instance
+would combine two installations of different versions or files stops (a
+digest of every file but dotfiles, with CRLF read as LF). The instance
 has `ctm.dir`, `ctm.version`, `ctm.api`, `ctm.path(...)` (absolute path of a
 file of the installation) and `ctm.filters()` (the passes of the
 `ctm-libs` filter: Meta, Callout, the page's interface (`ctm.ui`, two
@@ -204,6 +205,7 @@ ctm.assets.mode()                        -- "cdn" or "local"
 ctm.assets.url("katex", "dist/katex.mjs")  -- CDN URL, or <page offset>/_ctm-assets/...
 ctm.assets.url("pyodide")                 -- selected base URL, with a trailing slash
 ctm.assets.use()                         -- CTM_ASSETS and the CTMAssets browser resolver
+ctm.assets.requireOnline("stack")        -- stops a local build: "stack" (STACK questions), "jsxgraph" (boards)
 ```
 
 Names and npm versions come from this installation's `assets.json`.
@@ -261,7 +263,8 @@ ctm.checkers.require("math-exercise", 1)  -- once per page: stops the render whe
                                           -- returns checkers.json. Compatible: the same major level and at
                                           -- least the required minor level (1, "1.2").
 ctm.checkers.use([part])                  -- HTML dependency ctm-checkers (ctm-checkers.js, head); with part "stack"
-                                          -- also ctm-checkers-stack (ctm-checkers-stack.js, after it)
+                                          -- also ctm-checkers-stack (ctm-checkers-stack.js, after it), and a
+                                          -- local build stops (ctm.assets.requireOnline), whatever the filter order
 ctm.checkers.manifest()                   -- checkers.json: name, version, api, dependency, wheel, sha256, script,
                                           -- parts (ctm-checkers 0.2: parts.stack, the STACK engine)
 ctm.checkers.wheel([part])                -- absolute path of the wheel, or of the part's wheel
@@ -762,7 +765,8 @@ files separately; image bytes are never placed in clipboard text.
 Provider settings live on the client, separately from learning content.
 Requests have a 60-second deadline including response-body reading. Compatible
 model controls may be negotiated; network errors, rate limits and server errors
-are not blindly retried. Empty and truncated replies are rejected. Reasoning
+are not blindly retried. Empty and truncated replies are rejected, and so are
+replies over 100,000 characters (`OUTPUT_LIMIT`). Reasoning
 tags cause one corrective retry. No Latin-only language heuristic applies to
 the general API. Provider model names remain freely editable.
 
@@ -774,9 +778,26 @@ corrective retry. `imageFallback: 'text'` explicitly permits a text fallback
 for an optional illustration. The default rejects unsupported image requests;
 activities relying on uploaded images must keep that default.
 
+Calls with a budget over 60 seconds stream (`stream: true`, OpenAI-compatible
+server-sent events). `[DONE]` ends the stream; nothing after it is read.
+A `finish_reason` marks the reply complete, but reading goes on, within the
+same bounds, to `[DONE]` or the end of the stream (`length` stays
+`TRUNCATED`); after it, no new content for `graceMs` (2 s, or the idle limit
+if shorter) ends the stream as a success. One that closes before either is `STREAM_INCOMPLETE`, never a
+shortened success. An event line over 1 MiB of
+characters, or answer text over 100,000, is `OUTPUT_LIMIT`. Content and
+reasoning deltas are progress; keep-alive comments and malformed events are
+not. After the budget without progress, or twice the budget in all, the call
+ends with `TIMEOUT`. `replyLimits: {maxText, maxLine, idleMs, deadlineMs, graceMs}`
+(per call, or in `createClient`'s dependencies) changes these bounds. Each
+limit cancels the reader.
+
 Errors are `FeedbackError` objects with a stable `code`: `INVALID_REQUEST`,
 `CONFIGURATION`, `HTTP`, `NETWORK`, `TIMEOUT`, `ABORTED`, `EMPTY`, `TRUNCATED`,
-`REASONING`, `VALIDATION`, `IMAGE_UNSUPPORTED`, or `COMPATIBILITY`.
+`STREAM_INCOMPLETE`, `OUTPUT_LIMIT`, `REASONING`, `VALIDATION`,
+`IMAGE_UNSUPPORTED`, or `COMPATIBILITY`. The feedback interface shows
+`ABORTED`, `TIMEOUT`, `STREAM_INCOMPLETE` and `OUTPUT_LIMIT` in the learner's
+language (`locales/feedback.js`), other errors with their message.
 
 ### UI adapter
 
