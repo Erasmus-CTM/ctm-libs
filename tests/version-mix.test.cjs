@@ -4,6 +4,8 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const C = require('./helpers/ctm-libs.cjs');
 const skip = C.hasQuarto ? false : 'Quarto required';
+// The installed version, as a pattern: these tests must not break at each release.
+const V = C.version().replace(/\./g, '\\.');
 
 function project(otherVersion) {
   const dir = C.tempdir('feedback-mix-');
@@ -24,7 +26,7 @@ test('the ctm-libs filter and another installation with a different version stop
   try {
     const r = C.render(dir, ['page.qmd']);
     assert.notEqual(r.status, 0);
-    assert.match(r.stderr, /This page combines two CTM installations: .*\(0\.9\.0\) and .*other.ctm-libs \(9\.9\.9\)/s);
+    assert.match(r.stderr, new RegExp(`This page combines two CTM installations: .*\\(${V}\\) and .*other.ctm-libs \\(9\\.9\\.9\\)`, 's'));
   } finally { fs.rmSync(dir, {recursive: true, force: true}); }
 });
 
@@ -43,7 +45,7 @@ test('the same version with different files stops the page (B1)', {skip}, () => 
     fs.appendFileSync(settings, '\n-- an edited copy\n');
     const r = C.render(dir, ['page.qmd']);
     assert.notEqual(r.status, 0);
-    assert.match(r.stderr, /This page combines two CTM installations: .*\(0\.9\.0\) and .*other.ctm-libs \(0\.9\.0, with different files\)/s);
+    assert.match(r.stderr, new RegExp(`This page combines two CTM installations: .*\\(${V}\\) and .*other.ctm-libs \\(${V}, with different files\\)`, 's'));
   } finally { fs.rmSync(dir, {recursive: true, force: true}); }
 });
 
@@ -54,7 +56,7 @@ test('the same version with a different file outside lua/ stops the page (B1)', 
       fs.appendFileSync(path.join(dir, '_extensions', 'other', 'ctm-libs', ...file), '\n// an edited copy\n');
       const r = C.render(dir, ['page.qmd']);
       assert.notEqual(r.status, 0, file.join('/'));
-      assert.match(r.stderr, /This page combines two CTM installations: .*other.ctm-libs \(0\.9\.0, with different files\)/s, file.join('/'));
+      assert.match(r.stderr, new RegExp(`This page combines two CTM installations: .*other.ctm-libs \\(${V}, with different files\\)`, 's'), file.join('/'));
     } finally { fs.rmSync(dir, {recursive: true, force: true}); }
   }
 });
@@ -88,6 +90,6 @@ test('an ai-feedback 0.8 registered on the page before ctm-libs stops it with th
     });
     const r = C.render(dir, ['page.qmd']);
     assert.notEqual(r.status, 0);
-    assert.match(r.stderr, /This page combines filters that use different ai-feedback versions: \/old\/.* \(0\.8\.1\) and .*ctm-libs.lua.feedback\.lua \(0\.9\.0\)\. AI feedback is part of CTM Assessment and of pyodide-interaktiv 1\.9: remove ai-feedback from filters: and delete the old folder\./s);
+    assert.match(r.stderr, new RegExp(`This page combines filters that use different ai-feedback versions: \\/old\\/.* \\(0\\.8\\.1\\) and .*ctm-libs.lua.feedback\\.lua \\(${V}\\)\\. AI feedback is part of CTM Assessment and of pyodide-interaktiv 1\\.9: remove ai-feedback from filters: and delete the old folder\\.`, 's'));
   } finally { fs.rmSync(dir, {recursive: true, force: true}); }
 });

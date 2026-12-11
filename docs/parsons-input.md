@@ -14,8 +14,10 @@ Sortable.js is vendored at the exact version of `package.json` (`ui/vendor/sorta
 var editor = ParsonsInput.create({
   labels: CTMLocales.table('parsons', lang),        // optional; English by default
   renderContent: function (element, text, role) {}, // role: 'item', 'header' or 'index'; default: element.textContent = text
-  onChange: function (event) {},                    // {kind: 'drag' | 'key' | 'write' | 'reset', value: editor.read()}
-  idPrefix: 'parsons', animation: 80
+  onChange: function (event) {},                    // {kind: 'drag' | 'key' | 'tap' | 'write' | 'reset', value: editor.read()}
+  idPrefix: 'parsons', animation: 80,
+  tap: 'auto',                                      // tap to place: 'auto' (a coarse pointer, or a touch seen on the widget), true or false
+  narrowBelow: 32                                   // the widget's width (rem) under which the regions stack
 }).mount(container, spec);
 editor.read();    // {type: 'parsons', mode, columns, rows, clone, used, available, ts, json}
 editor.write(v);  // STACK's JSON (text) or the parsed list; strict, see below
@@ -85,13 +87,60 @@ canonical JSON again, which is what ctm-stack quotes into the Maxima runtime and
 - **Names.** The widget is a group with an accessible name; each list is named by its header (and row index in a grid),
   each item has a role description and the instructions as its description.
 - **Focus.** A visible focus ring (3 px, high contrast, light and dark), and a picked-up item has its own mark.
-- **Touch and pointer.** Sortable.js handles pointer and touch (a short press starts a drag so that the page still scrolls).
+- **Touch and pointer.** Sortable.js handles pointer and touch (a short press starts a drag so that the page still scrolls); on a
+  touch screen a tap places as well, see below.
 - **Languages.** All texts are in `locales/parsons.js` (en, de, nb, nn); `CTMLocales.table('parsons', lang)` gives them.
+
+## On a phone
+
+**Narrow layout.** A resize observer on the widget itself (not the window) sets `data-narrow="true"` while the widget is less
+than 32 rem wide (`narrowBelow`, in rem), and `data-narrow="false"` otherwise; it is measured when the widget is mounted, so
+the first paint is already right. A widget in a narrow column on a wide screen is narrow too, and one that is hidden (no
+width) keeps its last state. Narrow means: the answer on top at full width and the available items below it at full width;
+grouping and matching stack their columns, and in a matching every cell has its row's name (the index text, else "Row n")
+above it; the lists are vertical whatever the layout button last set (the button is hidden, and the arrow keys follow the
+stacked layout); long text and formulas wrap (a display formula that cannot wrap scrolls inside its item, never clips and never
+widens the widget); items have less padding and are at least 44 px tall. Nothing scrolls sideways inside the widget at
+320 to 400 px. On a wide screen the layout button shows its text ("Switch layout") with the longer sentence as its title.
+
+**Tap to place.** Active when the primary pointer is coarse (`(pointer: coarse)`) or once a touch pointer has been seen on
+the widget (a laptop with a touch screen: a mouse switches it off again); `tap: true` or `false` in the options forces it. With
+a mouse a click does nothing, as before.
+
+| Tap on | Result |
+|---|---|
+| an available item, in a proof | it is added to the end of the answer (a copy, with `clone`) |
+| an available item, in grouping or matching | it is selected; then a tap on a column's button "Place in ..." (or its header, or the list) or on an empty cell places it at the end of the column or in the cell |
+| a placed item | it is selected and shows the buttons Up, Down and Return (Remove, with `clone`); in grouping and matching a tap on another column's button or an empty cell moves it there, and a tap on the available items returns it |
+| the selected item | it is let go |
+| an occupied cell | refused ("That place is taken.") |
+
+The selection is marked by a thick outline, a dashed border and a check mark as well as by colour, and the possible places
+are outlined. Every change is announced in the live region. Up, Down and Return do what the arrow keys and Delete do, so the
+answer and the `onChange` events (`value` of `editor.read()`) are the ones a drag of the same move makes, with `kind: 'tap'`;
+selecting changes nothing and sends no event. A tap that ends a drag, or whose pointer moved more than 10 px, is no tap; a
+drag clears the selection; Sortable's delayed touch drag (120 ms) is as before, and the buttons start no drag. A locked
+answer (`readonly`) refuses taps and buttons and says so.
+
+**Keyboard help.** On a touch screen the keyboard instructions are visually hidden (`ctm-parsons-help-hidden`) but stay in the
+page: every item is still described by them, so a screen reader reads them. They show when the keyboard is used in the widget
+and hide again at the next touch. With a mouse they are shown as before. The keyboard works the same everywhere.
+
+**Empty answer.** An empty answer list (each cell in a matching) shows a hint, "Tap or drag steps here", "Tap or drag items
+here" in a column and "Tap or drag here" in a cell (`emptyAnswer`, `emptyColumn`, `emptyCell`). It is a list element
+hidden from assistive technology (`aria-hidden`), no item (not counted, not in `read()`), and goes with the first item.
+
+The texts are in the catalogue `parsons` (en, de, nb, nn); a host that passes an older table gets the English defaults for the
+new keys.
 
 ## Tests
 
 `tests/parsons-input.test.cjs` (jsdom: the specification, every mode's JSON, adversarial answers, the keyboard and the
-announcements, the hook, the labels, the Lua dependency) and `tests/browser/parsons.mjs` (Chromium, Firefox, WebKit: a
-pointer drag, the keyboard and the focus ring, touch events in Chromium, no network request beyond the page's server).
+announcements, the hook, the labels, the Lua dependency), `tests/parsons-mobile.test.cjs` (jsdom: the narrow switch, tap
+to place equal to drag and keyboard for ordering, clone, grouping and matching, the locked answer, the empty hint, the
+hidden but described keyboard help, the new texts) and `tests/browser/parsons.mjs` (Chromium, Firefox, WebKit: a pointer drag,
+the keyboard and the focus ring, touch events in Chromium, no network request beyond the page's server; phone descriptors
+(Pixel 7, iPhone 13) at 320, 360 and 400 px with no sideways scroll, the tap flows and the hidden help, and a 1280 px screen with
+the layout button and the drag).
 The Chromium run is part of `test.yml` (job `parsons-browser`) and so runs on every pull request; the three-browser run is
 in `browser.yml` (manual).

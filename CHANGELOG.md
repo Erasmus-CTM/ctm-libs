@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **Drag-and-drop input on a phone** (ctm-libs 0.9.1; `ui/ctm-parsons-input.js` and `.css`, catalogue `parsons`). The widget's
+  own width decides the layout: under 32rem (`narrowBelow`) the answer sits on top and the available items below it, both at
+  full width; grouping and matching stack their columns (a matching shows each row's name above its cell); long text and
+  formulas wrap; items are at least 44px tall; no sideways scroll inside the widget at 320 to 400px. The layout button is hidden
+  when stacked and shows a text label on wide screens. On a touch screen (a coarse pointer, or a touch seen at run time) a tap
+  places: it adds an available item to a proof, or selects it for grouping and matching and then a column's button or an empty
+  cell places it; a tap on a placed item selects it and shows Up, Down and Return buttons (Remove with `clone`); every change is
+  announced. The answer and the change events are those of the same move by drag or keyboard (`kind: 'tap'`); a drag still
+  works (delayed touch drag) and is no tap; a locked answer refuses taps. The keyboard instructions are visually hidden on a
+  touch screen (still the description of every item) and appear when the keyboard is used. An empty answer list shows a hint
+  ("Tap or drag steps here"; hidden from assistive technology, no item). New keys in the catalogue `parsons` (en, de, nb, nn).
+  Tests: `tests/parsons-mobile.test.cjs`, and `tests/browser/parsons.mjs` with phone descriptors. The version is 0.9.1 (the
+  widget, `feedback-core.js` and `package.json` follow it; `scripts/sync-feedback-defaults.py` keeps them equal).
 - **Shared drag-and-drop input** (`ui/ctm-parsons-input.js`, `ctm.parsons.use()`): ordering (proofs), grouping,
   matching and the grid of STACK's `[[parsons]]` block in one widget, built on Sortable.js, which is vendored at the exact
   version of `package.json` (1.15.6, `ui/vendor`, with its MIT licence, checked by `scripts/vendor-sortable.cjs --check`;

@@ -1,6 +1,6 @@
 {
   "name": "@erasmus-ctm/ctm-libs",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "private": true,
   "description": "CTM Assessment's internal library: settings, languages, Python runtime and AI feedback (Quarto extension)",
   "scripts": {

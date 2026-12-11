@@ -77,7 +77,7 @@ test('two ctm-libs versions on one page stop the render; the same version from t
 }, dir => {
   let r = C.render(dir, ['page.qmd']);
   assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /This page combines two CTM installations: .*\(0\.9\.0\) and .*other.ctm-libs \(9\.9\.9\)/s);
+  assert.match(r.stderr, new RegExp('This page combines two CTM installations: .*\\(' + C.version().replace(/\./g, '\\.') + '\\) and .*other.ctm-libs \\(9\\.9\\.9\\)', 's'));
   C.setVersion(path.join(dir, '_extensions', 'other', 'ctm-libs'), C.version());
   r = C.render(dir, ['page.qmd']);
   assert.equal(r.status, 0, r.stderr);

@@ -150,6 +150,71 @@ CTMLocales.add("parsons",
         "total"
       ],
       "$t": "Placed correctly: {right} of {total}."
+    },
+    "flipLabel": "Switch layout",
+    "emptyAnswer": "Tap or drag steps here",
+    "emptyColumn": "Tap or drag items here",
+    "emptyCell": "Tap or drag here",
+    "selectedPool": {
+      "$args": [
+        "item"
+      ],
+      "$t": "Selected {item}. Tap a column to place it."
+    },
+    "selectedPoolCell": {
+      "$args": [
+        "item"
+      ],
+      "$t": "Selected {item}. Tap an empty cell to place it."
+    },
+    "selectedPlaced": {
+      "$args": [
+        "item",
+        "list",
+        "position",
+        "count"
+      ],
+      "$t": "Selected {item}, position {position} of {count} in {list}. Use the buttons to move it."
+    },
+    "selectedPlacedElsewhere": {
+      "$args": [
+        "item",
+        "list",
+        "position",
+        "count"
+      ],
+      "$t": "Selected {item}, position {position} of {count} in {list}. Use the buttons, or tap another column or cell, to move it."
+    },
+    "deselected": {
+      "$args": [
+        "item"
+      ],
+      "$t": "{item} is no longer selected."
+    },
+    "placed": {
+      "$args": [
+        "item",
+        "list",
+        "position",
+        "count"
+      ],
+      "$t": "{item} added to {list}, position {position} of {count}."
+    },
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "moveBack": "Return",
+    "moveRemove": "Remove",
+    "toolsLabel": {
+      "$args": [
+        "item"
+      ],
+      "$t": "Move {item}"
+    },
+    "placeIn": {
+      "$args": [
+        "list"
+      ],
+      "$t": "Place in {list}"
     }
   },
   "de": {
@@ -291,6 +356,71 @@ CTMLocales.add("parsons",
         "total"
       ],
       "$t": "Richtig platziert: {right} von {total}."
+    },
+    "flipLabel": "Anordnung wechseln",
+    "emptyAnswer": "Tippen oder Schritte hierher ziehen",
+    "emptyColumn": "Tippen oder Elemente hierher ziehen",
+    "emptyCell": "Tippen oder hierher ziehen",
+    "selectedPool": {
+      "$args": [
+        "item"
+      ],
+      "$t": "{item} ausgewählt. Eine Spalte antippen, um es abzulegen."
+    },
+    "selectedPoolCell": {
+      "$args": [
+        "item"
+      ],
+      "$t": "{item} ausgewählt. Eine leere Zelle antippen, um es abzulegen."
+    },
+    "selectedPlaced": {
+      "$args": [
+        "item",
+        "list",
+        "position",
+        "count"
+      ],
+      "$t": "{item} ausgewählt, Position {position} von {count} in {list}. Mit den Schaltflächen verschieben."
+    },
+    "selectedPlacedElsewhere": {
+      "$args": [
+        "item",
+        "list",
+        "position",
+        "count"
+      ],
+      "$t": "{item} ausgewählt, Position {position} von {count} in {list}. Mit den Schaltflächen verschieben oder eine andere Spalte oder Zelle antippen."
+    },
+    "deselected": {
+      "$args": [
+        "item"
+      ],
+      "$t": "{item} ist nicht mehr ausgewählt."
+    },
+    "placed": {
+      "$args": [
+        "item",
+        "list",
+        "position",
+        "count"
+      ],
+      "$t": "{item} zu {list} hinzugefügt, Position {position} von {count}."
+    },
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "moveBack": "Zurücklegen",
+    "moveRemove": "Entfernen",
+    "toolsLabel": {
+      "$args": [
+        "item"
+      ],
+      "$t": "{item} verschieben"
+    },
+    "placeIn": {
+      "$args": [
+        "list"
+      ],
+      "$t": "In {list} ablegen"
     }
   },
   "nb": {
@@ -432,6 +562,71 @@ CTMLocales.add("parsons",
         "total"
       ],
       "$t": "Riktig plassert: {right} av {total}."
+    },
+    "flipLabel": "Bytt oppsett",
+    "emptyAnswer": "Trykk eller dra steg hit",
+    "emptyColumn": "Trykk eller dra elementer hit",
+    "emptyCell": "Trykk eller dra hit",
+    "selectedPool": {
+      "$args": [
+        "item"
+      ],
+      "$t": "{item} er valgt. Trykk på en kolonne for å plassere det."
+    },
+    "selectedPoolCell": {
+      "$args": [
+        "item"
+      ],
+      "$t": "{item} er valgt. Trykk på en tom celle for å plassere det."
+    },
+    "selectedPlaced": {
+      "$args": [
+        "item",
+        "list",
+        "position",
+        "count"
+      ],
+      "$t": "{item} er valgt, plass {position} av {count} i {list}. Bruk knappene for å flytte det."
+    },
+    "selectedPlacedElsewhere": {
+      "$args": [
+        "item",
+        "list",
+        "position",
+        "count"
+      ],
+      "$t": "{item} er valgt, plass {position} av {count} i {list}. Bruk knappene, eller trykk på en annen kolonne eller celle, for å flytte det."
+    },
+    "deselected": {
+      "$args": [
+        "item"
+      ],
+      "$t": "{item} er ikke lenger valgt."
+    },
+    "placed": {
+      "$args": [
+        "item",
+        "list",
+        "position",
+        "count"
+      ],
+      "$t": "{item} er lagt til i {list}, plass {position} av {count}."
+    },
+    "moveUp": "Flytt opp",
+    "moveDown": "Flytt ned",
+    "moveBack": "Legg tilbake",
+    "moveRemove": "Fjern",
+    "toolsLabel": {
+      "$args": [
+        "item"
+      ],
+      "$t": "Flytt {item}"
+    },
+    "placeIn": {
+      "$args": [
+        "list"
+      ],
+      "$t": "Plasser i {list}"
     }
   },
   "nn": {
@@ -573,6 +768,71 @@ CTMLocales.add("parsons",
         "total"
       ],
       "$t": "Rett plassert: {right} av {total}."
+    },
+    "flipLabel": "Byt oppsett",
+    "emptyAnswer": "Trykk eller dra steg hit",
+    "emptyColumn": "Trykk eller dra element hit",
+    "emptyCell": "Trykk eller dra hit",
+    "selectedPool": {
+      "$args": [
+        "item"
+      ],
+      "$t": "{item} er valt. Trykk på ei kolonne for å plassere det."
+    },
+    "selectedPoolCell": {
+      "$args": [
+        "item"
+      ],
+      "$t": "{item} er valt. Trykk på ei tom celle for å plassere det."
+    },
+    "selectedPlaced": {
+      "$args": [
+        "item",
+        "list",
+        "position",
+        "count"
+      ],
+      "$t": "{item} er valt, plass {position} av {count} i {list}. Bruk knappane for å flytte det."
+    },
+    "selectedPlacedElsewhere": {
+      "$args": [
+        "item",
+        "list",
+        "position",
+        "count"
+      ],
+      "$t": "{item} er valt, plass {position} av {count} i {list}. Bruk knappane, eller trykk på ei anna kolonne eller celle, for å flytte det."
+    },
+    "deselected": {
+      "$args": [
+        "item"
+      ],
+      "$t": "{item} er ikkje lenger valt."
+    },
+    "placed": {
+      "$args": [
+        "item",
+        "list",
+        "position",
+        "count"
+      ],
+      "$t": "{item} er lagt til i {list}, plass {position} av {count}."
+    },
+    "moveUp": "Flytt opp",
+    "moveDown": "Flytt ned",
+    "moveBack": "Legg tilbake",
+    "moveRemove": "Fjern",
+    "toolsLabel": {
+      "$args": [
+        "item"
+      ],
+      "$t": "Flytt {item}"
+    },
+    "placeIn": {
+      "$args": [
+        "list"
+      ],
+      "$t": "Plasser i {list}"
     }
   }
 }
