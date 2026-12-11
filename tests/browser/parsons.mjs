@@ -106,10 +106,10 @@ async function tapFlows(page, label, dragged) {
   assert.ok(marked.outline >= 3 && marked.style !== 'none' && /✓/.test(marked.mark), label + ': the selection is not colour only ' + JSON.stringify(marked));
   const tools = await page.locator('#proof .ctm-parsons-tool').evaluateAll(list => list.map(n => n.getBoundingClientRect().height));
   assert.ok(tools.length === 3 && tools.every(h => h >= 43.5), label + ': buttons at least 44px ' + tools);
-  const fit = await page.locator('#proof .ctm-parsons').evaluate(w => { const box = w.getBoundingClientRect();
-    return {outside: Array.from(w.querySelectorAll('.ctm-parsons-tool')).filter(n => { const r = n.getBoundingClientRect(); return r.left < box.left - 1 || r.right > box.right + 1; }).length,
-      wrapped: Array.from(w.querySelectorAll('.ctm-parsons-tool-text')).filter(n => n.getClientRects().length !== 1 || n.getBoundingClientRect().height > 1.6 * parseFloat(getComputedStyle(n).lineHeight || '20')).length}; });
-  assert.deepEqual(fit, {outside: 0, wrapped: 0}, label + ': the buttons fit, their words on one line');
+  const fit = await page.locator('#proof .ctm-parsons').evaluate(w => { const box = w.getBoundingClientRect(), list = Array.from(w.querySelectorAll('.ctm-parsons-tool'));
+    return {outside: list.filter(n => { const r = n.getBoundingClientRect(); return r.left < box.left - 1 || r.right > box.right + 1; }).length,
+      rows: new Set(list.map(n => Math.round(n.getBoundingClientRect().top))).size}; });
+  assert.deepEqual(fit, {outside: 0, rows: 1}, label + ': the buttons fit, in one row');
   await page.tap('#proof .ctm-parsons-tool[data-tool="up"]');
   assert.deepEqual((await snap(page, 'proof')).used, [[['a', 'c']]], label + ': up');
   await page.tap('#proof .ctm-parsons-tool[data-tool="down"]');
@@ -334,6 +334,29 @@ async function reviewSuite(name, browser, origin, device) {
     const low = Object.entries(ratios).filter(([, r]) => r < 4.5);
     assert.ok(Object.keys(ratios).length >= 10, name + ' ' + scheme + ' system, ' + page_ + ' page: the controls were measured ' + JSON.stringify(ratios));
     assert.deepEqual(low, [], name + ' ' + scheme + ' system, ' + page_ + ' page: contrast below 4.5:1 ' + JSON.stringify(low));
+    await context.close();
+  }
+
+  // N1: selecting a placed item adds one row of buttons, in every language and width (also in a 222px widget), and takes it away exactly
+  for (const lang of ['en', 'de', 'nb', 'nn']) for (const width of [320, 360, 400, 222]) {
+    const context = await phoneContext(name, browser, device, width === 222 ? 360 : width, {height: 900}), page = await context.newPage();
+    await page.goto(origin + '/phone?lang=' + lang); await page.waitForSelector('#proof .ctm-parsons-item');
+    if (width === 222) { await page.evaluate(() => { document.getElementById('proof').style.width = '222px'; }); await page.waitForFunction(() => document.querySelector('#proof .ctm-parsons').offsetWidth <= 222); await page.waitForTimeout(200); }
+    const label = `${name} ${device} ${lang} ${width}px`;
+    await page.tap(sel('proof', 'a', '.ctm-parsons-available')); await page.tap(sel('proof', 'c', '.ctm-parsons-available'));
+    const top = key => page.locator(sel('proof', key, '.ctm-parsons-available')).evaluate(n => n.getBoundingClientRect().top);
+    const li = page.locator(sel('proof', 'a', '.ctm-parsons-used')), height = async () => (await li.boundingBox()).height;
+    const t0 = await top('b'), h0 = await height();
+    await li.tap({position: {x: 12, y: 10}}); await page.waitForTimeout(100);
+    const t1 = await top('b'), h1 = await height();
+    const tools = await page.locator('#proof .ctm-parsons-tool').evaluateAll(l => l.map(n => { const r = n.getBoundingClientRect(), i = n.closest('.ctm-parsons-item').getBoundingClientRect();
+      return {top: Math.round(r.top), h: r.height, inside: r.left >= i.left - 1 && r.right <= i.right + 1, name: (n.querySelector('.ctm-parsons-tool-text').textContent || '').trim()}; }));
+    assert.equal(new Set(tools.map(t => t.top)).size, 1, label + ': the three buttons are in one row ' + JSON.stringify(tools));
+    assert.ok(tools.every(t => t.h >= 43.5 && t.inside && t.name.length > 1), label + ': touch targets, inside the item, with a name ' + JSON.stringify(tools));
+    assert.ok(h1 - h0 <= 56, label + ': the item grew by one row of buttons, not more: ' + h0 + ' to ' + h1);
+    assert.ok(Math.abs((t1 - t0) - (h1 - h0)) <= 1, label + ': what is below moved by that and no more: ' + (t1 - t0) + ' vs ' + (h1 - h0));
+    await li.tap({position: {x: 12, y: 10}}); await page.waitForTimeout(100);
+    assert.ok(Math.abs((await top('b')) - t0) <= 1 && Math.abs((await height()) - h0) <= 1, label + ': and everything is back when it is let go');
     await context.close();
   }
 

@@ -121,7 +121,7 @@ a mouse a click does nothing, as before.
 | an occupied cell (in a matching) | it takes no second item: a tap on its item selects that item (a finger's tap near the edge of a cell lands on the item the browser snaps it to); a click that reaches the cell itself is refused ("That place is taken.") |
 
 The buttons "Place in ..." of the columns are there whenever tap is on, disabled until an item is selected (and the one of the
-column a placed item is in), so that selecting moves nothing on the screen; the colours of the buttons are the item's, so they
+column a placed item is in), so that selecting an available item moves nothing on the screen (selecting a placed item adds one row of buttons under it, and takes it away again); the colours of the buttons are the item's, so they
 read on any page in either colour scheme. The selected item has `aria-current="true"` and is named by its own text (not by its
 buttons). The selection is marked by a thick outline, a dashed border and a check mark as well as by colour, and the possible
 places are outlined. Every change is announced in the live region. Up, Down and Return do what the arrow keys and Delete do, so the
@@ -129,7 +129,9 @@ answer and the `onChange` events (`value` of `editor.read()`) are the ones a dra
 selecting changes nothing and sends no event. A tap that ends a drag, or whose pointer moved more than 10 px, is no tap; a
 drag leaves a selection alone (its buttons keep their room, so nothing moves under the finger) and ends it when it ends;
 a tap ends what the keyboard had picked up; Sortable's delayed touch drag (120 ms) is as before, and the buttons start no drag. A locked
-answer (`readonly`) refuses taps and buttons and says so.
+answer (`readonly`) refuses taps and says so (the tools of a selection are gone, and the column buttons are disabled: a tap on one does nothing); it shows no hints.
+
+**The buttons of a selected item** (Up, Down, Return; Remove with `clone`) are always one row of three equal buttons, at least 44 px tall. Under 22 rem of the widget's width (`data-compact="true"`) they show their symbols only (↑ ↓ ↩ ✕); the words stay in the page, visually hidden, as the buttons' names. The widget has `touch-action: manipulation`, and a change of the view that waited for a touch's click is made 500 ms after the pointer comes up if no click came.
 
 **Keyboard help.** On a touch screen the keyboard instructions are visually hidden (`ctm-parsons-help-hidden`) but stay in the
 page: every item is still described by them, so a screen reader reads them. They show when the keyboard is used in the widget
@@ -154,7 +156,7 @@ new keys.
 announcements, the hook, the labels, the Lua dependency), `tests/parsons-mobile.test.cjs` (jsdom: the narrow switch, tap
 to place equal to drag and keyboard for ordering, clone, grouping and matching, the locked answer, the empty hint, the
 hidden but described keyboard help, the view that waits for the end of a touch, the always-present column buttons, the grid
-row by row and its keys, the new texts) and `tests/browser/parsons.mjs` (Chromium, Firefox, WebKit: a pointer drag,
+row by row and its keys, the new texts) and `tests/browser/parsons.mjs` (Chromium, Firefox, WebKit: the buttons of a selected placed item in one row in every language and width, a pointer drag,
 the keyboard and the focus ring, touch events in Chromium, no network request beyond the page's server; phone descriptors
 (Pixel 7, iPhone 13) at 320, 360 and 400 px with no sideways scroll, the tap flows and the hidden help, a real touch that must
 place the item tapped after the keyboard was used and on a touch laptop, a drag with an item selected, the matching row by

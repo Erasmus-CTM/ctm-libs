@@ -20,6 +20,7 @@
   var VERSION = '0.9.1'; // the version of ctm-libs (_extension.yml), which names the dependency directory; tests/parsons-input.test.cjs keeps them equal
   var LIMITS = { items: 400, columns: 12, rows: 30, cells: 240, keyLength: 200, textLength: 20000, states: 200, usedTotal: 400,
     chars: 262144, depth: 8, timestamp: 99999999999 };
+  var COMPACT_REM = 22; // the widget's width under which the buttons of a selected item are symbols only
   var LENGTH = /^(?:[0-9]+|[0-9]*\.[0-9]+)(?:vmin|vmax|rem|em|ex|px|cm|mm|in|pt|pc|ch|vh|vw|%)$/;
   var RATIO = /^[0-9]{1,4}(?:\.[0-9]{1,4})?(?:\s*\/\s*[0-9]{1,4}(?:\.[0-9]{1,4})?)?$/;
   var has = function (object, key) { return Object.prototype.hasOwnProperty.call(object, key); };
@@ -277,7 +278,7 @@
       var sel = null, tools = null, downAt = null, quietUntil = 0, sizeTimer = null, observer = null, placeButtons = [];
       // What the learner sees changes with the input device (the help, the hints, the place buttons); that never happens between the pointer
       // going down and the click that ends the touch, or the page would move under the finger: it waits (hold, release).
-      var clicking = false, holding = false, holdTimer = null, releaseTimer = null, viewDirty = false, hints = [], rowcapEls = [], colcapEls = [], rowMajor = [], nameCounter = 0;
+      var compact = false, clicking = false, holding = false, holdTimer = null, releaseTimer = null, viewDirty = false, hints = [], rowcapEls = [], colcapEls = [], rowMajor = [], nameCounter = 0;
       function alive() { if (destroyed) fail('editor destroyed'); }
       function el(tag, className, attributes) {
         var node = doc.createElement(tag);
@@ -287,7 +288,7 @@
       }
       function listen(target, type, fn, capture) { target.addEventListener(type, fn, !!capture); listeners.push(function () { target.removeEventListener(type, fn, !!capture); }); }
       container.textContent = '';
-      var wrap = el('div', 'ctm-parsons', { 'data-mode': spec.mode, 'data-orientation': orientation, 'data-narrow': 'false', 'data-tap': 'false', role: 'group', 'aria-label': say('answerLabel', spec.label) });
+      var wrap = el('div', 'ctm-parsons', { 'data-mode': spec.mode, 'data-orientation': orientation, 'data-narrow': 'false', 'data-compact': 'false', 'data-tap': 'false', role: 'group', 'aria-label': say('answerLabel', spec.label) });
       if (spec.clone) wrap.setAttribute('data-clone', 'true');
       if (spec.readonly) wrap.setAttribute('data-readonly', 'true');
       if (spec.width) wrap.style.setProperty('--ctm-parsons-width', spec.width);
@@ -745,7 +746,9 @@
         if (destroyed) return;
         var width = wrap.offsetWidth;
         if (!width) return; // not laid out (detached or hidden): the observer reports the first real size
-        var flag = width < narrowRem * remPixels();
+        var rem = remPixels(), flag = width < narrowRem * rem, small = width < COMPACT_REM * rem;
+        // under COMPACT_REM the buttons of a selected item show only their symbols (the words stay for a screen reader), so that they are one row
+        if (small !== compact) { compact = small; wrap.setAttribute('data-compact', small ? 'true' : 'false'); }
         if (flag === narrow) return;
         narrow = flag; wrap.setAttribute('data-narrow', flag ? 'true' : 'false');
         layout();
@@ -792,7 +795,7 @@
       // The click of a touch follows its pointerup at once; if there is none (a swipe, a drag) the view changes after a moment.
       function releaseSoon() {
         if (!holding || releaseTimer !== null) return;
-        releaseTimer = win.setTimeout(release, 300);
+        releaseTimer = win.setTimeout(release, 500);
       }
       function syncTap() {
         var on = tapOption === true || (tapOption === 'auto' && (touchSeen || coarsePointer()));

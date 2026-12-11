@@ -10,7 +10,7 @@
   places: it adds an available item to a proof, or selects it for grouping and matching and then a column's button or an empty
   cell places it; a tap on a placed item selects it and shows Up, Down and Return buttons (Remove with `clone`); every change is
   announced. The answer and the change events are those of the same move by drag or keyboard (`kind: 'tap'`); a drag still
-  works (delayed touch drag) and is no tap; a locked answer refuses taps. The keyboard instructions are visually hidden on a
+  works (delayed touch drag) and is no tap; a locked answer refuses taps (its column buttons are disabled). The keyboard instructions are visually hidden on a
   touch screen (still the description of every item) and appear when the keyboard is used. An empty answer list shows a hint
   ("Tap or drag steps here"; hidden from assistive technology, no item). New keys in the catalogue `parsons` (en, de, nb, nn).
   What the input device changes on the screen (the keyboard help, the hints, the buttons) waits for the click that ends a touch, so
@@ -19,7 +19,9 @@
   ends what the keyboard had picked up; with tap the pool's header says "Tap or drag from here:", the hints say "drag" only when tap
   is off and are gone in a locked answer; a stacked matching reads row by row (the row's name, then each cell under its column's
   name) and, stacked, the keys Up and Down follow the places in that order; the selected item has `aria-current` and its own text
-  as its name; the clone's bin is a 44px touch target.
+  as its name; the clone's bin is a 44px touch target. Selecting an available item moves nothing; selecting a placed item adds one row of
+  three buttons under it (not two: they are one row at every width, symbols only under 22rem with the words as their names, `data-compact`)
+  and takes it away again. The widget is `touch-action: manipulation` and the wait for a touch's click is 500 ms.
   Tests: `tests/parsons-mobile.test.cjs`, and `tests/browser/parsons.mjs` with phone descriptors. The version is 0.9.1 (the
   widget, `feedback-core.js` and `package.json` follow it; `scripts/sync-feedback-defaults.py` keeps them equal).
 - **Shared drag-and-drop input** (`ui/ctm-parsons-input.js`, `ctm.parsons.use()`): ordering (proofs), grouping,

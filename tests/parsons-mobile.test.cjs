@@ -354,7 +354,10 @@ test('a locked answer refuses taps, selection and buttons, and says so', async (
     assert.equal(p.host.querySelector('[data-selected]'), null); assert.match(live(p), /locked/);
   } finally { p.dom.window.close(); }
   const g = page({columns: 2, readonly: true}, {tap: true});
-  try { await tap(g, pool(g, 'a')); assert.equal(g.host.querySelector('[data-selected]'), null); assert.equal(g.changes.length, 0); } finally { g.dom.window.close(); }
+  try {
+    await tap(g, pool(g, 'a')); assert.equal(g.host.querySelector('[data-selected]'), null); assert.equal(g.changes.length, 0);
+    assert.ok(Array.from(g.host.querySelectorAll('.ctm-parsons-place')).every(b => b.disabled), 'the column buttons of a locked answer are disabled (a tap on one does nothing)');
+  } finally { g.dom.window.close(); }
   // locked after something was selected: the selection and its buttons go, and a late tap still does nothing
   const q = page({}, {tap: true});
   try {
@@ -507,12 +510,14 @@ test('B1: nothing on the screen changes between a pointer going down and the cli
     pointer(d, pool(d, 'b'), 'pointerdown', 'touch'); pointer(d, pool(d, 'b'), 'pointerup', 'touch');
     assert.equal(d.wrap.dataset.tap, 'false');
     await wait(400);
+    assert.equal(d.wrap.dataset.tap, 'false', 'a click may still come (a browser may delay it): not yet');
+    await wait(250);
     assert.equal(d.wrap.dataset.tap, 'true'); assert.equal(helpHidden(d), true);
     assert.deepEqual(d.editor.read().used, [[[]]], 'nothing was placed');
   } finally { d.dom.window.close(); }
 });
 
-test('M1: with tap the column buttons are always there (disabled until an item is selected), so selecting moves nothing', async () => {
+test('M1: with tap the column buttons are always there (disabled until an item is selected), so selecting an available item moves nothing', async () => {
   const p = page({columns: 2, headers: ['Even', 'Odd']}, {tap: true});
   try {
     const buttons = () => Array.from(p.host.querySelectorAll('.ctm-parsons-place'));
@@ -666,5 +671,26 @@ test('NIT: the selected item says so (aria-current) and its name is its own text
     assert.equal(li.hasAttribute('aria-current'), false); assert.equal(li.hasAttribute('aria-labelledby'), false);
     await tap(p, pool(p, 'b')); await tap(p, item(p, 'b'));
     assert.equal(p.host.querySelectorAll('[aria-current]').length, 1);
+  } finally { p.dom.window.close(); }
+});
+
+test('N1: the buttons of a selected item are one row, and only their symbols under 22rem (their words stay as their names); the widget is touch-action: manipulation', async () => {
+  const rule = fragment => { const m = css.split('}').find(block => block.includes(fragment)); assert.ok(m, fragment); return m; };
+  assert.match(rule('.ctm-parsons-tools {'), /flex-wrap:\s*nowrap/);
+  assert.match(rule('.ctm-parsons-tool {'), /flex:\s*1 1 0/);
+  assert.match(rule('[data-compact="true"] .ctm-parsons-tool-text'), /position:\s*absolute;[^}]*clip/, 'visually hidden, not removed');
+  assert.match(rule('.ctm-parsons {\n'), /touch-action:\s*manipulation/, 'the whole widget, not only the items');
+  const p = page({}, {tap: true, width: 700, observer: true});
+  try {
+    assert.equal(p.wrap.dataset.compact, 'false');
+    const change = async width => { p.state.width = width; p.state.observers[0].callback([]); await tick(); };
+    await change(351); assert.equal(p.wrap.dataset.compact, 'true', 'under 22rem (352px)'); assert.equal(p.wrap.dataset.narrow, 'true');
+    await change(352); assert.equal(p.wrap.dataset.compact, 'false'); assert.equal(p.wrap.dataset.narrow, 'true', 'narrow, with words');
+    await change(600); assert.equal(p.wrap.dataset.narrow, 'false');
+    await change(200); assert.equal(p.wrap.dataset.compact, 'true');
+    // the words are still in the buttons: their names
+    await tap(p, pool(p, 'a')); await tap(p, item(p, 'a'));
+    assert.deepEqual(Array.from(p.host.querySelectorAll('.ctm-parsons-tool'), b => b.querySelector('.ctm-parsons-tool-text').textContent), ['Move up', 'Move down', 'Return']);
+    assert.ok(Array.from(p.host.querySelectorAll('.ctm-parsons-tool-icon')).every(n => n.getAttribute('aria-hidden') === 'true'));
   } finally { p.dom.window.close(); }
 });
