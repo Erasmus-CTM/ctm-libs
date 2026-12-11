@@ -118,6 +118,38 @@ CTMLocales.add("parsons",
         "name"
       ],
       "$t": "Drag and drop answer: {name}"
+    },
+    "feedbackChanges": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Steps to change: {n}."
+    },
+    "feedbackMissing": {
+      "$args": [
+        "keys"
+      ],
+      "$t": "Missing steps: {keys}."
+    },
+    "feedbackExtra": {
+      "$args": [
+        "keys"
+      ],
+      "$t": "Steps that do not belong: {keys}."
+    },
+    "feedbackMust": {
+      "$args": [
+        "before",
+        "after"
+      ],
+      "$t": "{before} must come before {after}."
+    },
+    "feedbackPlaced": {
+      "$args": [
+        "right",
+        "total"
+      ],
+      "$t": "Placed correctly: {right} of {total}."
     }
   },
   "de": {
@@ -227,6 +259,38 @@ CTMLocales.add("parsons",
         "name"
       ],
       "$t": "Antwort durch Ziehen und Ablegen: {name}"
+    },
+    "feedbackChanges": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Zu ändernde Schritte: {n}."
+    },
+    "feedbackMissing": {
+      "$args": [
+        "keys"
+      ],
+      "$t": "Fehlende Schritte: {keys}."
+    },
+    "feedbackExtra": {
+      "$args": [
+        "keys"
+      ],
+      "$t": "Schritte, die nicht dazugehören: {keys}."
+    },
+    "feedbackMust": {
+      "$args": [
+        "before",
+        "after"
+      ],
+      "$t": "{before} muss vor {after} stehen."
+    },
+    "feedbackPlaced": {
+      "$args": [
+        "right",
+        "total"
+      ],
+      "$t": "Richtig platziert: {right} von {total}."
     }
   },
   "nb": {
@@ -336,6 +400,38 @@ CTMLocales.add("parsons",
         "name"
       ],
       "$t": "Svar med dra og slipp: {name}"
+    },
+    "feedbackChanges": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Steg som må endres: {n}."
+    },
+    "feedbackMissing": {
+      "$args": [
+        "keys"
+      ],
+      "$t": "Manglende steg: {keys}."
+    },
+    "feedbackExtra": {
+      "$args": [
+        "keys"
+      ],
+      "$t": "Steg som ikke hører med: {keys}."
+    },
+    "feedbackMust": {
+      "$args": [
+        "before",
+        "after"
+      ],
+      "$t": "{before} må komme før {after}."
+    },
+    "feedbackPlaced": {
+      "$args": [
+        "right",
+        "total"
+      ],
+      "$t": "Riktig plassert: {right} av {total}."
     }
   },
   "nn": {
@@ -445,6 +541,38 @@ CTMLocales.add("parsons",
         "name"
       ],
       "$t": "Svar med dra og slepp: {name}"
+    },
+    "feedbackChanges": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Steg som må endrast: {n}."
+    },
+    "feedbackMissing": {
+      "$args": [
+        "keys"
+      ],
+      "$t": "Manglande steg: {keys}."
+    },
+    "feedbackExtra": {
+      "$args": [
+        "keys"
+      ],
+      "$t": "Steg som ikkje høyrer med: {keys}."
+    },
+    "feedbackMust": {
+      "$args": [
+        "before",
+        "after"
+      ],
+      "$t": "{before} må kome før {after}."
+    },
+    "feedbackPlaced": {
+      "$args": [
+        "right",
+        "total"
+      ],
+      "$t": "Rett plassert: {right} av {total}."
     }
   }
 }
