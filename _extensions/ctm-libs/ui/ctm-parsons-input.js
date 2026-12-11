@@ -13,7 +13,7 @@
  * ParsonsInput.parseAnswer(text, spec) is the strict reader of that text (also for hosts that have no DOM). */
 (function (root) {
   'use strict';
-  var VERSION = '1.0.0';
+  var VERSION = '0.9.0'; // the version of ctm-libs (_extension.yml), which names the dependency directory; tests/parsons-input.test.cjs keeps them equal
   var LIMITS = { items: 400, columns: 12, rows: 30, cells: 240, keyLength: 200, textLength: 20000, states: 200, usedTotal: 400,
     chars: 262144, depth: 8, timestamp: 99999999999 };
   var LENGTH = /^(?:[0-9]+|[0-9]*\.[0-9]+)(?:vmin|vmax|rem|em|ex|px|cm|mm|in|pt|pc|ch|vh|vw|%)$/;
@@ -138,9 +138,15 @@
       if (!Number.isInteger(v) || v < 1 || v > max) fail(key + ' must be a whole number from 1 to ' + max);
       return v;
     }
-    var columns = count('columns', LIMITS.columns), rows = count('rows', LIMITS.rows);
+    var columns = count('columns', LIMITS.columns), rows = count('rows', LIMITS.rows), given = spec.mode;
+    // An explicit mode wins over the shape that columns and rows would give; a host that knows the block (proof, grouping, grid)
+    // says so and has no need to leave `columns` out for a proof.
+    if (given !== undefined && given !== null && ['proof', 'group', 'grid'].indexOf(given) < 0) fail('mode must be proof, group or grid');
+    if (given === 'proof') { if (rows !== null || (columns !== null && columns !== 1)) fail('a proof has one list: no rows and at most one column'); columns = null; }
+    else if (given === 'group' && (columns === null || rows !== null)) fail('grouping needs columns and no rows');
+    else if (given === 'grid' && (columns === null || rows === null)) fail('a grid needs columns and rows');
     if (rows !== null && columns === null) fail('rows need columns');
-    var mode = columns === null ? 'proof' : rows === null ? 'group' : 'grid';
+    var mode = given || (columns === null ? 'proof' : rows === null ? 'group' : 'grid');
     if (mode === 'proof') columns = 1;
     if (mode === 'grid' && columns * rows > LIMITS.cells) fail('the grid has too many cells');
     ['transpose', 'clone', 'log', 'readonly'].forEach(function (flag) { if (spec[flag] !== undefined && typeof spec[flag] !== 'boolean') fail(flag + ' must be true or false'); });
@@ -291,8 +297,12 @@
       function headerEl(text, role, idSuffix) {
         var node = el('div', 'ctm-parsons-head', { id: id + '-' + idSuffix, 'data-role': role });
         render(node, text, role === 'index' ? 'index' : 'header');
-        node.setAttribute('data-text', node.textContent || text);
+        node.setAttribute('data-text', node.getAttribute('data-text') || node.textContent || text);
         return node;
+      }
+      function spoken(node) {
+        var given = node.getAttribute('data-text');
+        return (given !== null ? given : node.textContent || '').replace(/\s+/g, ' ').trim();
       }
       function listEl(className, label, extra) {
         var ul = el('ul', 'ctm-parsons-list ' + className, extra || {});
@@ -335,6 +345,9 @@
         var item = byKey[key];
         var li = el('li', 'ctm-parsons-item', { 'data-key': key, tabindex: '-1', role: 'listitem', 'aria-roledescription': say('itemRole'), 'aria-describedby': helpId });
         var body = el('span', 'ctm-parsons-content'); render(body, item.text, 'item'); li.appendChild(body);
+        // The words a screen reader gets are read now, before a host typesets the content (MathJax or KaTeX would replace it by glyphs).
+        // A host that typesets inside its hook sets `data-text` on the element before it does, and that text is kept.
+        li.setAttribute('data-text', spoken(body));
         if (item.label) li.setAttribute('data-label', item.label);
         return li;
       }
@@ -346,7 +359,7 @@
       }
       function textOf(li) {
         var label = li.getAttribute('data-label');
-        var text = label || (li.textContent || '').replace(/\s+/g, ' ').trim() || li.getAttribute('data-key');
+        var text = label || li.getAttribute('data-text') || li.getAttribute('data-key');
         return text.length > 120 ? text.slice(0, 117) + '...' : text;
       }
       function listName(list) {

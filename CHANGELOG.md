@@ -12,7 +12,13 @@
   `parsons` (en, de, nb, nn). Item text is written only through the host's `renderContent` hook (default
   `textContent`); `ParsonsInput.parseAnswer` reads a learner's JSON strictly (no repeated keys, only the question's keys,
   the shape of the mode, size bounds) before any host passes it on; `tests/parsons-vectors.json` holds the vectors that
-  the Python reader of ctm-checkers and the STACK engine of ctm-stack also pass.
+  the Python reader of ctm-checkers and the STACK engine of ctm-stack also pass. A host may give the `mode` (`proof`,
+  `group`, `grid`) explicitly; a proof then shows STACK's header "Construct your solution here:" (in the catalogue's
+  languages) and names its list by it, also when the host sends one column. Screen readers get an item's text as it was
+  before the host typeset it (`data-text`). The widget's `version` is that of ctm-libs, the version of its dependency
+  directory. The catalogues `ctm-stack` and `math-exercise` have the key `parsonsMissing`, the notice of a page whose ctm-libs
+  lacks the widget. Its Chromium browser test (`tests/browser/parsons.mjs`) now runs with `test.yml` on every pull request (job
+  `parsons-browser`); the three-browser run stays in the manual `browser.yml`.
 - A streamed reply that is complete (a `finish_reason`) and then goes quiet
   ends as a success after a short grace period (2 s), instead of an idle
   timeout: a provider that keeps the connection open after finishing no longer

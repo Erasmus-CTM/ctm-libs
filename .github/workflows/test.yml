@@ -67,3 +67,20 @@ jobs:
         run: |
           text=$(grep -A30 'not ok' "$RUNNER_TEMP/test.log" | head -c 3500 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')
           echo "::error title=Failing tests::$text"
+  # The widget's own browser test (pointer, keyboard, touch, focus ring, no network) in Chromium on every pull request.
+  # One browser and one script: the broad three-browser campaign stays manual (browser.yml).
+  parsons-browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm install --no-save --ignore-scripts playwright@1.55.1
+      - name: Install Chromium with the mainline mirror fix
+        timeout-minutes: 5
+        run: |
+          sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
+          npx playwright install --with-deps chromium
+      - name: Drag-and-drop input, keyboard and touch (chromium)
+        run: node tests/browser/parsons.mjs chromium

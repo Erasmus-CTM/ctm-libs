@@ -30,7 +30,7 @@ const PAGE = `<!doctype html><html lang="nb"><head><meta charset="utf-8"><meta n
     return ParsonsInput.create({labels: labels, animation: 0, onChange: function (event) { window.changes[id].push(event.value.json); }})
       .mount(document.getElementById(id), Object.assign({name: id, items: items}, spec));
   }
-  window.editors = {proof: make('proof', {}), group: make('group', {columns: 2, headers: ['Partall', 'Oddetall']}), grid: make('grid', {columns: 2, rows: 2})};
+  window.editors = {proof: make('proof', {mode: 'proof', columns: 1}), group: make('group', {columns: 2, headers: ['Partall', 'Oddetall']}), grid: make('grid', {columns: 2, rows: 2})};
 </script></body></html>`;
 
 function serve() {
@@ -67,6 +67,11 @@ for (const name of browsers) {
     page.on('request', request => { if (!request.url().startsWith(origin)) outside.push(request.url()); });
     await page.goto(origin + '/');
     await page.waitForSelector('#proof .ctm-parsons-item');
+
+    // a proof given with its mode and one column is STACK's one ordered list: its header, and the list is named by it
+    assert.equal(await page.locator('#proof .ctm-parsons-head').first().textContent(), 'Bygg løsningen din her:');
+    assert.equal(await page.locator('#proof .ctm-parsons-used').getAttribute('aria-label'), 'Bygg løsningen din her:');
+    assert.equal(await page.locator('#proof .ctm-parsons').getAttribute('data-mode'), 'proof');
 
     // pointer: drag two items into the proof list, then reorder them
     const proofList = page.locator('#proof .ctm-parsons-used');

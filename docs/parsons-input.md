@@ -22,10 +22,13 @@ editor.write(v);  // STACK's JSON (text) or the parsed list; strict, see below
 editor.reset(); editor.setState({status, items, readonly}); editor.setReadonly(true); editor.flip(); editor.focus(); editor.destroy();
 ```
 
-`spec` is `{name, label, items: [{key, text, label?}], columns?, rows?, transpose?, clone?, log?, readonly?, headers?,
+`spec` is `{name, label, items: [{key, text, label?}], mode?, columns?, rows?, transpose?, clone?, log?, readonly?, headers?,
 availableHeader?, index?, itemHeight?, itemWidth?, width?, height?, aspectRatio?, initial?}`. The mode follows from
 `columns` and `rows` as in STACK: neither is a proof (one ordered list), `columns` alone is grouping, both are a grid
-(`rows` without `columns` is an error). `headers` has one text for each column, `index` (grid only) `rows + 1` texts
+(`rows` without `columns` is an error). A host that knows its block may give `mode` (`'proof'`, `'group'` or `'grid'`), which
+wins over that rule and must fit `columns` and `rows`: a proof has no rows and at most one column, grouping needs `columns` and
+no rows, a grid needs both. A proof shows STACK's header "Construct your solution here:" (`usedHeader` of the catalogue,
+translated) and its list is named by it; a grouping of one column is headed "1". `headers` has one text for each column, `index` (grid only) `rows + 1` texts
 (the first is the corner), `itemHeight` and `itemWidth` are pixels, `width` and `height` CSS lengths with a unit, and
 `aspectRatio` a number or a fraction, with at most two of the three sizes. The bounds are in `ParsonsInput.limits` (400
 items, 12 columns, 30 rows, 240 cells).
@@ -34,6 +37,9 @@ items, 12 columns, 30 rows, 240 cells).
 implements with the sanitiser and the TeX guards of its own page (math-exercise: the escaped text with math spans;
 ctm-stack: the engine's `sanitise`). Without a hook the text is set with `textContent`. The widget has no inline
 handlers and uses `innerHTML` for nothing.
+What a screen reader announces for an item is read right after the hook returns and kept in `data-text`, before the host
+typesets it; a host that typesets inside the hook sets `data-text` on the element first, with the words to be read.
+An item's `label` takes precedence.
 
 ## The answer: STACK's JSON
 
@@ -87,3 +93,5 @@ canonical JSON again, which is what ctm-stack quotes into the Maxima runtime and
 `tests/parsons-input.test.cjs` (jsdom: the specification, every mode's JSON, adversarial answers, the keyboard and the
 announcements, the hook, the labels, the Lua dependency) and `tests/browser/parsons.mjs` (Chromium, Firefox, WebKit: a
 pointer drag, the keyboard and the focus ring, touch events in Chromium, no network request beyond the page's server).
+The Chromium run is part of `test.yml` (job `parsons-browser`) and so runs on every pull request; the three-browser run is
+in `browser.yml` (manual).

@@ -328,3 +328,89 @@ test('the shared vectors: the strict reader accepts and refuses what the other r
     assert.equal(ok, vector.ok, vector.name);
   }
 });
+
+test('an explicit mode wins: a proof given as mode "proof" with one column keeps STACK\'s header and list name', () => {
+  const dom = new JSDOM('<body><div id="host"></div></body>', {runScripts: 'outside-only'});
+  locale.forEach(text => dom.window.eval(text)); dom.window.eval(sortable); dom.window.eval(source);
+  const doc = dom.window.document, announced = [];
+  const labelsEn = dom.window.CTMLocales.table('parsons', 'en'), labelsNb = dom.window.CTMLocales.table('parsons', 'nb');
+  try {
+    // what ctm-stack sends for a proof block: the mode, and a column count that must not turn it into a one-column grouping
+    for (const columns of [undefined, null, 1]) {
+      const editor = dom.window.ParsonsInput.create({labels: labelsEn, onAnnounce: t => announced.push(t)}).mount(doc.getElementById('host'), {name: 'ans1', items: ITEMS, mode: 'proof', columns});
+      const wrap = doc.querySelector('.ctm-parsons');
+      assert.equal(editor.mode, 'proof'); assert.equal(wrap.getAttribute('data-mode'), 'proof');
+      assert.equal(doc.querySelector('.ctm-parsons-head').textContent, 'Construct your solution here:');
+      const list = doc.querySelector('.ctm-parsons-used');
+      assert.equal(list.getAttribute('aria-label'), 'Construct your solution here:');
+      assert.equal(list.getAttribute('aria-labelledby'), doc.querySelector('.ctm-parsons-head').id);
+      assert.equal(plain(editor.read()).mode, 'proof');
+      assert.deepEqual(plain(editor.read().used), [[[]]]);
+      const a = doc.querySelector('.ctm-parsons-item'); a.focus();
+      a.dispatchEvent(new dom.window.KeyboardEvent('keydown', {key: ' ', bubbles: true}));
+      assert.match(announced[announced.length - 1], /^Picked up Step a, position 1 of 4 in Available items\./);
+      editor.write('[[{"used":[[["a","b"]]],"available":["c","d"]},1]]');
+      const b = doc.querySelector('.ctm-parsons-used .ctm-parsons-item'); b.focus();
+      b.dispatchEvent(new dom.window.KeyboardEvent('keydown', {key: ' ', bubbles: true}));
+      assert.equal(announced[announced.length - 1], 'Picked up Step a, position 1 of 2 in Construct your solution here:.');
+      editor.destroy();
+    }
+    // localised: the catalogue's own header
+    const nb = dom.window.ParsonsInput.create({labels: labelsNb}).mount(doc.getElementById('host'), {name: 'ans1', items: ITEMS, mode: 'proof', columns: 1});
+    assert.equal(doc.querySelector('.ctm-parsons-head').textContent, 'Bygg løsningen din her:');
+    assert.equal(doc.querySelector('.ctm-parsons-used').getAttribute('aria-label'), 'Bygg løsningen din her:');
+    nb.destroy();
+    // without a mode, one column is still grouping (the header is its number), as before
+    const group = dom.window.ParsonsInput.create({labels: labelsEn}).mount(doc.getElementById('host'), {name: 'ans1', items: ITEMS, columns: 1});
+    assert.equal(group.mode, 'group'); assert.equal(doc.querySelector('.ctm-parsons-head').textContent, '1');
+    group.destroy();
+    // the mode must fit columns and rows
+    const bad = spec => assert.throws(() => dom.window.ParsonsInput.normalizeSpec(Object.assign({name: 'n', items: ITEMS}, spec)), /parsons-input/);
+    bad({mode: 'bogus'}); bad({mode: 'proof', columns: 2}); bad({mode: 'proof', columns: 1, rows: 2});
+    bad({mode: 'group'}); bad({mode: 'group', columns: 2, rows: 2}); bad({mode: 'grid', columns: 2}); bad({mode: 'grid', rows: 2});
+    assert.equal(dom.window.ParsonsInput.normalizeSpec({name: 'n', items: ITEMS, mode: 'grid', columns: 2, rows: 2}).mode, 'grid');
+    assert.equal(dom.window.ParsonsInput.normalizeSpec({name: 'n', items: ITEMS, mode: 'group', columns: 3}).mode, 'group');
+  } finally { dom.window.close(); }
+});
+
+test('a screen reader gets the item text as it was before a host typeset it (data-text)', async () => {
+  // a host that typesets after the hook returns (MathJax replaces the text by glyphs a moment later)
+  const later = page({columns: 1, mode: 'group', items: [{key: 'a', text: 'Step a'}, {key: 'b', text: 'Step b'}]},
+    {renderContent: (el, text) => { el.textContent = text; Promise.resolve().then(() => { el.textContent = 'ΔΔ'; }); }});
+  try {
+    await tick();
+    assert.equal(item(later, 'a').textContent, 'ΔΔ');
+    assert.equal(item(later, 'a').getAttribute('data-text'), 'Step a');
+    const a = item(later, 'a'); a.focus(); press(later, a, ' ');
+    assert.match(live(later), /^Picked up Step a, position 1 of 2 in /);
+  } finally { later.dom.window.close(); }
+  // a host that typesets inside the hook says what is to be read
+  const inside = page({items: [{key: 'a', text: 'x^2'}]}, {renderContent: (el, text, role) => { el.setAttribute('data-text', 'x squared'); el.textContent = 'GLYPHS'; }});
+  try {
+    const a = item(inside, 'a'); a.focus(); press(inside, a, ' ');
+    assert.match(live(inside), /^Picked up x squared, position 1 of 1 in /);
+  } finally { inside.dom.window.close(); }
+});
+
+test('the widget\'s version is the version of ctm-libs, which names its dependency directory', () => {
+  const version = /^version:\s*(\S+)/m.exec(fs.readFileSync(path.join(C.library, '_extension.yml'), 'utf8'))[1];
+  const dom = new JSDOM('<body></body>', {runScripts: 'outside-only'});
+  dom.window.eval(source);
+  try { assert.equal(dom.window.ParsonsInput.version, version); } finally { dom.window.close(); }
+});
+
+test('the notice for a page whose ctm-libs lacks the widget is in the catalogues of both hosts, in every language', () => {
+  const dom = new JSDOM('<body></body>', {runScripts: 'outside-only'});
+  ['ctm-locale.js', 'common.js', 'ctm-stack.js', 'math-exercise.js'].forEach(name => dom.window.eval(fs.readFileSync(path.join(C.library, 'locales', name), 'utf8')));
+  try {
+    const english = {};
+    for (const [namespace, languages] of [['ctm-stack', ['en', 'nb', 'nn', 'de', 'sv', 'da']], ['math-exercise', ['en', 'de', 'nb']]]) {
+      english[namespace] = dom.window.CTMLocales.format(namespace, 'parsonsMissing', 'en', {});
+      assert.match(english[namespace], /drag-and-drop input could not load\. Update CTM Assessment\./);
+      for (const lang of languages.slice(1)) {
+        const text = dom.window.CTMLocales.format(namespace, 'parsonsMissing', lang, {});
+        assert.ok(text && text !== english[namespace] && /CTM Assessment/.test(text), namespace + ' ' + lang + ': ' + text);
+      }
+    }
+  } finally { dom.window.close(); }
+});
