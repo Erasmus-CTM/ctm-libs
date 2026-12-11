@@ -34,7 +34,8 @@ export const LONG = 'Supercalifragilisticexpialidocious-unbrokenwordthatisfarlon
 export const MOBILE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Parsons on a phone</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/ui/ctm-parsons-input.css">
 ${hasKatex ? '<link rel="stylesheet" href="/katex/katex.min.css"><script src="/katex/katex.min.js"></script>' : ''}
-<style>body{font:16px/1.4 sans-serif;margin:0 16px 2rem}h2{font-size:1.1rem;margin:1.2rem 0 .3rem}</style>
+<style>body{font:16px/1.4 sans-serif;margin:0 16px 2rem}h2{font-size:1.1rem;margin:1.2rem 0 .3rem}body.dark-page{background:#111;color:#eee}</style>
+<script>if (/[?&]page=dark/.test(location.search)) addEventListener('DOMContentLoaded', function () { document.body.classList.add('dark-page'); });</script>
 <script src="/locales/ctm-locale.js"></script><script src="/locales/parsons.js"></script></head><body>
 <h2>Ordering</h2><div id="proof"></div>
 <h2>Grouping</h2><div id="group"></div>

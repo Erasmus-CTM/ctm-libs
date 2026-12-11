@@ -97,9 +97,14 @@ canonical JSON again, which is what ctm-stack quotes into the Maxima runtime and
 than 32 rem wide (`narrowBelow`, in rem), and `data-narrow="false"` otherwise; it is measured when the widget is mounted, so
 the first paint is already right. A widget in a narrow column on a wide screen is narrow too, and one that is hidden (no
 width) keeps its last state. Narrow means: the answer on top at full width and the available items below it at full width;
-grouping and matching stack their columns, and in a matching every cell has its row's name (the index text, else "Row n")
-above it; the lists are vertical whatever the layout button last set (the button is hidden, and the arrow keys follow the
-stacked layout); long text and formulas wrap (a display formula that cannot wrap scrolls inside its item, never clips and never
+grouping stacks its columns, and a matching is shown row by row: the row's name (the index text, else "Row n"), then each of
+its cells under the name of its column, and the available items last (the cells are still named by their column and row for a
+screen reader, and the DOM order is the columns' as before); the lists are vertical whatever the layout button last set (the
+button is hidden). **The keys while stacked:** the axes are those of the vertical layout, so with `transpose: true` they are not
+the ones the button had set: Up and Down move along the list (in a matching: to the previous or next place in the order shown,
+row by row, each row's columns in turn; the item in that place goes back to the place the moved one left), Left and Right move
+between the columns (in a matching: to the same row of the previous or next column; the available items come after the last
+column). Without a grab the focus follows the same order. The same keys in the wide layout are unchanged. Long text and formulas wrap (a display formula that cannot wrap scrolls inside its item, never clips and never
 widens the widget); items have less padding and are at least 44 px tall. Nothing scrolls sideways inside the widget at
 320 to 400 px. On a wide screen the layout button shows its text ("Switch layout") with the longer sentence as its title.
 
@@ -113,22 +118,32 @@ a mouse a click does nothing, as before.
 | an available item, in grouping or matching | it is selected; then a tap on a column's button "Place in ..." (or its header, or the list) or on an empty cell places it at the end of the column or in the cell |
 | a placed item | it is selected and shows the buttons Up, Down and Return (Remove, with `clone`); in grouping and matching a tap on another column's button or an empty cell moves it there, and a tap on the available items returns it |
 | the selected item | it is let go |
-| an occupied cell | refused ("That place is taken.") |
+| an occupied cell (in a matching) | it takes no second item: a tap on its item selects that item (a finger's tap near the edge of a cell lands on the item the browser snaps it to); a click that reaches the cell itself is refused ("That place is taken.") |
 
-The selection is marked by a thick outline, a dashed border and a check mark as well as by colour, and the possible places
-are outlined. Every change is announced in the live region. Up, Down and Return do what the arrow keys and Delete do, so the
+The buttons "Place in ..." of the columns are there whenever tap is on, disabled until an item is selected (and the one of the
+column a placed item is in), so that selecting moves nothing on the screen; the colours of the buttons are the item's, so they
+read on any page in either colour scheme. The selected item has `aria-current="true"` and is named by its own text (not by its
+buttons). The selection is marked by a thick outline, a dashed border and a check mark as well as by colour, and the possible
+places are outlined. Every change is announced in the live region. Up, Down and Return do what the arrow keys and Delete do, so the
 answer and the `onChange` events (`value` of `editor.read()`) are the ones a drag of the same move makes, with `kind: 'tap'`;
 selecting changes nothing and sends no event. A tap that ends a drag, or whose pointer moved more than 10 px, is no tap; a
-drag clears the selection; Sortable's delayed touch drag (120 ms) is as before, and the buttons start no drag. A locked
+drag leaves a selection alone (its buttons keep their room, so nothing moves under the finger) and ends it when it ends;
+a tap ends what the keyboard had picked up; Sortable's delayed touch drag (120 ms) is as before, and the buttons start no drag. A locked
 answer (`readonly`) refuses taps and buttons and says so.
 
 **Keyboard help.** On a touch screen the keyboard instructions are visually hidden (`ctm-parsons-help-hidden`) but stay in the
 page: every item is still described by them, so a screen reader reads them. They show when the keyboard is used in the widget
-and hide again at the next touch. With a mouse they are shown as before. The keyboard works the same everywhere.
+and hide again at the next touch. With a mouse they are shown as before. What the input device changes on the screen (these
+instructions, the tap marker and the buttons that follow it, the wording of the hints and the pool's header) changes after the
+click that ends a touch, never between the finger going down and the click, so that nothing moves under the finger. The
+keyboard works the same everywhere (in the stacked layout see above).
 
 **Empty answer.** An empty answer list (each cell in a matching) shows a hint, "Tap or drag steps here", "Tap or drag items
-here" in a column and "Tap or drag here" in a cell (`emptyAnswer`, `emptyColumn`, `emptyCell`). It is a list element
-hidden from assistive technology (`aria-hidden`), no item (not counted, not in `read()`), and goes with the first item.
+here" in a column and "Tap or drag here" in a cell (`emptyAnswer`, `emptyColumn`, `emptyCell`); without tap the hint says
+only "drag" (`emptyAnswerDrag`, `emptyColumnDrag`, `emptyCellDrag`), and a locked answer shows none. It is a list element
+hidden from assistive technology (`aria-hidden`), no item (not counted, not in `read()`), and goes with the first item. With
+tap the header of the available items reads "Tap or drag from here:" (`availableHeaderTap`), unless the author gave one.
+On a touch screen the clone's bin is at least 44 px tall.
 
 The texts are in the catalogue `parsons` (en, de, nb, nn); a host that passes an older table gets the English defaults for the
 new keys.
@@ -138,9 +153,11 @@ new keys.
 `tests/parsons-input.test.cjs` (jsdom: the specification, every mode's JSON, adversarial answers, the keyboard and the
 announcements, the hook, the labels, the Lua dependency), `tests/parsons-mobile.test.cjs` (jsdom: the narrow switch, tap
 to place equal to drag and keyboard for ordering, clone, grouping and matching, the locked answer, the empty hint, the
-hidden but described keyboard help, the new texts) and `tests/browser/parsons.mjs` (Chromium, Firefox, WebKit: a pointer drag,
+hidden but described keyboard help, the view that waits for the end of a touch, the always-present column buttons, the grid
+row by row and its keys, the new texts) and `tests/browser/parsons.mjs` (Chromium, Firefox, WebKit: a pointer drag,
 the keyboard and the focus ring, touch events in Chromium, no network request beyond the page's server; phone descriptors
-(Pixel 7, iPhone 13) at 320, 360 and 400 px with no sideways scroll, the tap flows and the hidden help, and a 1280 px screen with
-the layout button and the drag).
+(Pixel 7, iPhone 13) at 320, 360 and 400 px with no sideways scroll, the tap flows and the hidden help, a real touch that must
+place the item tapped after the keyboard was used and on a touch laptop, a drag with an item selected, the matching row by
+row, the contrast of the new controls in both colour schemes, and a 1280 px screen with the layout button and the drag).
 The Chromium run is part of `test.yml` (job `parsons-browser`) and so runs on every pull request; the three-browser run is
 in `browser.yml` (manual).

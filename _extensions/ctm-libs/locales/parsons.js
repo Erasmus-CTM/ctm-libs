@@ -155,6 +155,10 @@ CTMLocales.add("parsons",
     "emptyAnswer": "Tap or drag steps here",
     "emptyColumn": "Tap or drag items here",
     "emptyCell": "Tap or drag here",
+    "emptyAnswerDrag": "Drag steps here",
+    "emptyColumnDrag": "Drag items here",
+    "emptyCellDrag": "Drag here",
+    "availableHeaderTap": "Tap or drag from here:",
     "selectedPool": {
       "$args": [
         "item"
@@ -361,6 +365,10 @@ CTMLocales.add("parsons",
     "emptyAnswer": "Tippen oder Schritte hierher ziehen",
     "emptyColumn": "Tippen oder Elemente hierher ziehen",
     "emptyCell": "Tippen oder hierher ziehen",
+    "emptyAnswerDrag": "Schritte hierher ziehen",
+    "emptyColumnDrag": "Elemente hierher ziehen",
+    "emptyCellDrag": "Hierher ziehen",
+    "availableHeaderTap": "Von hier antippen oder ziehen:",
     "selectedPool": {
       "$args": [
         "item"
@@ -567,6 +575,10 @@ CTMLocales.add("parsons",
     "emptyAnswer": "Trykk eller dra steg hit",
     "emptyColumn": "Trykk eller dra elementer hit",
     "emptyCell": "Trykk eller dra hit",
+    "emptyAnswerDrag": "Dra steg hit",
+    "emptyColumnDrag": "Dra elementer hit",
+    "emptyCellDrag": "Dra hit",
+    "availableHeaderTap": "Trykk eller dra herfra:",
     "selectedPool": {
       "$args": [
         "item"
@@ -773,6 +785,10 @@ CTMLocales.add("parsons",
     "emptyAnswer": "Trykk eller dra steg hit",
     "emptyColumn": "Trykk eller dra element hit",
     "emptyCell": "Trykk eller dra hit",
+    "emptyAnswerDrag": "Dra steg hit",
+    "emptyColumnDrag": "Dra element hit",
+    "emptyCellDrag": "Dra hit",
+    "availableHeaderTap": "Trykk eller dra herfrå:",
     "selectedPool": {
       "$args": [
         "item"

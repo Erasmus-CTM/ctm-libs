@@ -28,7 +28,7 @@
   // ---------------------------------------------------------------- labels (English; hosts pass CTMLocales.table('parsons', lang))
   function sub(text, values) { return text.replace(/\{(\w+)\}/g, function (m, name) { return has(values, name) ? String(values[name]) : m; }); }
   var DEFAULTS = {
-    usedHeader: 'Construct your solution here:', availableHeader: 'Drag from here:',
+    usedHeader: 'Construct your solution here:', availableHeader: 'Drag from here:', availableHeaderTap: 'Tap or drag from here:',
     instructions: 'To move an item with the keyboard: press Space or Enter to pick it up, use the arrow keys to move it, press Space or Enter to drop it and Escape to cancel. Delete returns a picked-up or focused item.',
     itemRole: 'draggable item', listAvailable: 'Available items',
     listAnswer: function (n) { return 'Answer list ' + n; },
@@ -48,9 +48,10 @@
     clearAll: 'Remove all items from the answer', clearedAll: 'All items removed from the answer.',
     bin: 'Drop an item here to remove it', readonly: 'The answer is locked.',
     answerLabel: function (name) { return 'Drag and drop answer: ' + name; },
-    // the layout button, the hints of an empty list, and tap to place (a touch screen)
+    // the layout button, the hints of an empty list (with tap, and drag only), the pool's header with tap, and tap to place (a touch screen)
     flipLabel: 'Switch layout',
     emptyAnswer: 'Tap or drag steps here', emptyColumn: 'Tap or drag items here', emptyCell: 'Tap or drag here',
+    emptyAnswerDrag: 'Drag steps here', emptyColumnDrag: 'Drag items here', emptyCellDrag: 'Drag here',
     selectedPool: function (i) { return 'Selected ' + i + '. Tap a column to place it.'; },
     selectedPoolCell: function (i) { return 'Selected ' + i + '. Tap an empty cell to place it.'; },
     selectedPlaced: function (i, l, p, c) { return sub('Selected {i}, position {p} of {c} in {l}. Use the buttons to move it.', { i: i, l: l, p: p, c: c }); },
@@ -274,6 +275,9 @@
       var win = doc.defaultView || root, narrow = false, narrowRem = typeof options.narrowBelow === 'number' && options.narrowBelow > 0 ? options.narrowBelow : 32;
       var tapOption = options.tap === true || options.tap === false ? options.tap : 'auto', tapOn = false, touchSeen = false, kbd = false;
       var sel = null, tools = null, downAt = null, quietUntil = 0, sizeTimer = null, observer = null, placeButtons = [];
+      // What the learner sees changes with the input device (the help, the hints, the place buttons); that never happens between the pointer
+      // going down and the click that ends the touch, or the page would move under the finger: it waits (hold, release).
+      var clicking = false, holding = false, holdTimer = null, releaseTimer = null, viewDirty = false, hints = [], rowcapEls = [], colcapEls = [], rowMajor = [], nameCounter = 0;
       function alive() { if (destroyed) fail('editor destroyed'); }
       function el(tag, className, attributes) {
         var node = doc.createElement(tag);
@@ -335,7 +339,8 @@
       // The hint of an empty list: a list element that is hidden from assistive technology and is no item
       // (never in itemsOf, read(), the positions or the counts); the style hides it as soon as the list has an item.
       function hintEl(key) {
-        var hint = el('li', 'ctm-parsons-hint', { 'aria-hidden': 'true' }); hint.textContent = say(key);
+        var hint = el('li', 'ctm-parsons-hint', { 'aria-hidden': 'true' }); hint.textContent = say(key + 'Drag');
+        hints.push({ node: hint, key: key });
         return hint;
       }
       var hasIndex = !!spec.index;
@@ -343,17 +348,24 @@
         var corner = headerEl(spec.index[0], 'index', 'index-0'); corner.classList.add('ctm-parsons-corner'); board.appendChild(corner); indexEls.push(corner);
         if (spec.mode === 'grid') for (var ir = 1; ir <= spec.rows; ir++) { var rowHead = headerEl(spec.index[ir], 'index', 'index-' + ir); board.appendChild(rowHead); indexEls.push(rowHead); }
       }
+      if (spec.mode === 'grid') {
+        // Where the columns are stacked (the narrow layout) a grid is shown row by row: the row's name, then each of its cells under the name
+        // of its column. These captions are only for the eye (the cells are named by the headers through aria-labelledby).
+        for (var rc = 0; rc < spec.rows; rc++) {
+          var rowcap = el('div', 'ctm-parsons-rowcap', { 'aria-hidden': 'true' });
+          if (hasIndex) render(rowcap, spec.index[rc + 1], 'index'); else rowcap.textContent = say('listRow', rc + 1);
+          board.appendChild(rowcap); rowcapEls.push(rowcap);
+        }
+      }
       for (var c = 0; c < spec.columns; c++) {
         var box = el('div', 'ctm-parsons-column', { 'data-column': String(c) });
         var head = headerEl(headText(c), 'header', 'head-' + c);
         box.appendChild(head); headerEls.push(head);
-        var cells = [];
+        var cells = [], colcaps = [];
         if (spec.mode === 'grid') {
           for (var r = 0; r < spec.rows; r++) {
-            // the row's name above its cell, shown only where the columns are stacked (the narrow layout)
-            var caption = el('div', 'ctm-parsons-rowcap', { 'aria-hidden': 'true' });
-            if (hasIndex) render(caption, spec.index[r + 1], 'index'); else caption.textContent = say('listRow', r + 1);
-            box.appendChild(caption);
+            var colcap = el('div', 'ctm-parsons-colcap', { 'aria-hidden': 'true' });
+            render(colcap, headText(c), 'header'); box.appendChild(colcap); colcaps.push(colcap);
             var cell = listEl('ctm-parsons-cell', '', { 'data-col': String(c), 'data-row': String(r) });
             cell.setAttribute('aria-labelledby', head.id + (hasIndex ? ' ' + id + '-index-' + (r + 1) : ''));
             cell.appendChild(hintEl('emptyCell'));
@@ -370,10 +382,19 @@
             placeButtons.push(place); box.appendChild(place);
           }
         }
-        usedLists.push(cells); columnBoxes.push(box); board.appendChild(box);
+        usedLists.push(cells); colcapEls.push(colcaps); columnBoxes.push(box); board.appendChild(box);
       }
+      if (spec.mode === 'grid') for (var rm = 0; rm < spec.rows; rm++) for (var cm = 0; cm < spec.columns; cm++) rowMajor.push(usedLists[cm][rm]);
       var availBox = el('div', 'ctm-parsons-column ctm-parsons-available-box');
       var availHead = headerEl(spec.availableHeader === undefined ? say('availableHeader') : spec.availableHeader, 'available', 'head-available');
+      // With tap the pool's header says so too (unless the author wrote one)
+      function setAvailHead() {
+        if (spec.availableHeader !== undefined) return;
+        var text = say(tapOn ? 'availableHeaderTap' : 'availableHeader');
+        if (availHead.getAttribute('data-shown') === text) return;
+        availHead.textContent = ''; availHead.removeAttribute('data-text'); render(availHead, text, 'header');
+        availHead.setAttribute('data-text', availHead.getAttribute('data-text') || availHead.textContent || text); availHead.setAttribute('data-shown', text);
+      }
       var available = listEl('ctm-parsons-available', '', { 'data-list': 'available' });
       available.setAttribute('aria-labelledby', availHead.id);
       availBox.appendChild(availHead); availBox.appendChild(available); board.appendChild(availBox);
@@ -426,7 +447,7 @@
         var focus = current && wrap.contains(current) ? current : all[0];
         if (focus) focus.setAttribute('tabindex', '0');
         placeButtons.forEach(function (button, c) { button.textContent = say('placeIn', listName(usedLists[c][0])); });
-        updateTools();
+        updateTools(); updatePlaceButtons();
       }
       function populate(state) {
         clearSelection(true);
@@ -475,9 +496,10 @@
         if (state.readonly !== undefined) setReadonly(!!state.readonly);
       }
       function setReadonly(flag) {
-        spec.readonly = flag; wrap.toggleAttribute('data-readonly', flag);
+        spec.readonly = flag; if (flag) wrap.setAttribute('data-readonly', 'true'); else wrap.removeAttribute('data-readonly');
         sortables.forEach(function (s) { s.option('disabled', flag); });
         if (flag) { cancelGrab(true); clearSelection(true); }
+        updatePlaceButtons();
         if (flag) announce(say('readonly'));
       }
       function notify(kind) {
@@ -522,7 +544,12 @@
       function layout() {
         wrap.setAttribute('data-orientation', eff());
         var col = eff() === 'col', off = hasIndex ? 1 : 0, C = spec.columns, R = spec.rows;
-        if (spec.mode === 'grid') {
+        if (spec.mode === 'grid' && narrow) {
+          // stacked, row by row: the row's name, then each cell of the row under the name of its column; the available items last
+          var k = 1;
+          for (var r = 0; r < R; r++) { at(rowcapEls[r], 1, k++); for (var c = 0; c < C; c++) { at(colcapEls[c][r], 1, k++); at(usedLists[c][r], 1, k++); } }
+          at(availHead, 1, k++); at(available, 1, k);
+        } else if (spec.mode === 'grid') {
           indexEls.forEach(function (node, i) { if (i === 0) at(node, 1, 1); else if (col) at(node, 1, i + 1); else at(node, i + 1, 1); });
           headerEls.forEach(function (head, c) { if (col) at(head, c + 1 + off, 1); else at(head, 1, c + 1 + off); });
           usedLists.forEach(function (cells, c) { cells.forEach(function (cell, r) { if (col) at(cell, c + 1 + off, r + 2); else at(cell, r + 2, c + 1 + off); }); });
@@ -546,8 +573,9 @@
           fallbackTolerance: 3, delayOnTouchOnly: true, delay: 120, touchStartThreshold: 4, sort: !(spec.clone && list === available), disabled: spec.readonly,
           // the buttons of a selected item start no drag; a drag that ends is no tap (the click that may follow it is ignored)
           filter: '.ctm-parsons-tools', preventOnFilter: false,
-          revertClone: true, onStart: function () { cancelGrab(true); clearSelection(true); wrap.classList.add('ctm-parsons-dragging'); },
-          onEnd: function () { wrap.classList.remove('ctm-parsons-dragging'); quietUntil = Date.now() + 400; schedule('drag'); },
+          // A selection stays while a drag is under way (its buttons keep their room, so nothing moves under the finger) and goes when the drag ends.
+          revertClone: true, onStart: function () { cancelGrab(true); wrap.classList.add('ctm-parsons-dragging'); },
+          onEnd: function () { wrap.classList.remove('ctm-parsons-dragging'); quietUntil = Date.now() + 400; clearSelection(true); schedule('drag'); },
           onSort: function () { schedule('drag'); }, onAdd: function () { schedule('drag'); }, onRemove: function () { schedule('drag'); } });
         sortables.push(instance);
       }
@@ -609,10 +637,17 @@
         var kids = itemsOf(list).filter(function (n) { return n !== li; });
         if (index >= kids.length) list.appendChild(li); else list.insertBefore(li, kids[index]);
       }
+      // The place before (-1) or after (+1) a cell along the keys Up and Down (Left and Right when the lists lie): in its column, or, where the
+      // columns are stacked and a grid is shown row by row, in the order shown (each row's columns in turn).
+      function cellBeside(list, delta) {
+        if (narrow) return rowMajor[rowMajor.indexOf(list) + delta] || null;
+        var c = Number(list.getAttribute('data-col')), r = Number(list.getAttribute('data-row'));
+        return usedLists[c][r + delta] || null;
+      }
       function along(li, delta) {
         var list = li.parentNode, kids = itemsOf(list), index = kids.indexOf(li), target = index + delta;
         if (spec.mode === 'grid' && list !== available) {
-          var c = Number(list.getAttribute('data-col')), r = Number(list.getAttribute('data-row')), next = usedLists[c][r + delta];
+          var next = cellBeside(list, delta);
           if (!next) { announce(say(delta < 0 ? 'firstPosition' : 'lastPosition')); return false; }
           var other = itemsOf(next)[0];
           if (other) { list.appendChild(other); }
@@ -646,7 +681,11 @@
         if (at < 0) return;
         var vertical = eff() === 'col' ? (key === 'ArrowUp' || key === 'ArrowDown') : (key === 'ArrowLeft' || key === 'ArrowRight');
         var step = (key === 'ArrowUp' || key === 'ArrowLeft') ? -1 : 1, list = li.parentNode, next = null;
-        if (vertical) { var kids = itemsOf(list); next = kids[kids.indexOf(li) + step] || null; }
+        if (vertical && spec.mode === 'grid' && narrow) {
+          // row by row as shown, the available items last
+          var flat = []; rowMajor.concat([available]).forEach(function (l) { itemsOf(l).forEach(function (n) { flat.push(n); }); });
+          next = flat[flat.indexOf(li) + step] || null;
+        } else if (vertical) { var kids = itemsOf(list); next = kids[kids.indexOf(li) + step] || null; }
         else {
           var seq = sequence(), pos = -1; seq.forEach(function (g, i) { if (g.indexOf(list) >= 0) pos = i; });
           for (var i = pos + step; !next && seq[i]; i += step) {
@@ -727,24 +766,55 @@
       function coarsePointer() {
         try { return !!(win.matchMedia && win.matchMedia('(pointer: coarse)').matches); } catch (error) { return false; }
       }
-      function syncHelp() { help.classList.toggle('ctm-parsons-help-hidden', tapOn && !kbd); }
+      // What the input device changes on the screen: the tap marker (the style of the place buttons), the keyboard help (hidden with touch), the
+      // hints (they say "tap" only with tap) and the pool's header. While a pointer is down it waits for the end of the touch.
+      function applyView() {
+        viewDirty = false;
+        wrap.setAttribute('data-tap', tapOn ? 'true' : 'false');
+        help.classList.toggle('ctm-parsons-help-hidden', tapOn && !kbd);
+        hints.forEach(function (h) { h.node.textContent = say(tapOn ? h.key : h.key + 'Drag'); });
+        setAvailHead(); updatePlaceButtons();
+      }
+      function showView() { if (holding) viewDirty = true; else applyView(); }
+      function syncHelp() { showView(); }
+      function hold() {
+        holding = true;
+        if (releaseTimer !== null) { win.clearTimeout(releaseTimer); releaseTimer = null; }
+        if (holdTimer !== null) win.clearTimeout(holdTimer);
+        holdTimer = win.setTimeout(release, 20000); // a safety: a pointer that never comes up
+      }
+      function release() {
+        if (holdTimer !== null) { win.clearTimeout(holdTimer); holdTimer = null; }
+        if (releaseTimer !== null) { win.clearTimeout(releaseTimer); releaseTimer = null; }
+        holding = false;
+        if (viewDirty && !destroyed) applyView();
+      }
+      // The click of a touch follows its pointerup at once; if there is none (a swipe, a drag) the view changes after a moment.
+      function releaseSoon() {
+        if (!holding || releaseTimer !== null) return;
+        releaseTimer = win.setTimeout(release, 300);
+      }
       function syncTap() {
         var on = tapOption === true || (tapOption === 'auto' && (touchSeen || coarsePointer()));
         if (on === tapOn) return;
-        tapOn = on; wrap.setAttribute('data-tap', on ? 'true' : 'false');
+        tapOn = on;
         if (!on) clearSelection(true);
-        syncHelp();
+        showView();
       }
       function refuse() { announce(say('readonly')); }
       function updateTools() {
         if (!sel || !tools) return;
         var list = sel.parentNode, up = true, down = true;
         if (spec.mode === 'grid') {
-          var c = Number(list.getAttribute('data-col')), r = Number(list.getAttribute('data-row'));
-          up = !!(usedLists[c] && usedLists[c][r - 1]); down = !!(usedLists[c] && usedLists[c][r + 1]);
+          up = !!cellBeside(list, -1); down = !!cellBeside(list, 1);
         } else { var kids = itemsOf(list), at = kids.indexOf(sel); up = at > 0; down = at >= 0 && at < kids.length - 1; }
         tools.querySelector('[data-tool="up"]').disabled = !up;
         tools.querySelector('[data-tool="down"]').disabled = !down;
+      }
+      // The buttons of a column are there whenever tap is on (so selecting never moves the board); they can be used while an item is
+      // selected, except the one of the column the item is already in.
+      function updatePlaceButtons() {
+        placeButtons.forEach(function (button, c) { button.disabled = !tapOn || !sel || spec.readonly || sel.parentNode === usedLists[c][0]; });
       }
       function addTools(li) {
         tools = el('div', 'ctm-parsons-tools', { role: 'group', 'aria-label': say('toolsLabel', textOf(li)) });
@@ -759,18 +829,23 @@
       function clearSelection(silent) {
         if (!sel) return;
         var li = sel; sel = null;
-        li.classList.remove('ctm-parsons-selected'); li.removeAttribute('data-selected');
+        li.classList.remove('ctm-parsons-selected'); li.removeAttribute('data-selected'); li.removeAttribute('aria-current'); li.removeAttribute('aria-labelledby');
         if (tools && tools.parentNode) tools.parentNode.removeChild(tools);
-        tools = null; wrap.removeAttribute('data-selecting');
+        tools = null; wrap.removeAttribute('data-selecting'); updatePlaceButtons();
         if (!silent) announce(say('deselected', textOf(li)));
       }
       function select(li) {
-        clearSelection(true);
-        sel = li; li.classList.add('ctm-parsons-selected'); li.setAttribute('data-selected', 'true');
+        cancelGrab(true); clearSelection(true);
+        sel = li; li.classList.add('ctm-parsons-selected'); li.setAttribute('data-selected', 'true'); li.setAttribute('aria-current', 'true');
         var list = li.parentNode, items = itemsOf(list);
         wrap.setAttribute('data-selecting', list === available ? 'pool' : 'placed');
-        if (list !== available) addTools(li);
-        updateTools();
+        if (list !== available) {
+          addTools(li);
+          // the buttons are no part of the item's name: it is its own text
+          var body = li.querySelector('.ctm-parsons-content');
+          if (body) { if (!body.id) body.id = id + '-text-' + (++nameCounter); li.setAttribute('aria-labelledby', body.id); }
+        }
+        updateTools(); updatePlaceButtons();
         if (list === available) announce(say(spec.mode === 'grid' ? 'selectedPoolCell' : 'selectedPool', textOf(li)));
         else announce(say(spec.mode === 'proof' ? 'selectedPlaced' : 'selectedPlacedElsewhere', textOf(li), listName(list), items.indexOf(li) + 1, items.length));
         focusItem(li);
@@ -805,6 +880,7 @@
         return true;
       }
       function tapItem(li) {
+        cancelGrab(true);
         if (sel === li) { clearSelection(false); return; }
         if (spec.mode === 'proof' && li.parentNode === available) { placeInto(li, usedLists[0][0]); return; }
         select(li);
@@ -812,6 +888,7 @@
       function tapTarget(list) {
         if (spec.readonly) { refuse(); return; }
         if (!sel || !list) return;
+        cancelGrab(true);
         if (list === available) { if (sel.parentNode !== available) sendBack(sel); return; }
         placeInto(sel, list);
       }
@@ -825,12 +902,14 @@
       function onTool(button) {
         if (spec.readonly) { refuse(); return; }
         if (!sel || !tools || button.disabled) return;
+        cancelGrab(true);
         var li = sel, id = button.getAttribute('data-tool');
         if (id === 'back') { sendBack(li); return; }
         if (along(li, id === 'up' ? -1 : 1)) { schedule('tap'); refreshAttributes(); }
         if (button.parentNode && !button.disabled) button.focus(); else focusItem(li); // moving an element drops its focus
       }
-      function onClick(event) {
+      function onClick(event) { clicking = true; try { handleClick(event); } finally { clicking = false; release(); } }
+      function handleClick(event) {
         var node = event.target;
         if (!node || !node.closest) return;
         var tool = node.closest('.ctm-parsons-tool'), place = node.closest('.ctm-parsons-place');
@@ -840,17 +919,20 @@
         if (Date.now() < quietUntil) return; // the click that ends a drag
         if (event.detail > 0 && downAt && (Math.abs(event.clientX - downAt.x) > 10 || Math.abs(event.clientY - downAt.y) > 10)) return; // a drag, not a tap
         if (spec.readonly) { refuse(); return; }
+        cancelGrab(true); // a tap ends what the keyboard had picked up
         var li = itemOf(node);
         if (li) { tapItem(li); return; }
         tapTarget(targetList(node));
       }
       listen(wrap, 'pointerdown', function (event) {
         downAt = { x: event.clientX, y: event.clientY };
+        hold();
         if (tapOption !== 'auto' || (event.pointerType !== 'touch' && event.pointerType !== 'mouse')) return;
         touchSeen = event.pointerType === 'touch';
         if (touchSeen) kbd = false;
         syncTap(); syncHelp();
       }, true);
+      listen(doc, 'pointerup', releaseSoon, true); listen(doc, 'pointercancel', releaseSoon, true);
       listen(wrap, 'click', onClick);
       // The keyboard instructions are visually hidden while touch is in use (a screen reader still gets them: items point to them); they
       // appear when the keyboard is used in the widget.
@@ -858,7 +940,7 @@
       listen(wrap, 'focusin', function (event) {
         var visible = false;
         try { visible = !!event.target.matches(':focus-visible'); } catch (error) { /* not supported */ }
-        if (tapOn && visible && !kbd) { kbd = true; syncHelp(); }
+        if (tapOn && visible && !kbd && !clicking) { kbd = true; syncHelp(); } // (not the focus that the widget gives an item it has just handled)
       });
       var coarse = null;
       try { coarse = win.matchMedia ? win.matchMedia('(pointer: coarse)') : null; } catch (error) { coarse = null; }
@@ -873,7 +955,7 @@
       }
       populate(initial); layout();
       history = [{ used: initial.used, available: initial.available, ts: now() }];
-      syncTap(); syncHelp(); measure();
+      syncTap(); applyView(); measure();
       var Observer = options.ResizeObserver || win.ResizeObserver;
       if (typeof Observer === 'function') { try { observer = new Observer(measureSoon); observer.observe(wrap); } catch (error) { observer = null; } }
       if (!observer) listen(win, 'resize', measureSoon);
@@ -881,7 +963,7 @@
         flip: function () { alive(); flip.click(); },
         element: wrap, mode: spec.mode, keys: spec.items.map(function (i) { return i.key; }),
         destroy: function () {
-          if (destroyed) return; destroyed = true; stopMeasuring(); listeners.forEach(function (remove) { remove(); });
+          if (destroyed) return; destroyed = true; stopMeasuring(); release(); listeners.forEach(function (remove) { remove(); });
           sortables.forEach(function (s) { try { s.destroy(); } catch (error) { /* already gone */ } });
           container.textContent = ''; delete container.parsonsInput;
         } };

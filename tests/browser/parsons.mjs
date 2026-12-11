@@ -25,10 +25,10 @@ const used = (page, id) => page.evaluate(i => JSON.parse(JSON.stringify(window.e
 // ------------------------------------------------------------------------------------------------ phones and a wide screen
 const PHONES = {chromium: ['Pixel 7', 'iPhone 13'], webkit: ['iPhone 13'], firefox: ['Pixel 7']};
 const WIDTHS = [320, 360, 400];
-const phoneContext = (name, browser, device, width) => {
+const phoneContext = (name, browser, device, width, extra = {}) => {
   const descriptor = {...playwright.devices[device]}; delete descriptor.defaultBrowserType;
   if (name === 'firefox') delete descriptor.isMobile; // not supported there
-  return browser.newContext({...descriptor, viewport: {width, height: 800}});
+  return browser.newContext({...descriptor, viewport: {width, height: extra.height || 800}, ...(extra.colorScheme ? {colorScheme: extra.colorScheme} : {})});
 };
 function watch(page, origin) {
   const seen = {problems: [], outside: []};
@@ -106,6 +106,10 @@ async function tapFlows(page, label, dragged) {
   assert.ok(marked.outline >= 3 && marked.style !== 'none' && /✓/.test(marked.mark), label + ': the selection is not colour only ' + JSON.stringify(marked));
   const tools = await page.locator('#proof .ctm-parsons-tool').evaluateAll(list => list.map(n => n.getBoundingClientRect().height));
   assert.ok(tools.length === 3 && tools.every(h => h >= 43.5), label + ': buttons at least 44px ' + tools);
+  const fit = await page.locator('#proof .ctm-parsons').evaluate(w => { const box = w.getBoundingClientRect();
+    return {outside: Array.from(w.querySelectorAll('.ctm-parsons-tool')).filter(n => { const r = n.getBoundingClientRect(); return r.left < box.left - 1 || r.right > box.right + 1; }).length,
+      wrapped: Array.from(w.querySelectorAll('.ctm-parsons-tool-text')).filter(n => n.getClientRects().length !== 1 || n.getBoundingClientRect().height > 1.6 * parseFloat(getComputedStyle(n).lineHeight || '20')).length}; });
+  assert.deepEqual(fit, {outside: 0, wrapped: 0}, label + ': the buttons fit, their words on one line');
   await page.tap('#proof .ctm-parsons-tool[data-tool="up"]');
   assert.deepEqual((await snap(page, 'proof')).used, [[['a', 'c']]], label + ': up');
   await page.tap('#proof .ctm-parsons-tool[data-tool="down"]');
@@ -118,6 +122,7 @@ async function tapFlows(page, label, dragged) {
   // grouping: select, then the column's button; a placed item moves by selecting it and tapping the other column
   await page.tap(sel('group', 'a')); await page.tap(sel('group', 'c'));
   assert.equal(await page.locator('#group .ctm-parsons-place').first().isVisible(), true, label + ': the places show while an item is selected');
+  assert.deepEqual(await page.locator('#group .ctm-parsons-place').evaluateAll(l => l.map(n => n.disabled)), [false, false], label + ': and can be used');
   const place = i => page.locator('#group .ctm-parsons-place').nth(i);
   const placeBox = await place(1).boundingBox(); assert.ok(placeBox.height >= 43.5 && placeBox.width > 200, label + ': a big place button');
   await place(1).tap();
@@ -125,7 +130,7 @@ async function tapFlows(page, label, dragged) {
   await page.tap(sel('group', 'a')); await place(0).tap();
   await page.tap(sel('group', 'c', '.ctm-parsons-used')); await place(0).tap();
   assert.deepEqual((await snap(page, 'group')).used, [[['a', 'c']], [[]]], label + ': grouping by taps');
-  assert.equal(await page.locator('#group .ctm-parsons-place').first().isVisible(), false, label + ': the places hide again');
+  assert.deepEqual(await page.locator('#group .ctm-parsons-place').evaluateAll(l => l.map(n => n.disabled)), [true, true], label + ': the places stay, disabled, when nothing is selected');
 
   // matching: select, then an empty cell; the occupied cell refuses
   await page.tap(sel('grid', 'f1')); await page.locator('#grid .ctm-parsons-cell[data-col="0"][data-row="0"]').tap();
@@ -194,6 +199,154 @@ async function phoneSuite(name, browser, origin, device) {
     await page.tap(sel('group', 'a'));
     assert.equal(await page.locator('#group [data-selected="true"]').count(), 1);
     assert.deepEqual(await kinds(page, 'group'), ['drag'], 'a tap changes nothing by itself');
+    await context.close();
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ the review's findings
+// A real touch, as the DevTools protocol makes it: down, up, from the coordinates measured before (as a finger does).
+const cdpTap = async (context, page, point, hold = 40) => {
+  const client = await context.newCDPSession(page);
+  await client.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: point.x, y: point.y, id: 1}]}); await page.waitForTimeout(hold);
+  await client.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await page.waitForTimeout(250);
+};
+// a laptop with a touch screen: the primary pointer is a fine one
+const FINE = () => { const m = window.matchMedia.bind(window); window.matchMedia = q => /pointer:\s*coarse/.test(q) ? Object.assign(m('(min-width: 999999px)'), {}) : m(q); };
+const luminance = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+
+async function reviewSuite(name, browser, origin, device) {
+  if (name === 'chromium') {
+    // B1: a tap places the item that was tapped, whatever the screen did between the finger going down and the click:
+    // (a) a phone after the keyboard was used (the help is shown), (b) a touch laptop's first touch, at a wide and at a phone-wide window
+    const cases = [
+      ['phone after Tab', () => phoneContext(name, browser, device, 360), async page => { await page.keyboard.press('Tab'); await page.waitForTimeout(80); }, true],
+      ['touch laptop 1280, fine pointer', () => browser.newContext({viewport: {width: 1280, height: 800}, hasTouch: true}), async () => {}, false],
+      ['touch laptop 360 window, fine pointer', () => browser.newContext({viewport: {width: 360, height: 800}, hasTouch: true}), async () => {}, false]];
+    for (const [label, makeContext, before, coarse] of cases) {
+      const context = await makeContext(), page = await context.newPage();
+      if (!coarse) await page.addInitScript(FINE);
+      await page.goto(origin + '/phone'); await page.waitForSelector('#proof .ctm-parsons-item');
+      await before(page);
+      const help = await page.locator('#proof .ctm-parsons-help').evaluate(n => n.getBoundingClientRect().height);
+      if (label !== 'phone after Tab') assert.ok(help > 5, name + ' ' + label + ': the help shows before the first touch ' + help); else assert.ok(help > 5, 'the keyboard brought the help up ' + help);
+      const target = page.locator(sel('proof', 'b', '.ctm-parsons-available'));
+      await target.scrollIntoViewIfNeeded(); const box = await target.boundingBox(), point = {x: box.x + box.width / 2, y: box.y + box.height - 5}; // a finger anywhere on the item: its lower part is the first to be lost to a shift
+      await cdpTap(context, page, point);
+      assert.deepEqual((await snap(page, 'proof')).used, [[['b']]], name + ' ' + label + ': the tapped item is the one placed');
+      assert.equal(await page.locator('#proof .ctm-parsons').getAttribute('data-tap'), 'true', label + ': tap is on after the touch');
+      await context.close();
+    }
+    // a mouse on a touch laptop, after a touch: the page does not move between the button going down and up, and a click places nothing
+    {
+      const context = await browser.newContext({viewport: {width: 1280, height: 800}, hasTouch: true}), page = await context.newPage();
+      await page.addInitScript(FINE); await page.goto(origin + '/phone'); await page.waitForSelector('#proof .ctm-parsons-item');
+      await cdpTap(context, page, await center(page.locator(sel('proof', 'a', '.ctm-parsons-available'))));
+      assert.deepEqual((await snap(page, 'proof')).used, [[['a']]]);
+      const target = page.locator(sel('proof', 'c', '.ctm-parsons-available')), before = await target.boundingBox(), p = await center(target);
+      await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.waitForTimeout(150);
+      const during = await target.boundingBox();
+      assert.deepEqual(during, before, name + ': nothing moved while the mouse button was down');
+      await page.mouse.up(); await page.waitForTimeout(100);
+      assert.deepEqual((await snap(page, 'proof')).used, [[['a']]], 'a mouse click places nothing');
+      assert.equal(await page.locator('#proof .ctm-parsons').getAttribute('data-tap'), 'false', 'the view is the mouse\'s again');
+      assert.ok(await page.locator('#proof .ctm-parsons-help').evaluate(n => n.getBoundingClientRect().height) > 5);
+      await context.close();
+    }
+    // M1: selecting moves nothing (the column buttons are there already); a drag begun while an item is selected lands where it is dropped
+    {
+      const context = await phoneContext(name, browser, device, 360, {height: 1100}), page = await context.newPage();
+      await page.goto(origin + '/phone'); await page.waitForSelector('#group .ctm-parsons-item');
+      const itemTop = async key => (await page.locator(sel('group', key)).boundingBox()).y;
+      const y0 = await itemTop('b'); await page.tap(sel('group', 'b')); await page.waitForTimeout(80);
+      assert.ok(Math.abs((await itemTop('b')) - y0) <= 1, name + ': selecting moved the item by ' + ((await itemTop('b')) - y0) + 'px');
+      await page.tap(sel('group', 'b')); // let go
+      await page.tap(sel('group', 'a')); await page.waitForTimeout(80);
+      await page.evaluate(() => window.scrollTo(0, document.getElementById('group').getBoundingClientRect().top + window.scrollY - 8));
+      const client = await context.newCDPSession(page);
+      const from = await center(page.locator(sel('group', 'c'))), to = await center(page.locator('#group .ctm-parsons-used >> nth=1'));
+      const touch = (type, point) => client.send('Input.dispatchTouchEvent', {type, touchPoints: point ? [{x: point.x, y: point.y, id: 1}] : []});
+      await touch('touchStart', from); await page.waitForTimeout(250);
+      for (let i = 1; i <= 15; i++) { await touch('touchMove', {x: from.x + (to.x - from.x) * i / 15, y: from.y + (to.y - from.y) * i / 15}); await page.waitForTimeout(25); }
+      await page.waitForTimeout(100); await touch('touchEnd'); await page.waitForTimeout(500);
+      const s = await snap(page, 'group');
+      assert.deepEqual(s.used, [[[]], [['c']]], name + ': a drag with another item selected lands in the column it was dropped on ' + JSON.stringify(s));
+      assert.equal(await page.locator('#group [data-selected]').count(), 0, 'and the selection ends with the drag');
+      await context.close();
+    }
+  }
+
+  // L4: a matching, stacked, reads row by row: the row's name, each cell under its column's name, the available items last; and the keys follow
+  {
+    const context = await phoneContext(name, browser, device, 360), page = await context.newPage();
+    await page.goto(origin + '/phone'); await page.waitForSelector('#grid .ctm-parsons-item');
+    const order = await page.evaluate(() => {
+      const w = document.querySelector('#grid .ctm-parsons'), at = n => { const r = n.getBoundingClientRect(); return {top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), shown: r.width > 0 && getComputedStyle(n).display !== 'none'}; };
+      const parts = [];
+      w.querySelectorAll('.ctm-parsons-rowcap, .ctm-parsons-colcap, .ctm-parsons-cell, .ctm-parsons-available, .ctm-parsons-head').forEach(n => {
+        const kind = n.matches('.ctm-parsons-rowcap') ? 'row ' + n.textContent : n.matches('.ctm-parsons-colcap') ? 'col ' + n.textContent
+          : n.matches('.ctm-parsons-cell') ? 'cell ' + n.dataset.col + n.dataset.row : n.matches('.ctm-parsons-available') ? 'pool' : n.dataset.role === 'available' ? 'pool header' : null;
+        if (kind) parts.push({kind, ...at(n)});
+      });
+      return {parts, hidden: Array.from(w.querySelectorAll('.ctm-parsons-head[data-role="header"], .ctm-parsons-head[data-role="index"]')).map(n => at(n).shown)};
+    });
+    {
+      const kinds = order.parts.sort((a, b) => a.top - b.top).map(x => x.kind);
+      assert.deepEqual(kinds, ['row Row 1', 'col Function', 'cell 00', 'col Derivative', 'cell 10', 'row Row 2', 'col Function', 'cell 01', 'col Derivative', 'cell 11', 'pool header', 'pool'], name + ': row by row ' + JSON.stringify(kinds));
+      assert.ok(order.parts.every(x => x.shown && x.left < 40 && x.width > 250), name + ': each part at full width ' + JSON.stringify(order.parts));
+      assert.ok(order.hidden.every(shown => !shown), name + ': the column and corner headers give way to the captions');
+    }
+    // the cells are still named by their column and row
+    const names = await page.locator('#grid .ctm-parsons-cell').evaluateAll(list => list.map(n => n.getAttribute('aria-label')));
+    assert.deepEqual(names, ['Function, Row 1', 'Function, Row 2', 'Derivative, Row 1', 'Derivative, Row 2'], name + ': the cells are named by column and row');
+    // keys: put f1 in the first cell, pick it up, Down: the next place shown (the next column of the same row)
+    await page.tap(sel('grid', 'f1')); await page.locator('#grid .ctm-parsons-cell[data-col="0"][data-row="0"]').tap();
+    await page.locator(sel('grid', 'f1')).focus(); await page.keyboard.press('Space'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Space');
+    assert.deepEqual((await snap(page, 'grid')).used, [[[], []], [['f1'], []]], name + ': Down goes to the place shown below');
+    // the buttons do the same, from there
+    await page.tap(sel('grid', 'f1', '.ctm-parsons-cell')); await page.tap('#grid .ctm-parsons-tool[data-tool="down"]');
+    assert.deepEqual((await snap(page, 'grid')).used, [[[], ['f1']], [[], []]], name + ': the button goes to the next place shown');
+    await context.close();
+  }
+
+  // M2: the new controls read (4.5:1) on a light and on a dark page, in a light and in a dark system
+  for (const scheme of ['light', 'dark']) for (const page_ of ['light', 'dark']) {
+    const context = await phoneContext(name, browser, device, 360, {colorScheme: scheme}), page = await context.newPage();
+    await page.goto(origin + '/phone' + (page_ === 'dark' ? '?page=dark' : '')); await page.waitForSelector('#group .ctm-parsons-item');
+    await page.tap(sel('group', 'a')); await page.tap(sel('proof', 'a', '.ctm-parsons-available')); await page.tap(sel('proof', 'a', '.ctm-parsons-used'));
+    await page.tap(sel('grid', 'f1')); // places, tools, selected mark, hints, captions are all on the page now
+    const ratios = await page.evaluate(luminanceSource => {
+      const lum = eval('(' + luminanceSource + ')');
+      const parse = c => { const m = /rgba?\(([^)]+)\)/.exec(c); const [r, g, b, a = 1] = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return {r, g, b, a}; };
+      const over = (top, under) => ({r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a), b: top.b * top.a + under.b * (1 - top.a), a: 1});
+      const canvas = () => { const html = parse(getComputedStyle(document.documentElement).backgroundColor), body = parse(getComputedStyle(document.body).backgroundColor);
+        return over(body, over(html, {r: 255, g: 255, b: 255, a: 1})); };
+      const background = node => { const chain = []; for (let n = node; n && n.nodeType === 1; n = n.parentElement) chain.push(n); let color = canvas();
+        for (let i = chain.length - 1; i >= 0; i--) color = over(parse(getComputedStyle(chain[i]).backgroundColor), color); return color; };
+      const opacity = node => { let o = 1; for (let n = node; n && n.nodeType === 1; n = n.parentElement) o *= Number(getComputedStyle(n).opacity); return o; };
+      const ratio = (node, pseudo) => { const style = getComputedStyle(node, pseudo), bg = background(node), fg0 = parse(style.color);
+        const fg = over({...fg0, a: fg0.a * opacity(node)}, bg); const a = lum([fg.r, fg.g, fg.b]), b = lum([bg.r, bg.g, bg.b]); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+      const out = {};
+      const pick = (label, selector, pseudo) => document.querySelectorAll(selector).forEach((n, i) => { if (!n.disabled && n.getBoundingClientRect().width) out[label + i] = Math.round(ratio(n, pseudo) * 10) / 10; });
+      pick('place', '.ctm-parsons-place'); pick('tool', '.ctm-parsons-tool'); pick('mark', '.ctm-parsons-selected', '::after'); pick('hint', '.ctm-parsons-hint');
+      pick('rowcap', '.ctm-parsons-rowcap'); pick('colcap', '.ctm-parsons-colcap'); pick('item', '.ctm-parsons-item');
+      return out;
+    }, luminance.toString());
+    const low = Object.entries(ratios).filter(([, r]) => r < 4.5);
+    assert.ok(Object.keys(ratios).length >= 10, name + ' ' + scheme + ' system, ' + page_ + ' page: the controls were measured ' + JSON.stringify(ratios));
+    assert.deepEqual(low, [], name + ' ' + scheme + ' system, ' + page_ + ' page: contrast below 4.5:1 ' + JSON.stringify(low));
+    await context.close();
+  }
+
+  // L6 and the NIT: the clone's bin is a touch target; the selected item is named by its own text
+  {
+    const context = await phoneContext(name, browser, device, 360), page = await context.newPage();
+    await page.goto(origin + '/phone'); await page.waitForSelector('#clone .ctm-parsons-item');
+    const bin = await page.locator('#clone .ctm-parsons-bin').boundingBox();
+    assert.ok(bin.height >= 43.5 && bin.width >= 43.5, name + ': the bin is at least 44px ' + JSON.stringify(bin));
+    await page.tap(sel('proof', 'a', '.ctm-parsons-available')); await page.tap(sel('proof', 'a', '.ctm-parsons-used'));
+    const li = page.locator('#proof .ctm-parsons-used .ctm-parsons-item');
+    assert.equal(await li.getAttribute('aria-current'), 'true');
+    if (name !== 'webkit') assert.match(await li.ariaSnapshot(), /^- listitem "Assume n is even\.":/, name + ': the item\'s name is its text, not its buttons');
     await context.close();
   }
 }
@@ -312,7 +465,7 @@ for (const name of browsers) {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), name + ': no horizontal page scroll');
     assert.deepEqual(outside, [], name + ': no request outside the page server');
     assert.deepEqual(problems, [], name + ': no console error');
-    for (const device of PHONES[name] || []) await phoneSuite(name, browser, origin, device);
+    for (const device of PHONES[name] || []) { await phoneSuite(name, browser, origin, device); await reviewSuite(name, browser, origin, device); }
     await wideSuite(name, browser, origin);
     console.log(name + ': ok');
   } finally { await browser.close(); server.close(); }

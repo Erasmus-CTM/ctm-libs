@@ -94,7 +94,8 @@ test('narrow: the stylesheet stacks the regions, hides the layout button and kee
   const rule = fragment => { const m = css.split('}').find(block => block.includes(fragment)); assert.ok(m, 'rule for ' + fragment); return m; };
   assert.match(rule('[data-narrow="true"] .ctm-parsons-flip'), /display:\s*none/);
   assert.match(rule('[data-narrow="true"] .ctm-parsons-board {'), /flex-direction:\s*column/);
-  assert.match(rule('[data-narrow="true"][data-mode="grid"] .ctm-parsons-column'), /display:\s*flex/);
+  assert.match(rule('[data-narrow="true"][data-mode="grid"] .ctm-parsons-board'), /display:\s*grid/, 'a grid is laid out row by row');
+  assert.match(rule('[data-narrow="true"][data-mode="grid"] .ctm-parsons-column'), /display:\s*contents/);
   assert.match(rule('[data-narrow="true"] .ctm-parsons-item {'), /min-height:\s*max\(2\.75rem/);
   assert.match(rule('.ctm-parsons-tool {'), /min-height:\s*2\.75rem/);
 });
@@ -113,15 +114,34 @@ test('the layout button has a visible text and a longer description, in every la
   }
 });
 
-test('the grid shows each cell\'s row name above it (visible in the narrow layout only)', () => {
-  const p = page({columns: 2, rows: 2, index: ['', 'r1', 'r2']});
+test('the grid shows each row\'s name once, and each cell under the name of its column (visible in the narrow layout only)', () => {
+  const p = page({columns: 2, rows: 2, index: ['', 'r1', 'r2'], headers: ['A', 'B']});
   try {
-    const captions = Array.from(p.host.querySelectorAll('.ctm-parsons-rowcap'), n => n.textContent);
-    assert.deepEqual(captions, ['r1', 'r2', 'r1', 'r2']);
-    assert.ok(Array.from(p.host.querySelectorAll('.ctm-parsons-rowcap')).every(n => n.getAttribute('aria-hidden') === 'true'));
+    assert.deepEqual(Array.from(p.host.querySelectorAll('.ctm-parsons-rowcap'), n => n.textContent), ['r1', 'r2']);
+    assert.deepEqual(Array.from(p.host.querySelectorAll('.ctm-parsons-colcap'), n => n.textContent), ['A', 'A', 'B', 'B']);
+    assert.ok(Array.from(p.host.querySelectorAll('.ctm-parsons-rowcap, .ctm-parsons-colcap')).every(n => n.getAttribute('aria-hidden') === 'true'), 'only for the eye');
+    assert.equal(p.win.getComputedStyle(p.host.querySelector('.ctm-parsons-rowcap')).display, 'none', 'not shown on a wide screen');
+    // the cells are still named by the column's and the row's headers
+    assert.match(cell(p, 1, 1).getAttribute('aria-labelledby'), /-head-1 .*-index-2$/);
   } finally { p.dom.window.close(); }
   const q = page({columns: 2, rows: 2});
-  try { assert.deepEqual(Array.from(q.host.querySelectorAll('.ctm-parsons-rowcap'), n => n.textContent), ['Row 1', 'Row 2', 'Row 1', 'Row 2']); } finally { q.dom.window.close(); }
+  try { assert.deepEqual(Array.from(q.host.querySelectorAll('.ctm-parsons-rowcap'), n => n.textContent), ['Row 1', 'Row 2']); } finally { q.dom.window.close(); }
+});
+
+test('narrow, a grid is placed row by row: the row\'s name, each cell under its column\'s name, the available items last (and wide again after)', async () => {
+  const p = page({columns: 2, rows: 2, index: ['', 'r1', 'r2'], headers: ['A', 'B']}, {width: 300, observer: true});
+  try {
+    assert.equal(p.wrap.dataset.narrow, 'true');
+    const parts = Array.from(p.host.querySelectorAll('.ctm-parsons-rowcap, .ctm-parsons-colcap, .ctm-parsons-cell, #' + p.host.querySelector('.ctm-parsons-available').getAttribute('aria-labelledby') + ', .ctm-parsons-available'));
+    const order = parts.sort((x, y) => Number(x.style.gridRow) - Number(y.style.gridRow));
+    const names = order.map(n => n.classList.contains('ctm-parsons-rowcap') ? 'row:' + n.textContent : n.classList.contains('ctm-parsons-colcap') ? 'col:' + n.textContent
+      : n.classList.contains('ctm-parsons-cell') ? 'cell:' + n.dataset.col + n.dataset.row : n.classList.contains('ctm-parsons-available') ? 'pool' : 'poolhead');
+    assert.deepEqual(names, ['row:r1', 'col:A', 'cell:00', 'col:B', 'cell:10', 'row:r2', 'col:A', 'cell:01', 'col:B', 'cell:11', 'poolhead', 'pool']);
+    assert.ok(order.every(n => n.style.gridColumn === '1'), 'one column');
+    p.state.width = 800; p.state.observers[0].callback([]); await tick();
+    assert.equal(p.wrap.dataset.narrow, 'false');
+    assert.equal(cell(p, 1, 0).style.gridColumn, '3', 'wide: the cells are in their columns again (the index takes the first)');
+  } finally { p.dom.window.close(); }
 });
 
 // ---------------------------------------------------------------------------------------------------- tap detection
@@ -133,9 +153,11 @@ test('tap is off for a mouse, on for a coarse pointer or a touch seen at run tim
     assert.deepEqual(fine.editor.read().used, [[[]]], 'a click does nothing with a mouse: the widget is as it was');
     assert.equal(fine.changes.length, 0);
     const down = type => { const e = new fine.win.MouseEvent('pointerdown', {bubbles: true}); Object.defineProperty(e, 'pointerType', {value: type}); fine.wrap.dispatchEvent(e); };
-    down('touch'); assert.equal(fine.wrap.dataset.tap, 'true', 'a touch seen at run time (a laptop with a touch screen)');
-    await tap(fine, pool(fine, 'a')); assert.deepEqual(fine.editor.read().used, [[['a']]]);
-    down('mouse'); assert.equal(fine.wrap.dataset.tap, 'false', 'the mouse again');
+    down('touch');
+    await tap(fine, pool(fine, 'a')); assert.deepEqual(fine.editor.read().used, [[['a']]], 'a touch seen at run time (a laptop with a touch screen): its tap places');
+    assert.equal(fine.wrap.dataset.tap, 'true', 'and the widget shows it (once the touch is over)');
+    down('mouse'); await tap(fine, pool(fine, 'b')); assert.deepEqual(fine.editor.read().used, [[['a']]], 'the mouse again: a click does nothing');
+    assert.equal(fine.wrap.dataset.tap, 'false');
   } finally { fine.dom.window.close(); }
   const coarse = page({}, {coarse: true});
   try {
@@ -285,7 +307,7 @@ test('matching: select, then tap an empty cell; an occupied cell refuses; up and
   } finally { t.dom.window.close(); d.dom.window.close(); k.dom.window.close(); }
 });
 
-test('a drag that ends, or a pointer that moved, is not a tap; a drag clears the selection', async () => {
+test('a drag that ends, or a pointer that moved, is not a tap; a drag does not disturb a selection until it ends', async () => {
   const p = page({}, {tap: true});
   try {
     await tap(p, pool(p, 'a'));
@@ -302,9 +324,12 @@ test('a drag that ends, or a pointer that moved, is not a tap; a drag clears the
     pool(p, 'c').dispatchEvent(new p.win.MouseEvent('pointerdown', {bubbles: true, clientX: 10, clientY: 10, detail: 1}));
     pool(p, 'c').dispatchEvent(new p.win.MouseEvent('click', {bubbles: true, clientX: 12, clientY: 11, detail: 1})); await tick();
     assert.deepEqual(p.editor.read().used, [[['a', 'c']]], 'a click that stayed where it went down is a tap');
-    // a selected item is let go when a drag starts
+    // a selected item stays (with its buttons: nothing moves under the finger) while a drag is under way, and is let go when the drag ends
     await tap(p, item(p, 'a')); assert.ok(p.host.querySelector('.ctm-parsons-tools'));
-    p.win.Sortable.get(p.host.querySelector('.ctm-parsons-used')).options.onStart({});
+    const used = p.win.Sortable.get(p.host.querySelector('.ctm-parsons-used'));
+    used.options.onStart({});
+    assert.ok(p.host.querySelector('.ctm-parsons-tools'), 'still selected during the drag'); assert.equal(p.wrap.dataset.selecting, 'placed');
+    used.options.onEnd({});
     assert.equal(p.host.querySelector('.ctm-parsons-tools'), null); assert.equal(p.wrap.hasAttribute('data-selecting'), false);
   } finally { p.dom.window.close(); }
 });
@@ -363,7 +388,7 @@ test('an empty answer list shows a localised hint that is no item and goes when 
   } finally { p.dom.window.close(); }
   const texts = {};
   for (const lang of ['en', 'de', 'nb', 'nn']) {
-    const g = page({columns: 2, rows: 2}, {lang}), h = page({columns: 2}, {lang}), o = page({}, {lang});
+    const g = page({columns: 2, rows: 2}, {lang, tap: true}), h = page({columns: 2}, {lang, tap: true}), o = page({}, {lang, tap: true});
     try {
       texts[lang] = [o, h, g].map(q => q.host.querySelector('.ctm-parsons-hint').textContent);
       assert.equal(new Set(texts[lang]).size, 3, lang + ': one hint for the answer, the column and the cell');
@@ -386,11 +411,12 @@ test('on a touch screen the keyboard instructions are visually hidden but still 
     assert.ok(touch.doc.getElementById(help.id) === help);
     assert.match(css.split('}').find(b => b.includes('.ctm-parsons-help-hidden')), /position:\s*absolute;[^}]*clip/);
     assert.equal(mouse.host.querySelector('.ctm-parsons-help').classList.contains('ctm-parsons-help-hidden'), false, 'with a mouse: shown as before');
-    // the keyboard brings them up; a touch hides them again
+    // the keyboard brings them up; a touch hides them again (when it is over: see the test of the held view)
     touch.host.querySelector('.ctm-parsons-item').dispatchEvent(new touch.win.KeyboardEvent('keydown', {key: 'Tab', bubbles: true}));
     assert.equal(help.classList.contains('ctm-parsons-help-hidden'), false);
     const down = new touch.win.MouseEvent('pointerdown', {bubbles: true}); Object.defineProperty(down, 'pointerType', {value: 'touch'});
     touch.host.querySelector('.ctm-parsons-item').dispatchEvent(down);
+    click(touch, touch.host.querySelector('.ctm-parsons-item'));
     assert.ok(help.classList.contains('ctm-parsons-help-hidden'));
   } finally { touch.dom.window.close(); mouse.dom.window.close(); }
 });
@@ -407,7 +433,7 @@ test('the keyboard works as before on a touch screen (pick up, move, drop) and t
 
 // ---------------------------------------------------------------------------------------------------- texts
 test('the new texts are in every language of the catalogue and the widget\'s defaults agree', () => {
-  const keys = ['flipLabel', 'emptyAnswer', 'emptyColumn', 'emptyCell', 'selectedPool', 'selectedPoolCell', 'selectedPlaced', 'selectedPlacedElsewhere', 'deselected',
+  const keys = ['flipLabel', 'emptyAnswer', 'emptyColumn', 'emptyCell', 'emptyAnswerDrag', 'emptyColumnDrag', 'emptyCellDrag', 'availableHeaderTap', 'selectedPool', 'selectedPoolCell', 'selectedPlaced', 'selectedPlacedElsewhere', 'deselected',
     'placed', 'moveUp', 'moveDown', 'moveBack', 'moveRemove', 'toolsLabel', 'placeIn'];
   const dom = new JSDOM('<body></body>', {runScripts: 'outside-only'});
   locale.forEach(text => dom.window.eval(text));
@@ -428,4 +454,217 @@ test('the new texts are in every language of the catalogue and the widget\'s def
     editor.destroy();
   } finally { plainWidget.window.close(); }
   dom.window.close();
+});
+
+// ---------------------------------------------------------------------------------------------------- review: the page must not move under the finger
+const pointer = (p, node, type, pointerType, extra = {}) => { const e = new p.win.MouseEvent(type, Object.assign({bubbles: true, cancelable: true}, extra)); Object.defineProperty(e, 'pointerType', {value: pointerType}); node.dispatchEvent(e); };
+const helpHidden = p => p.host.querySelector('.ctm-parsons-help').classList.contains('ctm-parsons-help-hidden');
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+test('B1: nothing on the screen changes between a pointer going down and the click that ends the touch (the help, the hints, the buttons)', async () => {
+  // a phone, after the keyboard was used: the help is shown; a tap must not take it away before the click is aimed
+  const a = page({columns: 2}, {coarse: true});
+  try {
+    a.host.querySelector('.ctm-parsons-item').dispatchEvent(new a.win.KeyboardEvent('keydown', {key: 'Tab', bubbles: true}));
+    assert.equal(helpHidden(a), false);
+    pointer(a, pool(a, 'b'), 'pointerdown', 'touch');
+    assert.equal(helpHidden(a), false, 'still shown while the finger is down');
+    pointer(a, pool(a, 'b'), 'pointerup', 'touch');
+    assert.equal(helpHidden(a), false, 'and when it comes up, until the click is handled');
+    await tap(a, pool(a, 'b'));
+    assert.equal(helpHidden(a), true, 'hidden after the click');
+    assert.equal(a.wrap.dataset.selecting, 'pool', 'and the click took the item that was touched');
+    assert.equal(a.host.querySelector('.ctm-parsons-selected').dataset.key, 'b');
+  } finally { a.dom.window.close(); }
+  // a laptop with a touch screen (the primary pointer is fine): the first touch turns tap on, and the view follows the click
+  const b = page({}, {coarse: false});
+  try {
+    assert.equal(b.wrap.dataset.tap, 'false'); assert.equal(helpHidden(b), false);
+    assert.equal(b.host.querySelector('.ctm-parsons-hint').textContent, 'Drag steps here');
+    assert.equal(b.host.querySelector('.ctm-parsons-available-box .ctm-parsons-head').textContent, 'Drag from here:');
+    pointer(b, pool(b, 'b'), 'pointerdown', 'touch');
+    assert.equal(b.wrap.dataset.tap, 'false', 'not yet: the finger is down'); assert.equal(helpHidden(b), false);
+    assert.equal(b.host.querySelector('.ctm-parsons-hint').textContent, 'Drag steps here');
+    await tap(b, pool(b, 'b'));
+    assert.deepEqual(b.editor.read().used, [[['b']]], 'the tap itself counted');
+    assert.equal(b.wrap.dataset.tap, 'true'); assert.equal(helpHidden(b), true);
+    assert.equal(b.host.querySelector('.ctm-parsons-available-box .ctm-parsons-head').textContent, 'Tap or drag from here:');
+  } finally { b.dom.window.close(); }
+  // a mouse on a touch laptop, after a touch had turned tap on: it never taps, and the view returns to the mouse's after the click
+  const c = page({}, {coarse: false});
+  try {
+    pointer(c, pool(c, 'a'), 'pointerdown', 'touch'); await tap(c, pool(c, 'a'));
+    assert.equal(c.wrap.dataset.tap, 'true'); assert.equal(helpHidden(c), true);
+    pointer(c, pool(c, 'b'), 'pointerdown', 'mouse');
+    assert.equal(c.wrap.dataset.tap, 'true', 'unchanged while the button is down'); assert.equal(helpHidden(c), true);
+    await tap(c, pool(c, 'b'));
+    assert.deepEqual(c.editor.read().used, [[['a']]], 'a mouse click does nothing');
+    assert.equal(c.wrap.dataset.tap, 'false'); assert.equal(helpHidden(c), false);
+  } finally { c.dom.window.close(); }
+  // a touch that ends without a click (a swipe): the view changes a moment after the finger comes up
+  const d = page({}, {coarse: false});
+  try {
+    pointer(d, pool(d, 'b'), 'pointerdown', 'touch'); pointer(d, pool(d, 'b'), 'pointerup', 'touch');
+    assert.equal(d.wrap.dataset.tap, 'false');
+    await wait(400);
+    assert.equal(d.wrap.dataset.tap, 'true'); assert.equal(helpHidden(d), true);
+    assert.deepEqual(d.editor.read().used, [[[]]], 'nothing was placed');
+  } finally { d.dom.window.close(); }
+});
+
+test('M1: with tap the column buttons are always there (disabled until an item is selected), so selecting moves nothing', async () => {
+  const p = page({columns: 2, headers: ['Even', 'Odd']}, {tap: true});
+  try {
+    const buttons = () => Array.from(p.host.querySelectorAll('.ctm-parsons-place'));
+    assert.equal(buttons().length, 2);
+    assert.ok(buttons().every(b => p.win.getComputedStyle(b).display === 'block'), 'shown with nothing selected');
+    assert.ok(buttons().every(b => b.disabled), 'but disabled');
+    await tap(p, pool(p, 'a'));
+    assert.ok(buttons().every(b => !b.disabled), 'a selected available item can go to either column');
+    await tap(p, buttons()[1]);
+    assert.deepEqual(p.editor.read().used, [[[]], [['a']]]); assert.ok(buttons().every(b => b.disabled), 'disabled again');
+    await tap(p, item(p, 'a'));
+    assert.deepEqual(buttons().map(b => b.disabled), [false, true], 'a placed item cannot be sent to the column it is in');
+    await tap(p, buttons()[0]);
+    assert.deepEqual(p.editor.read().used, [[['a']], [[]]]);
+    assert.match(buttons()[0].textContent, /^Place in /);
+  } finally { p.dom.window.close(); }
+  const off = page({columns: 2}, {tap: false});
+  try { assert.ok(Array.from(off.host.querySelectorAll('.ctm-parsons-place')).every(b => off.win.getComputedStyle(b).display === 'none'), 'no buttons without tap'); } finally { off.dom.window.close(); }
+  // a drag that starts while an item is selected: the selection (and the room of its buttons) stays until the drag ends, and the drop lands
+  const q = page({columns: 2}, {tap: true});
+  try {
+    await tap(q, pool(q, 'a'));
+    const second = q.host.querySelector('.ctm-parsons-used[data-col="1"]'), source = q.win.Sortable.get(q.host.querySelector('.ctm-parsons-available'));
+    source.options.onStart({});
+    assert.ok(q.host.querySelector('.ctm-parsons-selected'), 'still selected while dragging');
+    const c = pool(q, 'c'); second.appendChild(c);
+    q.win.Sortable.get(second).options.onAdd({}); q.win.Sortable.get(second).options.onEnd({}); await tick();
+    assert.deepEqual(q.editor.read().used, [[[]], [['c']]], 'the drop landed where it was dropped');
+    assert.equal(q.host.querySelector('.ctm-parsons-selected'), null, 'and the selection went with the drag\'s end');
+  } finally { q.dom.window.close(); }
+});
+
+test('M2: the buttons of the widget take their colours from the item, never from the page (they read on a light page in a dark system and the reverse)', () => {
+  const rule = fragment => css.split('}').find(block => block.includes(fragment));
+  for (const selector of ['.ctm-parsons[data-tap="true"] .ctm-parsons-place {', '.ctm-parsons-tool {', '.ctm-parsons-button {']) {
+    const r = rule(selector); assert.ok(r, selector);
+    assert.match(r, /background:\s*var\(--ctm-parsons-item-bg\)/, selector + ': an opaque background of the item');
+    assert.match(r, /color:\s*var\(--ctm-parsons-item-fg\)/, selector);
+  }
+});
+
+test('L1: a tap ends what the keyboard had picked up (on an item, an empty place, a button and a column button)', async () => {
+  const grabbed = p => p.host.querySelectorAll('[data-grabbed]').length;
+  // a tap on an available item
+  const a = page({}, {tap: true});
+  try {
+    const first = pool(a, 'a'); first.focus(); press(a, first, 'Enter'); assert.equal(grabbed(a), 1);
+    await tap(a, pool(a, 'b'));
+    assert.equal(grabbed(a), 0); assert.deepEqual(a.editor.read().used, [[['b']]]);
+    // a tap on a placed item, then a keyboard pick-up, then a tap on a button
+    await tap(a, pool(a, 'c')); await tap(a, item(a, 'b'));
+    const c = item(a, 'c'); c.focus(); press(a, c, 'Enter'); assert.equal(grabbed(a), 1);
+    await tap(a, tool(a, 'down')); assert.equal(grabbed(a), 0);
+    // a tap on the empty board
+    c.focus(); press(a, c, 'Enter'); assert.equal(grabbed(a), 1);
+    await tap(a, a.host.querySelector('.ctm-parsons-board')); assert.equal(grabbed(a), 0);
+    // a clone's copy picked up from the pool: a tap drops it again
+  } finally { a.dom.window.close(); }
+  const g = page({columns: 2}, {tap: true});
+  try {
+    const x = pool(g, 'a'); x.focus(); press(g, x, 'Enter'); assert.equal(grabbed(g), 1);
+    await tap(g, pool(g, 'b')); assert.equal(grabbed(g), 0, 'selecting another item');
+    const y = pool(g, 'c'); y.focus(); press(g, y, 'Enter'); assert.equal(grabbed(g), 1);
+    await tap(g, g.host.querySelector('.ctm-parsons-place[data-column="1"]'));
+    assert.equal(grabbed(g), 0, 'a column button'); assert.deepEqual(g.editor.read().used, [[[]], [['b']]]);
+  } finally { g.dom.window.close(); }
+  const k = page({clone: true}, {tap: true});
+  try {
+    const x = pool(k, 'a'); x.focus(); press(k, x, 'Enter'); assert.equal(grabbed(k), 1); assert.equal(k.host.querySelectorAll('.ctm-parsons-used .ctm-parsons-item').length, 1, 'the copy');
+    await tap(k, pool(k, 'b'));
+    assert.equal(grabbed(k), 0); assert.deepEqual(k.editor.read().used, [[['b']]], 'the picked-up copy is taken back, and the tap added its own');
+  } finally { k.dom.window.close(); }
+});
+
+test('L2: with tap the available items\' header says "Tap or drag from here:" (unless the author wrote one), in every language', () => {
+  for (const [lang, tapText, dragText] of [['en', 'Tap or drag from here:', 'Drag from here:'], ['de', 'Von hier antippen oder ziehen:', 'Von hier ziehen:'],
+    ['nb', 'Trykk eller dra herfra:', 'Dra herfra:'], ['nn', 'Trykk eller dra herfrå:', 'Dra herfrå:']]) {
+    const t = page({}, {tap: true, lang}), d = page({}, {tap: false, lang}), own = page({availableHeader: 'Pick'}, {tap: true, lang});
+    try {
+      const head = q => q.host.querySelector('.ctm-parsons-available-box .ctm-parsons-head');
+      assert.equal(head(t).textContent, tapText); assert.equal(head(d).textContent, dragText); assert.equal(head(own).textContent, 'Pick', 'the author\'s header stays');
+      assert.equal(head(t).getAttribute('data-text'), tapText, 'and it is what the list is named by');
+      assert.equal(t.host.querySelector('.ctm-parsons-available').getAttribute('aria-labelledby'), head(t).id);
+    } finally { t.dom.window.close(); d.dom.window.close(); own.dom.window.close(); }
+  }
+});
+
+test('L3: the hints say "drag" only when tap is off, and a locked answer has none', () => {
+  for (const [lang, drag] of [['en', ['Drag steps here', 'Drag items here', 'Drag here']], ['de', ['Schritte hierher ziehen', 'Elemente hierher ziehen', 'Hierher ziehen']],
+    ['nb', ['Dra steg hit', 'Dra elementer hit', 'Dra hit']], ['nn', ['Dra steg hit', 'Dra element hit', 'Dra hit']]]) {
+    const texts = (opts) => [page({}, opts), page({columns: 2}, opts), page({columns: 2, rows: 1}, opts)].map(q => { try { return q.host.querySelector('.ctm-parsons-hint').textContent; } finally { q.dom.window.close(); } });
+    assert.deepEqual(texts({tap: false, lang}), drag, lang);
+    assert.ok(texts({tap: true, lang}).every((t, i) => t !== drag[i]), lang + ': with tap they are other texts');
+  }
+  const p = page({columns: 2, rows: 1}, {tap: true});
+  try {
+    const hint = p.host.querySelector('.ctm-parsons-hint');
+    assert.notEqual(p.win.getComputedStyle(hint).display, 'none');
+    p.editor.setReadonly(true);
+    assert.equal(p.win.getComputedStyle(hint).display, 'none', 'locked: nothing to tap or drag');
+    p.editor.setReadonly(false); assert.notEqual(p.win.getComputedStyle(hint).display, 'none');
+  } finally { p.dom.window.close(); }
+  const q = page({readonly: true}, {tap: true});
+  try { assert.equal(q.win.getComputedStyle(q.host.querySelector('.ctm-parsons-hint')).display, 'none', 'locked from the start'); } finally { q.dom.window.close(); }
+});
+
+test('L4: narrow, the keys Up and Down in a grid go along the places as they are shown (row by row), and the buttons do the same', async () => {
+  const spec = {columns: 2, rows: 2, index: ['', 'r1', 'r2'], headers: ['A', 'B']};
+  const put = (q, used, available) => q.editor.write(JSON.stringify([[{used, available}, 1]]));
+  const start = q => put(q, [[['a'], []], [[], []]], ['b', 'c', 'd']);
+  const n = page(spec, {width: 300, tap: true}), k = page(spec, {width: 300, tap: true}), w = page(spec, {width: 800, tap: true});
+  try {
+    for (const q of [n, k, w]) start(q);
+    // keyboard: pick up a, Down
+    for (const [q, label] of [[k, 'narrow'], [w, 'wide']]) { const a = item(q, 'a'); a.focus(); press(q, a, ' '); press(q, a, 'ArrowDown'); press(q, a, ' '); await tick(); }
+    assert.deepEqual(k.editor.read().used, [[[], []], [['a'], []]], 'narrow: the next place shown is the same row\'s next column (B, r1)');
+    assert.deepEqual(w.editor.read().used, [[[], ['a']], [[], []]], 'wide: Down is the next row of the same column');
+    // the buttons do what the keys do
+    await tap(n, item(n, 'a')); await tap(n, tool(n, 'down'));
+    assert.deepEqual(answer(n).used, k.editor.read().used, 'tap = keyboard');
+    assert.equal(n.changes.at(-1).kind, 'tap');
+    // up from there and the ends
+    await tap(n, tool(n, 'up')); assert.deepEqual(n.editor.read().used, [[['a'], []], [[], []]]);
+    assert.equal(tool(n, 'up').disabled, true, 'the first place shown');
+    for (let i = 0; i < 3; i++) await tap(n, tool(n, 'down'));
+    assert.deepEqual(n.editor.read().used, [[[], []], [[], ['a']]]); assert.equal(tool(n, 'down').disabled, true, 'the last place shown');
+    // an occupant is swapped back, as in a column
+    put(n, [[[], ['b']], [['a'], []]], ['c', 'd']);
+    await tap(n, item(n, 'a')); await tap(n, tool(n, 'down'));
+    assert.deepEqual(n.editor.read().used, [[[], ['a']], [['b'], []]], 'a moves to the next place shown, b to where a was');
+    // without grabbing, focus follows the same order
+    const first = item(n, 'b'); first.focus(); press(n, first, 'ArrowDown');
+    assert.equal(n.doc.activeElement.dataset.key, 'a', 'focus: the next item shown');
+    press(n, n.doc.activeElement, 'ArrowDown'); assert.equal(n.doc.activeElement.dataset.key, 'c', 'then the available items');
+    // Left and Right still go from column to column, in the same row
+    put(n, [[['a'], []], [[], []]], ['b', 'c', 'd']);
+    const a = item(n, 'a'); a.focus(); press(n, a, ' '); press(n, a, 'ArrowRight'); press(n, a, ' '); await tick();
+    assert.deepEqual(n.editor.read().used, [[[], []], [['a'], []]]);
+  } finally { n.dom.window.close(); k.dom.window.close(); w.dom.window.close(); }
+});
+
+test('NIT: the selected item says so (aria-current) and its name is its own text, not the names of its buttons', async () => {
+  const p = page({}, {tap: true});
+  try {
+    await tap(p, pool(p, 'a')); await tap(p, item(p, 'a'));
+    const li = item(p, 'a'), body = li.querySelector('.ctm-parsons-content');
+    assert.equal(li.getAttribute('aria-current'), 'true');
+    assert.ok(body.id); assert.equal(li.getAttribute('aria-labelledby'), body.id, 'named by its text alone');
+    assert.ok(li.contains(p.host.querySelector('.ctm-parsons-tools')) && !body.contains(p.host.querySelector('.ctm-parsons-tools')));
+    await tap(p, li);
+    assert.equal(li.hasAttribute('aria-current'), false); assert.equal(li.hasAttribute('aria-labelledby'), false);
+    await tap(p, pool(p, 'b')); await tap(p, item(p, 'b'));
+    assert.equal(p.host.querySelectorAll('[aria-current]').length, 1);
+  } finally { p.dom.window.close(); }
 });
