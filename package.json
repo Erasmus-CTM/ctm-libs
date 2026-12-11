@@ -12,6 +12,7 @@
     "esbuild": "0.28.2",
     "jsdom": "^26.1.0",
     "katex": "^0.16.11",
-    "pyodide": "0.28.3"
+    "pyodide": "0.28.3",
+    "sortablejs": "1.15.6"
   }
 }

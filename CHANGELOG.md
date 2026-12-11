@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Shared drag-and-drop input** (`ui/ctm-parsons-input.js`, `ctm.parsons.use()`): ordering (proofs), grouping,
+  matching and the grid of STACK's `[[parsons]]` block in one widget, built on Sortable.js, which is vendored at the exact
+  version of `package.json` (1.15.6, `ui/vendor`, with its MIT licence, checked by `scripts/vendor-sortable.cjs --check`;
+  no network at run time). The answer is STACK's JSON (`[[{"used": ..., "available": [...]}, timestamp]]`, shapes per
+  mode in `docs/parsons-input.md`), the `clone` option and the sizes (`item-height`, `item-width`, `width`, `height`,
+  `aspect-ratio`) are supported. Every operation works from the keyboard (pick up, move, drop, cancel, return) with live
+  announcements, touch uses Sortable's touch handling, the focus ring is visible, and all texts are in the new catalogue
+  `parsons` (en, de, nb, nn). Item text is written only through the host's `renderContent` hook (default
+  `textContent`); `ParsonsInput.parseAnswer` reads a learner's JSON strictly (no repeated keys, only the question's keys,
+  the shape of the mode, size bounds) before any host passes it on; `tests/parsons-vectors.json` holds the vectors that
+  the Python reader of ctm-checkers and the STACK engine of ctm-stack also pass.
 - A streamed reply that is complete (a `finish_reason`) and then goes quiet
   ends as a success after a short grace period (2 s), instead of an idle
   timeout: a provider that keeps the connection open after finishing no longer

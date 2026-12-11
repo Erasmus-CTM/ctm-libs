@@ -54,6 +54,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: The vendored Anthropic SDK matches package.json
         run: node scripts/build-anthropic-sdk.cjs --check
+      - name: The vendored Sortable.js matches package.json
+        run: node scripts/vendor-sortable.cjs --check
       - name: The SymPy of the pinned Pyodide (runtime/pyodide-sympy.json)
         run: python scripts/sync-pyodide-sympy.py --check
       - name: npm test
