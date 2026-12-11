@@ -88,3 +88,6 @@ jobs:
 
       - name: Saved answers, copy and export (${{ matrix.browser }})
         run: node tests/browser/store.mjs ${{ matrix.browser }}
+
+      - name: Drag-and-drop input, keyboard and touch (${{ matrix.browser }})
+        run: node tests/browser/parsons.mjs ${{ matrix.browser }}
