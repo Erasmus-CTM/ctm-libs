@@ -1,0 +1,440 @@
+/* CTM Assessment message catalogue: equiv. Edit the JSON only (scripts/check-locales.py).
+ * The texts of the shared equivalence reasoning input (ui/ctm-equiv-input.js): the labels of the lines and the buttons, the keyboard
+ * instructions, the live announcements and the words that replace the markers of STACK's TeX (!OR!, !AND!, !LET!, ...). The widget
+ * reads them with CTMLocales.table("equiv", lang). */
+CTMLocales.add("equiv",
+/*BEGIN-JSON*/
+{
+  "$languages": [
+    "en",
+    "de",
+    "nb",
+    "nn"
+  ],
+  "en": {
+    "answerLabel": {
+      "$args": [
+        "name"
+      ],
+      "$t": "Equivalence reasoning answer: {name}"
+    },
+    "instructions": "Write one step of your argument on each line. Enter starts a new line, Shift+Enter starts a new line with a copy of this one, and Backspace on an empty line removes it. Each line is checked as you type.",
+    "lineLabel": {
+      "$args": [
+        "n",
+        "count"
+      ],
+      "$t": "Line {n} of {count}"
+    },
+    "addLine": "Add a line",
+    "copyLine": {
+      "$args": [
+        "n"
+      ],
+      "$t": "New line with a copy of line {n}"
+    },
+    "removeLine": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Remove line {n}"
+    },
+    "copyShort": "Copy",
+    "removeShort": "Remove",
+    "stateValid": "valid",
+    "stateInvalid": "not valid",
+    "stateComment": "comment",
+    "blank": "Nothing is written yet.",
+    "allValid": {
+      "$args": [
+        "count"
+      ],
+      "$plural": "count",
+      "one": "The line is valid.",
+      "other": "All {count} lines are valid."
+    },
+    "someInvalid": {
+      "$args": [
+        "n",
+        "message"
+      ],
+      "$t": "Line {n} is not valid: {message}"
+    },
+    "someInvalidPlain": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Line {n} is not valid."
+    },
+    "answerInvalid": "The answer is not valid.",
+    "answerError": "The answer could not be checked.",
+    "added": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Line {n} added."
+    },
+    "copied": {
+      "$args": [
+        "n",
+        "from"
+      ],
+      "$t": "Line {n} added, a copy of line {from}."
+    },
+    "removed": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Line {n} removed."
+    },
+    "lastLine": "The last line cannot be removed.",
+    "tooManyLines": {
+      "$args": [
+        "max"
+      ],
+      "$t": "No more than {max} lines can be added."
+    },
+    "readonly": "The answer is locked.",
+    "pasted": {
+      "$args": [
+        "count"
+      ],
+      "$t": "{count} lines pasted."
+    },
+    "wholeAnswer": "About the whole answer:",
+    "tagAND": "and",
+    "tagOR": "or",
+    "tagNOT": "not",
+    "tagNAND": "nand",
+    "tagNOR": "nor",
+    "tagXOR": "xor",
+    "tagXNOR": "xnor",
+    "tagIMPLIES": "implies",
+    "tagLET": "Let",
+    "tagSAMEROOTS": "(Same roots)",
+    "tagANDOR": "and/or confusion!",
+    "tagMISSINGVAR": "Missing assignments",
+    "tagASSUMEPOSVARS": "Assume +ve vars",
+    "tagASSUMEPOSREALVARS": "Assume +ve real vars"
+  },
+  "de": {
+    "answerLabel": {
+      "$args": [
+        "name"
+      ],
+      "$t": "Antwort durch Äquivalenzumformungen: {name}"
+    },
+    "instructions": "Schreibe in jede Zeile einen Schritt deiner Argumentation. Mit der Eingabetaste beginnst du eine neue Zeile, mit Umschalt+Eingabe eine neue Zeile mit einer Kopie dieser Zeile, und die Rücktaste in einer leeren Zeile entfernt sie. Jede Zeile wird beim Tippen geprüft.",
+    "lineLabel": {
+      "$args": [
+        "n",
+        "count"
+      ],
+      "$t": "Zeile {n} von {count}"
+    },
+    "addLine": "Zeile hinzufügen",
+    "copyLine": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Neue Zeile mit einer Kopie von Zeile {n}"
+    },
+    "removeLine": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Zeile {n} entfernen"
+    },
+    "copyShort": "Kopieren",
+    "removeShort": "Entfernen",
+    "stateValid": "gültig",
+    "stateInvalid": "nicht gültig",
+    "stateComment": "Kommentar",
+    "blank": "Es ist noch nichts geschrieben.",
+    "allValid": {
+      "$args": [
+        "count"
+      ],
+      "$plural": "count",
+      "one": "Die Zeile ist gültig.",
+      "other": "Alle {count} Zeilen sind gültig."
+    },
+    "someInvalid": {
+      "$args": [
+        "n",
+        "message"
+      ],
+      "$t": "Zeile {n} ist nicht gültig: {message}"
+    },
+    "someInvalidPlain": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Zeile {n} ist nicht gültig."
+    },
+    "answerInvalid": "Die Antwort ist nicht gültig.",
+    "answerError": "Die Antwort konnte nicht geprüft werden.",
+    "added": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Zeile {n} hinzugefügt."
+    },
+    "copied": {
+      "$args": [
+        "n",
+        "from"
+      ],
+      "$t": "Zeile {n} hinzugefügt, eine Kopie von Zeile {from}."
+    },
+    "removed": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Zeile {n} entfernt."
+    },
+    "lastLine": "Die letzte Zeile kann nicht entfernt werden.",
+    "tooManyLines": {
+      "$args": [
+        "max"
+      ],
+      "$t": "Es können höchstens {max} Zeilen hinzugefügt werden."
+    },
+    "readonly": "Die Antwort ist gesperrt.",
+    "pasted": {
+      "$args": [
+        "count"
+      ],
+      "$t": "{count} Zeilen eingefügt."
+    },
+    "wholeAnswer": "Zur ganzen Antwort:",
+    "tagAND": "und",
+    "tagOR": "oder",
+    "tagNOT": "nicht",
+    "tagNAND": "nand",
+    "tagNOR": "nor",
+    "tagXOR": "xor",
+    "tagXNOR": "xnor",
+    "tagIMPLIES": "impliziert",
+    "tagLET": "Sei",
+    "tagSAMEROOTS": "(gleiche Nullstellen)",
+    "tagANDOR": "und/oder verwechselt!",
+    "tagMISSINGVAR": "Fehlende Zuweisungen",
+    "tagASSUMEPOSVARS": "Positive Variablen angenommen",
+    "tagASSUMEPOSREALVARS": "Positive reelle Variablen angenommen"
+  },
+  "nb": {
+    "answerLabel": {
+      "$args": [
+        "name"
+      ],
+      "$t": "Svar med ekvivalensresonnement: {name}"
+    },
+    "instructions": "Skriv ett steg i resonnementet ditt på hver linje. Enter starter en ny linje, Skift+Enter starter en ny linje med en kopi av denne, og Tilbake på en tom linje fjerner den. Hver linje sjekkes mens du skriver.",
+    "lineLabel": {
+      "$args": [
+        "n",
+        "count"
+      ],
+      "$t": "Linje {n} av {count}"
+    },
+    "addLine": "Legg til linje",
+    "copyLine": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Ny linje med kopi av linje {n}"
+    },
+    "removeLine": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Fjern linje {n}"
+    },
+    "copyShort": "Kopier",
+    "removeShort": "Fjern",
+    "stateValid": "gyldig",
+    "stateInvalid": "ikke gyldig",
+    "stateComment": "kommentar",
+    "blank": "Ingenting er skrevet ennå.",
+    "allValid": {
+      "$args": [
+        "count"
+      ],
+      "$plural": "count",
+      "one": "Linjen er gyldig.",
+      "other": "Alle {count} linjene er gyldige."
+    },
+    "someInvalid": {
+      "$args": [
+        "n",
+        "message"
+      ],
+      "$t": "Linje {n} er ikke gyldig: {message}"
+    },
+    "someInvalidPlain": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Linje {n} er ikke gyldig."
+    },
+    "answerInvalid": "Svaret er ikke gyldig.",
+    "answerError": "Svaret kunne ikke sjekkes.",
+    "added": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Linje {n} lagt til."
+    },
+    "copied": {
+      "$args": [
+        "n",
+        "from"
+      ],
+      "$t": "Linje {n} lagt til, en kopi av linje {from}."
+    },
+    "removed": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Linje {n} fjernet."
+    },
+    "lastLine": "Den siste linjen kan ikke fjernes.",
+    "tooManyLines": {
+      "$args": [
+        "max"
+      ],
+      "$t": "Du kan ikke legge til flere enn {max} linjer."
+    },
+    "readonly": "Svaret er låst.",
+    "pasted": {
+      "$args": [
+        "count"
+      ],
+      "$t": "{count} linjer limt inn."
+    },
+    "wholeAnswer": "Om hele svaret:",
+    "tagAND": "og",
+    "tagOR": "eller",
+    "tagNOT": "ikke",
+    "tagNAND": "nand",
+    "tagNOR": "nor",
+    "tagXOR": "xor",
+    "tagXNOR": "xnor",
+    "tagIMPLIES": "medfører",
+    "tagLET": "La",
+    "tagSAMEROOTS": "(samme røtter)",
+    "tagANDOR": "og/eller-forveksling!",
+    "tagMISSINGVAR": "Manglende tilordninger",
+    "tagASSUMEPOSVARS": "Antar positive variabler",
+    "tagASSUMEPOSREALVARS": "Antar positive reelle variabler"
+  },
+  "nn": {
+    "answerLabel": {
+      "$args": [
+        "name"
+      ],
+      "$t": "Svar med ekvivalensresonnement: {name}"
+    },
+    "instructions": "Skriv eitt steg i resonnementet ditt på kvar linje. Enter startar ei ny linje, Skift+Enter startar ei ny linje med ein kopi av denne, og Tilbake på ei tom linje fjernar henne. Kvar linje blir sjekka medan du skriv.",
+    "lineLabel": {
+      "$args": [
+        "n",
+        "count"
+      ],
+      "$t": "Linje {n} av {count}"
+    },
+    "addLine": "Legg til linje",
+    "copyLine": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Ny linje med kopi av linje {n}"
+    },
+    "removeLine": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Fjern linje {n}"
+    },
+    "copyShort": "Kopier",
+    "removeShort": "Fjern",
+    "stateValid": "gyldig",
+    "stateInvalid": "ikkje gyldig",
+    "stateComment": "kommentar",
+    "blank": "Ingenting er skrive enno.",
+    "allValid": {
+      "$args": [
+        "count"
+      ],
+      "$plural": "count",
+      "one": "Linja er gyldig.",
+      "other": "Alle {count} linjene er gyldige."
+    },
+    "someInvalid": {
+      "$args": [
+        "n",
+        "message"
+      ],
+      "$t": "Linje {n} er ikkje gyldig: {message}"
+    },
+    "someInvalidPlain": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Linje {n} er ikkje gyldig."
+    },
+    "answerInvalid": "Svaret er ikkje gyldig.",
+    "answerError": "Svaret kunne ikkje sjekkast.",
+    "added": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Linje {n} lagt til."
+    },
+    "copied": {
+      "$args": [
+        "n",
+        "from"
+      ],
+      "$t": "Linje {n} lagt til, ein kopi av linje {from}."
+    },
+    "removed": {
+      "$args": [
+        "n"
+      ],
+      "$t": "Linje {n} fjerna."
+    },
+    "lastLine": "Den siste linja kan ikkje fjernast.",
+    "tooManyLines": {
+      "$args": [
+        "max"
+      ],
+      "$t": "Du kan ikkje leggje til fleire enn {max} linjer."
+    },
+    "readonly": "Svaret er låst.",
+    "pasted": {
+      "$args": [
+        "count"
+      ],
+      "$t": "{count} linjer limt inn."
+    },
+    "wholeAnswer": "Om heile svaret:",
+    "tagAND": "og",
+    "tagOR": "eller",
+    "tagNOT": "ikkje",
+    "tagNAND": "nand",
+    "tagNOR": "nor",
+    "tagXOR": "xor",
+    "tagXNOR": "xnor",
+    "tagIMPLIES": "medfører",
+    "tagLET": "La",
+    "tagSAMEROOTS": "(same røter)",
+    "tagANDOR": "og/eller-forveksling!",
+    "tagMISSINGVAR": "Manglande tilordningar",
+    "tagASSUMEPOSVARS": "Gjer ut frå positive variablar",
+    "tagASSUMEPOSREALVARS": "Gjer ut frå positive reelle variablar"
+  }
+}
+/*END-JSON*/
+);

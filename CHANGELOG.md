@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Equivalence reasoning input** (ctm-libs 0.10.0; `ui/ctm-equiv-input.js` and `.css`, `lua/equiv.lua` (`ctm.equiv.use()`), catalogue `equiv`, docs/equiv-input.md).
+  The shared input of ctm-stack's equivalence reasoning input and math-exercise's `equiv` cells: a list of single-line boxes (an argument
+  written line by line) with the host's check under each line. Boxes of 16px or more, no automatic capitalisation, correction or spell
+  checking, targets of 44px, a new line from a copy of the line (the Copy button, Shift+Enter), pasted lines become lines, the check of a line
+  keeps its height while the learner types (no jump), an accessible name and description and a polite live region. Text is written with
+  `textContent`; the TeX of the check goes to the host's `renderTeX` after STACK's markers (`!OR!`, `!LET!`, ...) have become the words of the
+  page's language (en, de, nb, nn). New key `equivMissing` in the catalogues `ctm-stack` and `math-exercise`. Tests: `tests/equiv-input.test.cjs`
+  and `tests/browser/equiv.mjs` (phone descriptors; the job `equiv-browser` of test.yml).
 - **Drag-and-drop input on a phone** (ctm-libs 0.9.1; `ui/ctm-parsons-input.js` and `.css`, catalogue `parsons`). The widget's
   own width decides the layout: under 32rem (`narrowBelow`) the answer sits on top and the available items below it, both at
   full width; grouping and matching stack their columns (a matching shows, row by row, the row's name and each cell under its column's name); long text and

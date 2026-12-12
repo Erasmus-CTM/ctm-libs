@@ -91,3 +91,6 @@ jobs:
 
       - name: Drag-and-drop input, keyboard and touch (${{ matrix.browser }})
         run: node tests/browser/parsons.mjs ${{ matrix.browser }}
+
+      - name: Equivalence reasoning input, phones and desktop (${{ matrix.browser }})
+        run: node tests/browser/equiv.mjs ${{ matrix.browser }}
