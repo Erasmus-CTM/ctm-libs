@@ -322,6 +322,23 @@ test('the hosts have a message for a line that is too large to check, an answer 
   }
 });
 
+test('the messages of a last line that is not in the expected form, a line that only repeats the one before and a start at the result are in every language', () => {
+  for (const lang of ['en', 'de', 'nb', 'nn']) {
+    const dom = new JSDOM('<body></body>', {runScripts: 'outside-only'});
+    locale.forEach(text => dom.window.eval(text));
+    const table = dom.window.CTMLocales.table('equiv', lang);
+    // the form is named, with the two examples of a difference of form that is not a difference of value
+    assert.match(table.checkLast, /0\.5/, lang);
+    assert.match(table.checkLast, /sqrt\(2\)/, lang);
+    assert.match(table.checkRepeat, /\w{6}/, lang);
+    assert.match(table.checkStart, /\w{6}/, lang);
+    assert.notEqual(table.checkRepeat, table.checkShort, lang);
+  }
+  const english = (() => { const dom = new JSDOM('<body></body>', {runScripts: 'outside-only'}); locale.forEach(text => dom.window.eval(text)); return dom.window.CTMLocales.table('equiv', 'en'); })();
+  assert.match(english.checkRepeat, /repeats the line before it/);
+  assert.match(english.checkStart, /starts with the result/);
+});
+
 test('on a narrow widget Copy and Remove stay on the row of the box as icon buttons of 44px with the words as names', () => {
   const narrow = css.slice(css.indexOf('@container (max-width: 30rem)'));
   assert.match(narrow, /grid-template-columns: 1\.5rem minmax\(0, 1fr\) 44px 44px/);

@@ -124,10 +124,12 @@ CTMLocales.add("equiv",
     "checkAuthor": "The model answer of this exercise could not be read. Tell the teacher.",
     "equivMissing": "The equivalence reasoning input could not load. Update CTM Assessment.",
     "checkSteps": "Some steps do not follow from the line before them.",
-    "checkLast": "The argument does not end with the result that the exercise asks for.",
+    "checkLast": "The argument does not end with the result that the exercise asks for, in the form the exercise expects. The order of terms and factors does not matter, but 0.5 is not 1/2 and 2^(1/2) is not sqrt(2).",
     "checkTooLarge": "This line is too large to check. Make it shorter or simpler, and check again.",
     "checkUngraded": "This argument could not be graded. Check each line again.",
-    "checkShort": "An argument needs at least two lines: the expression you start from, and the result, with your steps between them."
+    "checkShort": "An argument needs at least two lines: the expression you start from, and the result, with your steps between them.",
+    "checkRepeat": "A line that only repeats the line before it (in another order, or with the sides turned) does not count as a step. Add the steps that lead from the first line to the result.",
+    "checkStart": "The argument starts with the result that the exercise asks for. Start from the expression you are given, and end with the result."
   },
   "de": {
     "answerLabel": {
@@ -242,10 +244,12 @@ CTMLocales.add("equiv",
     "checkAuthor": "Die Musterlösung dieser Aufgabe konnte nicht gelesen werden. Sag der Lehrkraft Bescheid.",
     "equivMissing": "Die Eingabe für Äquivalenzumformungen konnte nicht geladen werden. Aktualisiere CTM Assessment.",
     "checkSteps": "Einige Schritte folgen nicht aus der Zeile davor.",
-    "checkLast": "Das Argument endet nicht mit dem Ergebnis, das die Aufgabe verlangt.",
+    "checkLast": "Das Argument endet nicht mit dem Ergebnis, das die Aufgabe verlangt, in der erwarteten Form. Die Reihenfolge von Termen und Faktoren spielt keine Rolle, aber 0.5 ist nicht 1/2 und 2^(1/2) ist nicht sqrt(2).",
     "checkTooLarge": "Diese Zeile ist zu groß zum Prüfen. Mach sie kürzer oder einfacher und prüfe erneut.",
     "checkUngraded": "Dieses Argument konnte nicht bewertet werden. Prüfe jede Zeile noch einmal.",
-    "checkShort": "Ein Argument braucht mindestens zwei Zeilen: den Ausdruck, von dem du ausgehst, und das Ergebnis, mit deinen Schritten dazwischen."
+    "checkShort": "Ein Argument braucht mindestens zwei Zeilen: den Ausdruck, von dem du ausgehst, und das Ergebnis, mit deinen Schritten dazwischen.",
+    "checkRepeat": "Eine Zeile, die nur die Zeile davor wiederholt (in anderer Reihenfolge oder mit vertauschten Seiten), zählt nicht als Schritt. Füge die Schritte hinzu, die von der ersten Zeile zum Ergebnis führen.",
+    "checkStart": "Das Argument beginnt mit dem Ergebnis, das die Aufgabe verlangt. Beginne mit dem gegebenen Ausdruck und ende mit dem Ergebnis."
   },
   "nb": {
     "answerLabel": {
@@ -360,10 +364,12 @@ CTMLocales.add("equiv",
     "checkAuthor": "Fasiten til denne oppgaven kunne ikke leses. Si fra til læreren.",
     "equivMissing": "Feltet for ekvivalensresonnement kunne ikke lastes. Oppdater CTM Assessment.",
     "checkSteps": "Noen steg følger ikke av linjen foran.",
-    "checkLast": "Argumentet slutter ikke med resultatet oppgaven ber om.",
+    "checkLast": "Argumentet slutter ikke med resultatet oppgaven ber om, i den formen oppgaven venter. Rekkefølgen på ledd og faktorer spiller ingen rolle, men 0.5 er ikke 1/2 og 2^(1/2) er ikke sqrt(2).",
     "checkTooLarge": "Denne linjen er for stor til å sjekkes. Gjør den kortere eller enklere og sjekk på nytt.",
     "checkUngraded": "Dette argumentet kunne ikke vurderes. Sjekk hver linje på nytt.",
-    "checkShort": "Et argument trenger minst to linjer: uttrykket du starter med og resultatet, med stegene dine imellom."
+    "checkShort": "Et argument trenger minst to linjer: uttrykket du starter med og resultatet, med stegene dine imellom.",
+    "checkRepeat": "En linje som bare gjentar linjen foran (i en annen rekkefølge eller med sidene byttet) teller ikke som et steg. Legg til stegene som fører fra første linje til resultatet.",
+    "checkStart": "Argumentet starter med resultatet oppgaven ber om. Start med uttrykket du får oppgitt, og avslutt med resultatet."
   },
   "nn": {
     "answerLabel": {
@@ -478,10 +484,12 @@ CTMLocales.add("equiv",
     "checkAuthor": "Fasiten til denne oppgåva kunne ikkje lesast. Sei frå til læraren.",
     "equivMissing": "Feltet for ekvivalensresonnement kunne ikkje lastast. Oppdater CTM Assessment.",
     "checkSteps": "Nokre steg følgjer ikkje av linja framføre.",
-    "checkLast": "Argumentet sluttar ikkje med resultatet oppgåva ber om.",
+    "checkLast": "Argumentet sluttar ikkje med resultatet oppgåva ber om, i den forma oppgåva ventar. Rekkjefølgja på ledd og faktorar speler inga rolle, men 0.5 er ikkje 1/2 og 2^(1/2) er ikkje sqrt(2).",
     "checkTooLarge": "Denne linja er for stor til å sjekkast. Gjer ho kortare eller enklare og sjekk på nytt.",
     "checkUngraded": "Dette argumentet kunne ikkje vurderast. Sjekk kvar linje på nytt.",
-    "checkShort": "Eit argument treng minst to linjer: uttrykket du startar med og resultatet, med stega dine imellom."
+    "checkShort": "Eit argument treng minst to linjer: uttrykket du startar med og resultatet, med stega dine imellom.",
+    "checkRepeat": "Ei linje som berre gjentek linja framføre (i ein annan rekkjefølgje eller med sidene bytte) tel ikkje som eit steg. Legg til stega som fører frå første linje til resultatet.",
+    "checkStart": "Argumentet startar med resultatet oppgåva ber om. Start med uttrykket du får oppgjeve, og avslutt med resultatet."
   }
 }
 /*END-JSON*/
