@@ -30,6 +30,71 @@ test('the ctm-libs filter and another installation with a different version stop
   } finally { fs.rmSync(dir, {recursive: true, force: true}); }
 });
 
+// The stop names the owner folder to remove when one of the two is a separately added copy
+// (`_extensions/<owner>/ctm-libs`, what `quarto add Erasmus-CTM/ctm-libs` installs), and the
+// package's migration command when the package is installed. One message, whatever the order.
+const SEP = '[/\\\\]';
+const REMOVE = owner => new RegExp(`or remove the separately added copies in [^\\n]*_extensions${SEP}${owner}\\.`);
+const MIGRATE = '`python3 _extensions/ctm-assessment/migrate-project.py` (Windows: `py`) moves all old copies aside; `--undo` brings them back.';
+
+function withMigration(dir) {
+  // What the package installs next to its manifest since the migration command exists.
+  C.installPackage(dir);
+  C.write(dir, {'_extensions/ctm-assessment/migrate-project.py': '# stand-in\n'});
+}
+
+test('the stop names the owner folder as the one to remove, whichever installation came first', {skip}, () => {
+  for (const filters of ['ctm-libs, consumer.lua', 'consumer.lua, ctm-libs']) {
+    const dir = project('9.9.9');
+    try {
+      C.write(dir, {'page.qmd': `---\ntitle: t\nfilters: [${filters}]\n---\n\n::: {.ai-feedback}\nWrite.\n:::\n`});
+      const r = C.render(dir, ['page.qmd']);
+      assert.notEqual(r.status, 0, filters);
+      assert.match(r.stderr, new RegExp(`This page combines two CTM installations: .*other${SEP}ctm-libs`, 's'), filters);
+      assert.match(r.stderr, REMOVE('other'), filters);
+      assert.match(r.stderr, /List only ctm-assessment in filters, or remove the separately added copies in /, filters);
+      assert.equal(r.stderr.match(/combines two CTM installations/g).length, 1, 'one message');
+    } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+  }
+});
+
+test('with the package installed the stop names the migration command; without it, not', {skip}, () => {
+  const dir = project('9.9.9');
+  try {
+    let r = C.render(dir, ['page.qmd']);
+    assert.notEqual(r.status, 0);
+    assert.doesNotMatch(r.stderr, /migrate-project/, 'no package, no command');
+    withMigration(dir);
+    r = C.render(dir, ['page.qmd']);
+    assert.notEqual(r.status, 0);
+    assert.ok(r.stderr.includes(MIGRATE), r.stderr);
+    assert.match(r.stderr, REMOVE('other'));
+    assert.equal(r.stderr.match(/combines two CTM installations/g).length, 1, 'one message');
+    // A package from before the command (no script next to its manifest) is not pointed at it.
+    fs.rmSync(path.join(dir, '_extensions', 'ctm-assessment', 'migrate-project.py'));
+    r = C.render(dir, ['page.qmd']);
+    assert.notEqual(r.status, 0);
+    assert.doesNotMatch(r.stderr, /migrate-project/);
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+});
+
+test('two owner-folder copies are both listed and neither is named as the one to remove', {skip}, () => {
+  const dir = C.tempdir('feedback-mix-');
+  try {
+    for (const owner of ['first', 'second']) C.setVersion(path.join(C.install(dir, {owner}), 'ctm-libs'), owner === 'first' ? '9.9.8' : '9.9.9');
+    withMigration(dir);
+    const loader = owner => `dofile(pandoc.path.join({pandoc.path.directory(PANDOC_SCRIPT_FILE), "_extensions", "${owner}", "ctm-libs", "lua", "ctm.lua"}))\nreturn {}\n`;
+    C.write(dir, {
+      'one.lua': loader('first'), 'two.lua': loader('second'),
+      'page.qmd': '---\ntitle: t\nfilters: [one.lua, two.lua]\n---\n\nText.\n',
+    });
+    const r = C.render(dir, ['page.qmd']);
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, new RegExp(`This page combines two CTM installations: .*first${SEP}ctm-libs \\(9\\.9\\.8\\) and .*second${SEP}ctm-libs \\(9\\.9\\.9\\)\\. List only ctm-assessment in filters, or remove the separately added copy\\.`, 's'));
+    assert.ok(r.stderr.includes(MIGRATE), r.stderr);
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+});
+
 test('the same version and files from two installations renders', {skip}, () => {
   const dir = project(C.version());
   try {
