@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- **Drag-and-drop input on a phone** (ctm-libs 0.9.1; `ui/ctm-parsons-input.js` and `.css`, catalogue `parsons`). The widget's
+  own width decides the layout: under 32rem (`narrowBelow`) the answer sits on top and the available items below it, both at
+  full width; grouping and matching stack their columns (a matching shows, row by row, the row's name and each cell under its column's name); long text and
+  formulas wrap; items are at least 44px tall; no sideways scroll inside the widget at 320 to 400px. The layout button is hidden
+  when stacked and shows a text label on wide screens. On a touch screen (a coarse pointer, or a touch seen at run time) a tap
+  places: it adds an available item to a proof, or selects it for grouping and matching and then a column's button or an empty
+  cell places it; a tap on a placed item selects it and shows Up, Down and Return buttons (Remove with `clone`); every change is
+  announced. The answer and the change events are those of the same move by drag or keyboard (`kind: 'tap'`); a drag still
+  works (delayed touch drag) and is no tap; a locked answer refuses taps (its column buttons are disabled). The keyboard instructions are visually hidden on a
+  touch screen (still the description of every item) and appear when the keyboard is used. An empty answer list shows a hint
+  ("Tap or drag steps here"; hidden from assistive technology, no item). New keys in the catalogue `parsons` (en, de, nb, nn).
+  What the input device changes on the screen (the keyboard help, the hints, the buttons) waits for the click that ends a touch, so
+  a tap always places the item that was tapped; the column buttons of a grouping are always there (disabled until an item is
+  selected) and have the item's colours (they read on any page in either colour scheme); a drag with an item selected works; a tap
+  ends what the keyboard had picked up; with tap the pool's header says "Tap or drag from here:", the hints say "drag" only when tap
+  is off and are gone in a locked answer; a stacked matching reads row by row (the row's name, then each cell under its column's
+  name) and, stacked, the keys Up and Down follow the places in that order; the selected item has `aria-current` and its own text
+  as its name; the clone's bin is a 44px touch target. Selecting an available item moves nothing; selecting a placed item adds one row of
+  three buttons under it (not two: they are one row at every width, symbols only under 22rem with the words as their names, `data-compact`)
+  and takes it away again. The widget is `touch-action: manipulation` and the wait for a touch's click is 500 ms.
+  Tests: `tests/parsons-mobile.test.cjs`, and `tests/browser/parsons.mjs` with phone descriptors. The version is 0.9.1 (the
+  widget, `feedback-core.js` and `package.json` follow it; `scripts/sync-feedback-defaults.py` keeps them equal).
 - **Shared drag-and-drop input** (`ui/ctm-parsons-input.js`, `ctm.parsons.use()`): ordering (proofs), grouping,
   matching and the grid of STACK's `[[parsons]]` block in one widget, built on Sortable.js, which is vendored at the exact
   version of `package.json` (1.15.6, `ui/vendor`, with its MIT licence, checked by `scripts/vendor-sortable.cjs --check`;
