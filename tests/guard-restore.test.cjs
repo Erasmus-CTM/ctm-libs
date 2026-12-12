@@ -11,9 +11,9 @@ function guardSource() {
   const body = /var GUARD_PY = \[\n([\s\S]*?)\n\s*\]\.join\('\\n'\);/.exec(text)[1];
   return vm.runInNewContext('[' + body + '].join("\\n")');
 }
-const python = spawnSync('python3', ['-c', 'import numpy, sympy, matplotlib'], {encoding: 'utf8'});
+const python = spawnSync('python3', ['-c', 'import numpy, sympy, matplotlib, pandas'], {encoding: 'utf8'});
 // Under CI a missing package is a failure: the job installs them.
-const skip = python.status === 0 || process.env.CI ? false : 'python3 with numpy, sympy and matplotlib is needed';
+const skip = python.status === 0 || process.env.CI ? false : 'python3 with numpy, sympy, matplotlib and pandas is needed';
 
 test('the guard puts back what ordinary learner code changes', {skip, timeout: 120000}, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ctm-guard-'));

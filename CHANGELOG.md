@@ -7,15 +7,32 @@
   `sessionStorage`, no longer to `localStorage`. Keeping them on the device is an explicit choice: `storage: local`, or
   "Remember on this device" in the settings dialog. A configuration that an earlier version saved in `localStorage` is
   still read first, so no saved key is lost; the dialog shows it as "Remember on this device", and saving it with "This
-  tab" moves it to the tab and removes the stored copy. Tests: `tests/feedback-storage-default.test.cjs`.
+  tab" moves it to the tab and removes the stored copy. The migration is passive: an existing key stays in `localStorage`,
+  and is still used, until the learner saves the dialog again; nothing moves or deletes it automatically (a shared machine
+  keeps it until someone saves with "This tab" or clears the site's data). Tests: `tests/feedback-storage-default.test.cjs`.
 - **The guard puts back more of what ordinary learner code changes** (`runtime/pyodide-runtime.js` `_ctm_guard`; audit part 2,
-  F12; about 2 ms per check, once 5 ms to install). After a run it restores: the attributes of CTM's own modules (`_ctm_*`,
-  `ctm_checkers*`) and of `math` and `cmath`, `random`'s state, the warning filters, `sys.argv`, `sys.tracebacklimit`,
-  `os.environ`, the working folder with its files (new files and folders are removed, changed or deleted ones written back), the
-  learner's own modules in `sys.modules` (a file in the working folder, or made by hand; imported standard packages stay), and,
-  only when already imported, numpy's error state and print options, matplotlib's figures and `rcParams`, sympy's printing
-  settings, the decimal context and the root logger. It protects against accidents and simple tampering, not against a
-  determined learner. Tests: `tests/guard-restore.test.cjs` and `tests/guard_restore.py`, one test per effect.
+  F12; about 4 ms per run with numpy, sympy, matplotlib and pandas loaded, 2 ms without; 0.5 ms around a checker call). After a run
+  of learner code (`snapshot(True)`), each item on its own, it restores: the attributes of CTM's own modules (`_ctm_*`,
+  `ctm_checkers*`) and of `math` and `cmath`; `random`'s state; the warning filters; `sys.argv`, `sys.tracebacklimit`,
+  `sys.set_int_max_str_digits`, `os.environ`; the gc flag, thresholds and debug flags; `sys.settrace` and `sys.setprofile`;
+  the handlers of SIGINT and the other common signals; what the run registered with `atexit.register`; the working folder with
+  its files; the learner's own modules in `sys.modules`; and, only when already imported, numpy's error state, print options
+  and legacy random state, pandas' options, matplotlib's figures and `rcParams`, sympy's printing settings, the decimal
+  context and the root logger (a library first imported during the run is put back to its defaults). It protects against
+  accidents, not against a determined learner. Standard modules other than `math` and `cmath` are not restored (out of scope).
+  - The learner's own modules are those of a file under the working folder that is not under `sys.prefix`, the standard
+    library or a folder that was on `sys.path` before the run, or made by hand without a spec. Nothing is dropped when the working
+    folder is `/`, and the helper modules of compiled extensions (`cython_runtime`, `_cython_*`) stay: numpy, pandas and
+    matplotlib imported during a run stay usable (with the working folder `/` the first version dropped them, and a later
+    matplotlib run failed until a reload).
+  - The working folder's files are kept up to 2000 entries and 32 MiB (8 MiB per file). Size and modification time say
+    which files changed; only those are read, so a run costs a `stat` per file (24 MiB of data files: 2.4 ms per run, 111 ms
+    for the first read; 200 MiB: 15 ms and no copy in memory, was +210 ms and a 454 MiB heap). Above the budget the files are not
+    kept and `_ctm_guard.SKIPPED` says so. A `MemoryError` is no longer swallowed: it is in `_ctm_guard.FAILED`.
+  - `_ctm_guard.LEARNER_SNAPSHOT` is `True` when `snapshot(True)` exists, so that a caller tests for it instead of catching a
+    `TypeError`; each item of `snapshot(True)` is fault-tolerant on its own, and `FAILED` names the ones that failed.
+  Tests: `tests/guard-restore.test.cjs` and `tests/guard_restore.py` (CPython), `tests/guard-restore-pyodide.test.cjs`
+  (Pyodide), one test per effect.
 - **Docs: the checkers share the interpreter with learner code** (audit part 2, F12). The comments of
   `runtime/pyodide-runtime.js` and `docs/api.md` no longer suggest that the guard or the call text keeps a determined
   learner from patching the checkers: learner code that runs in the same interpreter (py-exercise, a pyodide-interaktiv
