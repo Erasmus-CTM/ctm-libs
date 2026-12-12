@@ -311,6 +311,16 @@ test('the instructions say when the lines are checked, in every language', () =>
   }
 });
 
+test('the hosts have a message for a line that is too large to check and for an answer that is too short, in every language', () => {
+  for (const lang of ['en', 'de', 'nb', 'nn']) {
+    const dom = new JSDOM('<body></body>', {runScripts: 'outside-only'});
+    locale.forEach(text => dom.window.eval(text));
+    const table = dom.window.CTMLocales.table('equiv', lang);
+    assert.match(table.checkTooLarge, /\w{4}/, lang);
+    assert.match(table.checkShort, /\w{4}/, lang);
+  }
+});
+
 test('on a narrow widget Copy and Remove stay on the row of the box as icon buttons of 44px with the words as names', () => {
   const narrow = css.slice(css.indexOf('@container (max-width: 30rem)'));
   assert.match(narrow, /grid-template-columns: 1\.5rem minmax\(0, 1fr\) 44px 44px/);

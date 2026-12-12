@@ -124,7 +124,9 @@ CTMLocales.add("equiv",
     "checkAuthor": "The model answer of this exercise could not be read. Tell the teacher.",
     "equivMissing": "The equivalence reasoning input could not load. Update CTM Assessment.",
     "checkSteps": "Some steps do not follow from the line before them.",
-    "checkLast": "The argument does not end with the result that the exercise asks for."
+    "checkLast": "The argument does not end with the result that the exercise asks for.",
+    "checkTooLarge": "This line is too large to check. Make it shorter or simpler, and check again.",
+    "checkShort": "An argument needs at least two lines: the expression you start from, and the result, with your steps between them."
   },
   "de": {
     "answerLabel": {
@@ -239,7 +241,9 @@ CTMLocales.add("equiv",
     "checkAuthor": "Die Musterlösung dieser Aufgabe konnte nicht gelesen werden. Sag der Lehrkraft Bescheid.",
     "equivMissing": "Die Eingabe für Äquivalenzumformungen konnte nicht geladen werden. Aktualisiere CTM Assessment.",
     "checkSteps": "Einige Schritte folgen nicht aus der Zeile davor.",
-    "checkLast": "Das Argument endet nicht mit dem Ergebnis, das die Aufgabe verlangt."
+    "checkLast": "Das Argument endet nicht mit dem Ergebnis, das die Aufgabe verlangt.",
+    "checkTooLarge": "Diese Zeile ist zu groß zum Prüfen. Mach sie kürzer oder einfacher und prüfe erneut.",
+    "checkShort": "Ein Argument braucht mindestens zwei Zeilen: den Ausdruck, von dem du ausgehst, und das Ergebnis, mit deinen Schritten dazwischen."
   },
   "nb": {
     "answerLabel": {
@@ -354,7 +358,9 @@ CTMLocales.add("equiv",
     "checkAuthor": "Fasiten til denne oppgaven kunne ikke leses. Si fra til læreren.",
     "equivMissing": "Feltet for ekvivalensresonnement kunne ikke lastes. Oppdater CTM Assessment.",
     "checkSteps": "Noen steg følger ikke av linjen foran.",
-    "checkLast": "Argumentet slutter ikke med resultatet oppgaven ber om."
+    "checkLast": "Argumentet slutter ikke med resultatet oppgaven ber om.",
+    "checkTooLarge": "Denne linjen er for stor til å sjekkes. Gjør den kortere eller enklere og sjekk på nytt.",
+    "checkShort": "Et argument trenger minst to linjer: uttrykket du starter med og resultatet, med stegene dine imellom."
   },
   "nn": {
     "answerLabel": {
@@ -469,7 +475,9 @@ CTMLocales.add("equiv",
     "checkAuthor": "Fasiten til denne oppgåva kunne ikkje lesast. Sei frå til læraren.",
     "equivMissing": "Feltet for ekvivalensresonnement kunne ikkje lastast. Oppdater CTM Assessment.",
     "checkSteps": "Nokre steg følgjer ikkje av linja framføre.",
-    "checkLast": "Argumentet sluttar ikkje med resultatet oppgåva ber om."
+    "checkLast": "Argumentet sluttar ikkje med resultatet oppgåva ber om.",
+    "checkTooLarge": "Denne linja er for stor til å sjekkast. Gjer ho kortare eller enklare og sjekk på nytt.",
+    "checkShort": "Eit argument treng minst to linjer: uttrykket du startar med og resultatet, med stega dine imellom."
   }
 }
 /*END-JSON*/
