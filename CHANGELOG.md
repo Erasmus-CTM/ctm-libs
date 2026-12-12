@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- **AI-feedback settings are kept for the tab by default** (`feedback/ai-feedback.js`; audit part 2, F13). Without
+  `ai-feedback: storage:` (and without an integration's own default) the settings, the personal API key included, go to
+  `sessionStorage`, no longer to `localStorage`. Keeping them on the device is an explicit choice: `storage: local`, or
+  "Remember on this device" in the settings dialog. A configuration that an earlier version saved in `localStorage` is
+  still read first, so no saved key is lost; the dialog shows it as "Remember on this device", and saving it with "This
+  tab" moves it to the tab and removes the stored copy. Tests: `tests/feedback-storage-default.test.cjs`.
+- **The guard puts back more of what ordinary learner code changes** (`runtime/pyodide-runtime.js` `_ctm_guard`; audit part 2,
+  F12; about 2 ms per check, once 5 ms to install). After a run it restores: the attributes of CTM's own modules (`_ctm_*`,
+  `ctm_checkers*`) and of `math` and `cmath`, `random`'s state, the warning filters, `sys.argv`, `sys.tracebacklimit`,
+  `os.environ`, the working folder with its files (new files and folders are removed, changed or deleted ones written back), the
+  learner's own modules in `sys.modules` (a file in the working folder, or made by hand; imported standard packages stay), and,
+  only when already imported, numpy's error state and print options, matplotlib's figures and `rcParams`, sympy's printing
+  settings, the decimal context and the root logger. It protects against accidents and simple tampering, not against a
+  determined learner. Tests: `tests/guard-restore.test.cjs` and `tests/guard_restore.py`, one test per effect.
+- **Docs: the checkers share the interpreter with learner code** (audit part 2, F12). The comments of
+  `runtime/pyodide-runtime.js` and `docs/api.md` no longer suggest that the guard or the call text keeps a determined
+  learner from patching the checkers: learner code that runs in the same interpreter (py-exercise, a pyodide-interaktiv
+  cell) can rebind the checker modules' attributes, so a verdict from such a page is a self-check, not evidence.
 - **Drag-and-drop input on a phone** (ctm-libs 0.9.1; `ui/ctm-parsons-input.js` and `.css`, catalogue `parsons`). The widget's
   own width decides the layout: under 32rem (`narrowBelow`) the answer sits on top and the available items below it, both at
   full width; grouping and matching stack their columns (a matching shows, row by row, the row's name and each cell under its column's name); long text and
