@@ -74,18 +74,18 @@ local function fileExists(path)
   return file ~= nil
 end
 
--- What to add to the stop for two installations: the copy to remove, when exactly one of
--- them is a separately added one, and the package's migration command, when the project has it.
+-- What ends the stop for two installations, after "or remove the separately added ": the owner
+-- folder that holds the separately added copy (`_extensions/Erasmus-CTM`), when exactly one of
+-- the two is in one, and the package's migration command, when the project has it.
 local function twoInstallationsHelp(first, second)
   local owned = {}
   for _, folder in ipairs({first, second}) do
     if inOwnerFolder(folder) then owned[#owned + 1] = folder end
   end
-  local help = #owned == 1 and (": " .. owned[1]) or ""
-  help = help .. "."
+  local help = #owned == 1 and ("copies in " .. pandoc.path.directory(owned[1]) .. ".") or "copy."
   -- Both installations are in one project; an older package has no migration command to point at.
   if fileExists(pandoc.path.join({extensionsFolder(first), "ctm-assessment", "migrate-project.py"})) then
-    help = help .. " `python _extensions/ctm-assessment/migrate-project.py` moves all old copies aside."
+    help = help .. " `python3 _extensions/ctm-assessment/migrate-project.py` (Windows: `py`) moves all old copies aside; `--undo` brings them back."
   end
   return help
 end
@@ -102,7 +102,7 @@ if cached then
     if differs then
       local same = cached.version == version and ", with different files" or ""
       fail("This page combines two CTM installations: " .. cached.dir .. " (" .. cached.version .. ") and "
-        .. dir .. " (" .. version .. same .. "). List only ctm-assessment in filters, or remove the separately added copy"
+        .. dir .. " (" .. version .. same .. "). List only ctm-assessment in filters, or remove the separately added "
         .. twoInstallationsHelp(cached.dir, dir))
     end
   end

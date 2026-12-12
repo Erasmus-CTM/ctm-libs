@@ -30,12 +30,12 @@ test('the ctm-libs filter and another installation with a different version stop
   } finally { fs.rmSync(dir, {recursive: true, force: true}); }
 });
 
-// The stop names the copy to remove when one of the two is a separately added one
+// The stop names the owner folder to remove when one of the two is a separately added copy
 // (`_extensions/<owner>/ctm-libs`, what `quarto add Erasmus-CTM/ctm-libs` installs), and the
 // package's migration command when the package is installed. One message, whatever the order.
 const SEP = '[/\\\\]';
-const REMOVE = owner => new RegExp(`or remove the separately added copy: [^\\n]*_extensions${SEP}${owner}${SEP}ctm-libs\\.`);
-const MIGRATE = '`python _extensions/ctm-assessment/migrate-project.py` moves all old copies aside.';
+const REMOVE = owner => new RegExp(`or remove the separately added copies in [^\\n]*_extensions${SEP}${owner}\\.`);
+const MIGRATE = '`python3 _extensions/ctm-assessment/migrate-project.py` (Windows: `py`) moves all old copies aside; `--undo` brings them back.';
 
 function withMigration(dir) {
   // What the package installs next to its manifest since the migration command exists.
@@ -43,7 +43,7 @@ function withMigration(dir) {
   C.write(dir, {'_extensions/ctm-assessment/migrate-project.py': '# stand-in\n'});
 }
 
-test('the stop names the owner-folder copy as the one to remove, whichever installation came first', {skip}, () => {
+test('the stop names the owner folder as the one to remove, whichever installation came first', {skip}, () => {
   for (const filters of ['ctm-libs, consumer.lua', 'consumer.lua, ctm-libs']) {
     const dir = project('9.9.9');
     try {
@@ -52,7 +52,7 @@ test('the stop names the owner-folder copy as the one to remove, whichever insta
       assert.notEqual(r.status, 0, filters);
       assert.match(r.stderr, new RegExp(`This page combines two CTM installations: .*other${SEP}ctm-libs`, 's'), filters);
       assert.match(r.stderr, REMOVE('other'), filters);
-      assert.match(r.stderr, /List only ctm-assessment in filters, or remove the separately added copy/, filters);
+      assert.match(r.stderr, /List only ctm-assessment in filters, or remove the separately added copies in /, filters);
       assert.equal(r.stderr.match(/combines two CTM installations/g).length, 1, 'one message');
     } finally { fs.rmSync(dir, {recursive: true, force: true}); }
   }

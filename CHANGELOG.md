@@ -427,11 +427,14 @@
   under an explicit `pyodide: feedback: true`): Pyodide is named once.
 - **Clearer stop for two CTM installations** (`lua/ctm.lua`, no version change). When one of the two installations that a page
   combines is a separately added copy, in an owner folder (`_extensions/<owner>/ctm-libs`, what `quarto add Erasmus-CTM/ctm-libs`
-  installs), the message names that folder as the one to remove: "... or remove the separately added copy: <folder>." When the
-  project has the package's migration command (`_extensions/ctm-assessment/migrate-project.py`), the same message adds
-  "`python _extensions/ctm-assessment/migrate-project.py` moves all old copies aside." With two owner-folder copies neither is
-  named. Still one message, and the stop itself (versions, or the same version with different files) is unchanged.
-  Test: `tests/version-mix.test.cjs`.
+  installs), the message names the owner folder as the thing to remove: "... or remove the separately added copies in
+  <project>/_extensions/<owner>." When the project has the package's migration command
+  (`_extensions/ctm-assessment/migrate-project.py`), the same message adds "`python3 _extensions/ctm-assessment/migrate-project.py`
+  (Windows: `py`) moves all old copies aside; `--undo` brings them back." With two owner-folder copies neither is named. Still
+  one message, and the stop itself (versions, or the same version with different files) is unchanged. The stop is raised by
+  the copy that loads second, so the clearer message appears only once that copy is new enough: a project whose separately
+  added ctm-libs is older than this change still shows the older wording until it is updated (installing the package updates
+  the package's own copy). Test: `tests/version-mix.test.cjs`.
 
 ## 0.9.0 (CTM Assessment 0.9.0)
 
