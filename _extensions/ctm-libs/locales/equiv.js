@@ -115,7 +115,13 @@ CTMLocales.add("equiv",
     "tagANDOR": "and/or confusion!",
     "tagMISSINGVAR": "Missing assignments",
     "tagASSUMEPOSVARS": "Assume +ve vars",
-    "tagASSUMEPOSREALVARS": "Assume +ve real vars"
+    "tagASSUMEPOSREALVARS": "Assume +ve real vars",
+    "argumentTitle": "Your argument, line by line",
+    "checkLoading": "Loading the equivalence checker…",
+    "checkInvalid": "Some lines could not be read. Correct the marked lines and check again.",
+    "checkRuntime": "The equivalence checker could not run. Reload the page and try again.",
+    "checkAuthor": "The model answer of this exercise could not be read. Tell the teacher.",
+    "equivMissing": "The equivalence reasoning input could not load. Update CTM Assessment."
   },
   "de": {
     "answerLabel": {
@@ -221,7 +227,13 @@ CTMLocales.add("equiv",
     "tagANDOR": "und/oder verwechselt!",
     "tagMISSINGVAR": "Fehlende Zuweisungen",
     "tagASSUMEPOSVARS": "Positive Variablen angenommen",
-    "tagASSUMEPOSREALVARS": "Positive reelle Variablen angenommen"
+    "tagASSUMEPOSREALVARS": "Positive reelle Variablen angenommen",
+    "argumentTitle": "Dein Argument, Zeile für Zeile",
+    "checkLoading": "Der Äquivalenzprüfer wird geladen…",
+    "checkInvalid": "Einige Zeilen konnten nicht gelesen werden. Korrigiere die markierten Zeilen und prüfe erneut.",
+    "checkRuntime": "Der Äquivalenzprüfer konnte nicht laufen. Lade die Seite neu und versuche es erneut.",
+    "checkAuthor": "Die Musterlösung dieser Aufgabe konnte nicht gelesen werden. Sag der Lehrkraft Bescheid.",
+    "equivMissing": "Die Eingabe für Äquivalenzumformungen konnte nicht geladen werden. Aktualisiere CTM Assessment."
   },
   "nb": {
     "answerLabel": {
@@ -327,7 +339,13 @@ CTMLocales.add("equiv",
     "tagANDOR": "og/eller-forveksling!",
     "tagMISSINGVAR": "Manglende tilordninger",
     "tagASSUMEPOSVARS": "Antar positive variabler",
-    "tagASSUMEPOSREALVARS": "Antar positive reelle variabler"
+    "tagASSUMEPOSREALVARS": "Antar positive reelle variabler",
+    "argumentTitle": "Argumentet ditt, linje for linje",
+    "checkLoading": "Laster ekvivalenssjekken…",
+    "checkInvalid": "Noen linjer kunne ikke leses. Rett de markerte linjene og sjekk på nytt.",
+    "checkRuntime": "Ekvivalenssjekken kunne ikke kjøre. Last siden på nytt og prøv igjen.",
+    "checkAuthor": "Fasiten til denne oppgaven kunne ikke leses. Si fra til læreren.",
+    "equivMissing": "Feltet for ekvivalensresonnement kunne ikke lastes. Oppdater CTM Assessment."
   },
   "nn": {
     "answerLabel": {
@@ -433,7 +451,13 @@ CTMLocales.add("equiv",
     "tagANDOR": "og/eller-forveksling!",
     "tagMISSINGVAR": "Manglande tilordningar",
     "tagASSUMEPOSVARS": "Gjer ut frå positive variablar",
-    "tagASSUMEPOSREALVARS": "Gjer ut frå positive reelle variablar"
+    "tagASSUMEPOSREALVARS": "Gjer ut frå positive reelle variablar",
+    "argumentTitle": "Argumentet ditt, line for line",
+    "checkLoading": "Lastar ekvivalenssjekken…",
+    "checkInvalid": "Nokre liner kunne ikkje lesast. Rett dei markerte linene og sjekk på nytt.",
+    "checkRuntime": "Ekvivalenssjekken kunne ikkje køyre. Last sida på nytt og prøv igjen.",
+    "checkAuthor": "Fasiten til denne oppgåva kunne ikkje lesast. Sei frå til læraren.",
+    "equivMissing": "Feltet for ekvivalensresonnement kunne ikkje lastast. Oppdater CTM Assessment."
   }
 }
 /*END-JSON*/
