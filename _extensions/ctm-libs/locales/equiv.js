@@ -126,6 +126,7 @@ CTMLocales.add("equiv",
     "checkSteps": "Some steps do not follow from the line before them.",
     "checkLast": "The argument does not end with the result that the exercise asks for.",
     "checkTooLarge": "This line is too large to check. Make it shorter or simpler, and check again.",
+    "checkUngraded": "This argument could not be graded. Check each line again.",
     "checkShort": "An argument needs at least two lines: the expression you start from, and the result, with your steps between them."
   },
   "de": {
@@ -243,6 +244,7 @@ CTMLocales.add("equiv",
     "checkSteps": "Einige Schritte folgen nicht aus der Zeile davor.",
     "checkLast": "Das Argument endet nicht mit dem Ergebnis, das die Aufgabe verlangt.",
     "checkTooLarge": "Diese Zeile ist zu groß zum Prüfen. Mach sie kürzer oder einfacher und prüfe erneut.",
+    "checkUngraded": "Dieses Argument konnte nicht bewertet werden. Prüfe jede Zeile noch einmal.",
     "checkShort": "Ein Argument braucht mindestens zwei Zeilen: den Ausdruck, von dem du ausgehst, und das Ergebnis, mit deinen Schritten dazwischen."
   },
   "nb": {
@@ -360,6 +362,7 @@ CTMLocales.add("equiv",
     "checkSteps": "Noen steg følger ikke av linjen foran.",
     "checkLast": "Argumentet slutter ikke med resultatet oppgaven ber om.",
     "checkTooLarge": "Denne linjen er for stor til å sjekkes. Gjør den kortere eller enklere og sjekk på nytt.",
+    "checkUngraded": "Dette argumentet kunne ikke vurderes. Sjekk hver linje på nytt.",
     "checkShort": "Et argument trenger minst to linjer: uttrykket du starter med og resultatet, med stegene dine imellom."
   },
   "nn": {
@@ -477,6 +480,7 @@ CTMLocales.add("equiv",
     "checkSteps": "Nokre steg følgjer ikkje av linja framføre.",
     "checkLast": "Argumentet sluttar ikkje med resultatet oppgåva ber om.",
     "checkTooLarge": "Denne linja er for stor til å sjekkast. Gjer ho kortare eller enklare og sjekk på nytt.",
+    "checkUngraded": "Dette argumentet kunne ikkje vurderast. Sjekk kvar linje på nytt.",
     "checkShort": "Eit argument treng minst to linjer: uttrykket du startar med og resultatet, med stega dine imellom."
   }
 }

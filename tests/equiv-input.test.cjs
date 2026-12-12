@@ -311,13 +311,14 @@ test('the instructions say when the lines are checked, in every language', () =>
   }
 });
 
-test('the hosts have a message for a line that is too large to check and for an answer that is too short, in every language', () => {
+test('the hosts have a message for a line that is too large to check, an answer that is too short and an argument that could not be graded, in every language', () => {
   for (const lang of ['en', 'de', 'nb', 'nn']) {
     const dom = new JSDOM('<body></body>', {runScripts: 'outside-only'});
     locale.forEach(text => dom.window.eval(text));
     const table = dom.window.CTMLocales.table('equiv', lang);
     assert.match(table.checkTooLarge, /\w{4}/, lang);
     assert.match(table.checkShort, /\w{4}/, lang);
+    assert.match(table.checkUngraded, /\w{4}/, lang);
   }
 });
 
