@@ -8,7 +8,7 @@
   checking, targets of 44px, a new line from a copy of the line (the Copy button, Shift+Enter), pasted lines become lines, the check of a line
   keeps its height while the learner types (no jump), an accessible name and description and a polite live region. Text is written with
   `textContent`; the TeX of the check goes to the host's `renderTeX` after STACK's markers (`!OR!`, `!LET!`, ...) have become the words of the
-  page's language (en, de, nb, nn). The catalogue `equiv` also holds the notices of the hosts (`equivMissing`, `argumentTitle`, `checkLoading`, `checkInvalid`, `checkRuntime`, `checkAuthor`); no existing catalogue, key or file of the runtime, the bootstrap, the feedback code or `lua/ctm.lua` is changed (additive: only new files, the version strings and the CI steps). Tests: `tests/equiv-input.test.cjs`
+  page's language (en, de, nb, nn). The catalogue `equiv` also holds the notices of the hosts (`equivMissing`, `argumentTitle`, `checkLoading`, `checkInvalid`, `checkSteps`, `checkLast`, `checkRuntime`, `checkAuthor`); no existing catalogue, key or file of the runtime, the bootstrap, the feedback code or `lua/ctm.lua` is changed (additive: only new files, the version strings and the CI steps). Tests: `tests/equiv-input.test.cjs`
   and `tests/browser/equiv.mjs` (phone descriptors; the job `equiv-browser` of test.yml).
 - **Drag-and-drop input on a phone** (ctm-libs 0.9.1; `ui/ctm-parsons-input.js` and `.css`, catalogue `parsons`). The widget's
   own width decides the layout: under 32rem (`narrowBelow`) the answer sits on top and the available items below it, both at

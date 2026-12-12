@@ -121,7 +121,9 @@ CTMLocales.add("equiv",
     "checkInvalid": "Some lines could not be read. Correct the marked lines and check again.",
     "checkRuntime": "The equivalence checker could not run. Reload the page and try again.",
     "checkAuthor": "The model answer of this exercise could not be read. Tell the teacher.",
-    "equivMissing": "The equivalence reasoning input could not load. Update CTM Assessment."
+    "equivMissing": "The equivalence reasoning input could not load. Update CTM Assessment.",
+    "checkSteps": "Some steps do not follow from the line before them.",
+    "checkLast": "The argument does not end with the result that the exercise asks for."
   },
   "de": {
     "answerLabel": {
@@ -233,7 +235,9 @@ CTMLocales.add("equiv",
     "checkInvalid": "Einige Zeilen konnten nicht gelesen werden. Korrigiere die markierten Zeilen und prüfe erneut.",
     "checkRuntime": "Der Äquivalenzprüfer konnte nicht laufen. Lade die Seite neu und versuche es erneut.",
     "checkAuthor": "Die Musterlösung dieser Aufgabe konnte nicht gelesen werden. Sag der Lehrkraft Bescheid.",
-    "equivMissing": "Die Eingabe für Äquivalenzumformungen konnte nicht geladen werden. Aktualisiere CTM Assessment."
+    "equivMissing": "Die Eingabe für Äquivalenzumformungen konnte nicht geladen werden. Aktualisiere CTM Assessment.",
+    "checkSteps": "Einige Schritte folgen nicht aus der Zeile davor.",
+    "checkLast": "Das Argument endet nicht mit dem Ergebnis, das die Aufgabe verlangt."
   },
   "nb": {
     "answerLabel": {
@@ -345,7 +349,9 @@ CTMLocales.add("equiv",
     "checkInvalid": "Noen linjer kunne ikke leses. Rett de markerte linjene og sjekk på nytt.",
     "checkRuntime": "Ekvivalenssjekken kunne ikke kjøre. Last siden på nytt og prøv igjen.",
     "checkAuthor": "Fasiten til denne oppgaven kunne ikke leses. Si fra til læreren.",
-    "equivMissing": "Feltet for ekvivalensresonnement kunne ikke lastes. Oppdater CTM Assessment."
+    "equivMissing": "Feltet for ekvivalensresonnement kunne ikke lastes. Oppdater CTM Assessment.",
+    "checkSteps": "Noen steg følger ikke av linjen foran.",
+    "checkLast": "Argumentet slutter ikke med resultatet oppgaven ber om."
   },
   "nn": {
     "answerLabel": {
@@ -457,7 +463,9 @@ CTMLocales.add("equiv",
     "checkInvalid": "Nokre liner kunne ikkje lesast. Rett dei markerte linene og sjekk på nytt.",
     "checkRuntime": "Ekvivalenssjekken kunne ikkje køyre. Last sida på nytt og prøv igjen.",
     "checkAuthor": "Fasiten til denne oppgåva kunne ikkje lesast. Sei frå til læraren.",
-    "equivMissing": "Feltet for ekvivalensresonnement kunne ikkje lastast. Oppdater CTM Assessment."
+    "equivMissing": "Feltet for ekvivalensresonnement kunne ikkje lastast. Oppdater CTM Assessment.",
+    "checkSteps": "Nokre steg følgjer ikkje av linja framføre.",
+    "checkLast": "Argumentet sluttar ikkje med resultatet oppgåva ber om."
   }
 }
 /*END-JSON*/
