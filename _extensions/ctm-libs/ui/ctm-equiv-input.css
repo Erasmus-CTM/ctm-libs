@@ -47,14 +47,22 @@
 .ctm-equiv-general { margin: 0.25rem 0 0 2.125rem; min-height: 0; }
 .ctm-equiv-general-message { margin: 0 0 0.25rem; }
 .ctm-equiv-tex-raw { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
-/* Narrow (the widget's own width, not the window): the buttons go under the box, side by side, and the numbers and the checks use the full width. */
+/* Narrow (the widget's own width, not the window): Copy and Remove stay on the row of the box as compact icon buttons of 44px; the words stay as the
+ * buttons' accessible names (aria-label), and the checks use the full width below. */
+.ctm-equiv-button::before { content: none; }
 @container (max-width: 30rem) {
-  .ctm-equiv-line { grid-template-columns: 1.5rem minmax(0, 1fr); row-gap: 0.25rem; }
-  .ctm-equiv-line .ctm-equiv-copy, .ctm-equiv-line .ctm-equiv-remove { grid-row: 2; }
-  .ctm-equiv-line .ctm-equiv-copy { grid-column: 2; justify-self: start; }
-  .ctm-equiv-line .ctm-equiv-remove { grid-column: 2; justify-self: end; }
+  .ctm-equiv-line { grid-template-columns: 1.5rem minmax(0, 1fr) 44px 44px; gap: 0.25rem; }
+  .ctm-equiv-line .ctm-equiv-copy, .ctm-equiv-line .ctm-equiv-remove { padding: 0; position: relative; }
+  .ctm-equiv-line .ctm-equiv-button-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .ctm-equiv-line .ctm-equiv-copy::before, .ctm-equiv-line .ctm-equiv-remove::before { content: ""; position: absolute; inset: 0; margin: auto; width: 20px; height: 20px;
+    background-color: currentColor; -webkit-mask: var(--ctm-equiv-icon) center / contain no-repeat; mask: var(--ctm-equiv-icon) center / contain no-repeat; }
+  /* two overlapping sheets, and a cross; shapes only, no text */
+  .ctm-equiv-line .ctm-equiv-copy { --ctm-equiv-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Crect x='8' y='8' width='12' height='12' rx='2'/%3E%3Cpath d='M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'/%3E%3C/svg%3E"); }
+  .ctm-equiv-line .ctm-equiv-remove { --ctm-equiv-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E"); }
   .ctm-equiv-check, .ctm-equiv-general, .ctm-equiv-toolbar { margin-left: 0; }
   .ctm-equiv-row + .ctm-equiv-row { margin-top: 0.5rem; }
 }
+/* No tick beside the red arrow of a step that does not follow; the arrow stays */
+.ctm-equiv-row[data-step="wrong"] .ctm-equiv-mark { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) { .ctm-equiv-check { transition: opacity 0.12s; } }
 @media (forced-colors: active) { .ctm-equiv-input, .ctm-equiv-button { border-color: ButtonText; } .ctm-equiv-row[data-state="invalid"] .ctm-equiv-input { border-width: 3px; } }

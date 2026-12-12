@@ -18,7 +18,7 @@ CTMLocales.add("equiv",
       ],
       "$t": "Equivalence reasoning answer: {name}"
     },
-    "instructions": "Write one step of your argument on each line. Enter starts a new line, Shift+Enter starts a new line with a copy of this one, and Backspace on an empty line removes it. Each line is checked as you type.",
+    "instructions": "Write one step of your argument on each line. Enter starts a new line, Shift+Enter starts a new line with a copy of this one, and Backspace on an empty line removes it. The lines are checked when you press the button that checks or validates your answer.",
     "lineLabel": {
       "$args": [
         "n",
@@ -44,6 +44,7 @@ CTMLocales.add("equiv",
     "stateValid": "valid",
     "stateInvalid": "not valid",
     "stateComment": "comment",
+    "stateStepWrong": "valid, but this step does not follow from the line before",
     "blank": "Nothing is written yet.",
     "allValid": {
       "$args": [
@@ -132,7 +133,7 @@ CTMLocales.add("equiv",
       ],
       "$t": "Antwort durch Äquivalenzumformungen: {name}"
     },
-    "instructions": "Schreibe in jede Zeile einen Schritt deiner Argumentation. Mit der Eingabetaste beginnst du eine neue Zeile, mit Umschalt+Eingabe eine neue Zeile mit einer Kopie dieser Zeile, und die Rücktaste in einer leeren Zeile entfernt sie. Jede Zeile wird beim Tippen geprüft.",
+    "instructions": "Schreibe in jede Zeile einen Schritt deiner Argumentation. Mit der Eingabetaste beginnst du eine neue Zeile, mit Umschalt+Eingabe eine neue Zeile mit einer Kopie dieser Zeile, und die Rücktaste in einer leeren Zeile entfernt sie. Die Zeilen werden geprüft, wenn du auf die Schaltfläche zum Prüfen oder Validieren deiner Antwort drückst.",
     "lineLabel": {
       "$args": [
         "n",
@@ -158,6 +159,7 @@ CTMLocales.add("equiv",
     "stateValid": "gültig",
     "stateInvalid": "nicht gültig",
     "stateComment": "Kommentar",
+    "stateStepWrong": "gültig, aber dieser Schritt folgt nicht aus der Zeile davor",
     "blank": "Es ist noch nichts geschrieben.",
     "allValid": {
       "$args": [
@@ -246,7 +248,7 @@ CTMLocales.add("equiv",
       ],
       "$t": "Svar med ekvivalensresonnement: {name}"
     },
-    "instructions": "Skriv ett steg i resonnementet ditt på hver linje. Enter starter en ny linje, Skift+Enter starter en ny linje med en kopi av denne, og Tilbake på en tom linje fjerner den. Hver linje sjekkes mens du skriver.",
+    "instructions": "Skriv ett steg i resonnementet ditt på hver linje. Enter starter en ny linje, Skift+Enter starter en ny linje med en kopi av denne, og Tilbake på en tom linje fjerner den. Linjene sjekkes når du trykker på knappen som sjekker eller validerer svaret ditt.",
     "lineLabel": {
       "$args": [
         "n",
@@ -272,6 +274,7 @@ CTMLocales.add("equiv",
     "stateValid": "gyldig",
     "stateInvalid": "ikke gyldig",
     "stateComment": "kommentar",
+    "stateStepWrong": "gyldig, men dette steget følger ikke av linjen før",
     "blank": "Ingenting er skrevet ennå.",
     "allValid": {
       "$args": [
@@ -360,7 +363,7 @@ CTMLocales.add("equiv",
       ],
       "$t": "Svar med ekvivalensresonnement: {name}"
     },
-    "instructions": "Skriv eitt steg i resonnementet ditt på kvar linje. Enter startar ei ny linje, Skift+Enter startar ei ny linje med ein kopi av denne, og Tilbake på ei tom linje fjernar henne. Kvar linje blir sjekka medan du skriv.",
+    "instructions": "Skriv eitt steg i resonnementet ditt på kvar linje. Enter startar ei ny linje, Skift+Enter startar ei ny linje med ein kopi av denne, og Tilbake på ei tom linje fjernar henne. Linjene blir sjekka når du trykkjer på knappen som sjekkar eller validerer svaret ditt.",
     "lineLabel": {
       "$args": [
         "n",
@@ -386,6 +389,7 @@ CTMLocales.add("equiv",
     "stateValid": "gyldig",
     "stateInvalid": "ikkje gyldig",
     "stateComment": "kommentar",
+    "stateStepWrong": "gyldig, men dette steget følgjer ikkje av linja før",
     "blank": "Ingenting er skrive enno.",
     "allValid": {
       "$args": [

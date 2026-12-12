@@ -16,7 +16,8 @@
  *   state     'valid' | 'invalid' | 'blank' | 'error' (the whole answer)
  *   lines[i]  the i-th NON-EMPTY line: {state: 'valid'|'invalid'|'comment', tex, symbol, domain, message}
  *             (tex: TeX of the line as the CAS displays it; symbol: the TeX of the equivalence sign before it; domain: the TeX of
- *             the natural domain after it; message: text with \(...\) for TeX)
+ *             the natural domain after it; message: text with \(...\) for TeX, or, with `plain: true`, text that is never typeset)
+ *   plainMessages  true: the messages about the whole answer are never typeset
  *   messages  messages about the whole answer (the first line, a mix of reasoning by equivalence and by equation)
  */
 (function (root) {
@@ -31,11 +32,11 @@
   function sub(text, values) { return text.replace(/\{(\w+)\}/g, function (m, name) { return has(values, name) ? String(values[name]) : m; }); }
   var DEFAULTS = {
     answerLabel: function (name) { return 'Equivalence reasoning answer: ' + name; },
-    instructions: 'Write one step of your argument on each line. Enter starts a new line, Shift+Enter starts a new line with a copy of this one, and Backspace on an empty line removes it. Each line is checked as you type.',
+    instructions: 'Write one step of your argument on each line. Enter starts a new line, Shift+Enter starts a new line with a copy of this one, and Backspace on an empty line removes it. The lines are checked when you press the button that checks or validates your answer.',
     lineLabel: function (n, count) { return sub('Line {n} of {count}', { n: n, count: count }); },
     addLine: 'Add a line', copyLine: function (n) { return 'New line with a copy of line ' + n; }, removeLine: function (n) { return 'Remove line ' + n; },
     copyShort: 'Copy', removeShort: 'Remove',
-    stateValid: 'valid', stateInvalid: 'not valid', stateComment: 'comment', blank: 'Nothing is written yet.',
+    stateValid: 'valid', stateInvalid: 'not valid', stateComment: 'comment', stateStepWrong: 'valid, but this step does not follow from the line before', blank: 'Nothing is written yet.',
     allValid: function (count) { return count === 1 ? 'The line is valid.' : 'All ' + count + ' lines are valid.'; },
     someInvalid: function (n, message) { return 'Line ' + n + ' is not valid: ' + message; }, someInvalidPlain: function (n) { return 'Line ' + n + ' is not valid.'; },
     answerInvalid: 'The answer is not valid.', answerError: 'The answer could not be checked.',
@@ -299,26 +300,36 @@
           target.appendChild(span);
         });
       }
+      // A message that echoes the learner's text (the admission's refusals) is shown as plain text, TeX delimiters and all: the learner's own
+      // `\(...\)` must not be typeset as if the page had written it. The host says so with `plain` (a line) or `plainMessages` (the whole answer).
+      function fillPlainOrMath(target, text, plain) {
+        if (!plain) { fillMath(target, text); return; }
+        target.textContent = '';
+        var span = el('span', 'ctm-equiv-text'); span.textContent = applyTags(String(text).slice(0, LIMITS.message), labels); target.appendChild(span);
+      }
       function renderRowCheck(row, result) {
         var body = row.body;
         body.textContent = '';
         var state = result && (result.state === 'valid' || result.state === 'invalid' || result.state === 'comment') ? result.state : 'none';
         row.li.setAttribute('data-state', state);
         row.li.removeAttribute('data-stale');
-        row.mark.textContent = state === 'valid' ? '✓' : state === 'invalid' ? '✗' : state === 'comment' ? '“' : '';
-        row.stateText.textContent = state === 'valid' ? labels.stateValid + '. ' : state === 'invalid' ? labels.stateInvalid + '. ' : state === 'comment' ? labels.stateComment + '. ' : '';
+        // A line whose step is marked wrong (the red arrow of STACK's argument) is a valid expression, but not a valid step: no tick beside the arrow.
+        var stepWrong = state === 'valid' && result && typeof result.symbol === 'string' && /\\color\{red\}/.test(result.symbol);
+        if (stepWrong) row.li.setAttribute('data-step', 'wrong'); else row.li.removeAttribute('data-step');
+        row.mark.textContent = stepWrong ? '' : state === 'valid' ? '✓' : state === 'invalid' ? '✗' : state === 'comment' ? '“' : '';
+        row.stateText.textContent = stepWrong ? labels.stateStepWrong + '. ' : state === 'valid' ? labels.stateValid + '. ' : state === 'invalid' ? labels.stateInvalid + '. ' : state === 'comment' ? labels.stateComment + '. ' : '';
         if (!result || state === 'none') return;
         var tex = el('span', 'ctm-equiv-display');
         if (typeof result.symbol === 'string' && result.symbol) { var s = el('span', 'ctm-equiv-symbol'); renderTeX(s, applyTags(result.symbol.slice(0, LIMITS.tex), labels), { display: false }); tex.appendChild(s); }
         if (typeof result.tex === 'string' && result.tex) { var t = el('span', 'ctm-equiv-expression'); renderTeX(t, applyTags(result.tex.slice(0, LIMITS.tex), labels), { display: false }); tex.appendChild(t); }
         if (typeof result.domain === 'string' && result.domain) { var d = el('span', 'ctm-equiv-domain'); renderTeX(d, applyTags(result.domain.slice(0, LIMITS.tex), labels), { display: false }); tex.appendChild(d); }
         if (tex.firstChild) body.appendChild(tex);
-        if (typeof result.message === 'string' && result.message) { var m = el('span', 'ctm-equiv-message'); fillMath(m, result.message); body.appendChild(m); }
+        if (typeof result.message === 'string' && result.message) { var m = el('span', 'ctm-equiv-message'); fillPlainOrMath(m, result.message, result.plain === true); body.appendChild(m); }
       }
       function keepHeight(node) {
         // The check of a line never gets shorter while the learner types: a result that is shorter than the one before leaves the room, so that
         // the lines below do not move.
-        var height = node.offsetHeight || 0, floor = Number(node.getAttribute('data-floor') || 0);
+        var box = node.getBoundingClientRect ? node.getBoundingClientRect() : null, height = box && box.height ? box.height : (node.offsetHeight || 0), floor = Number(node.getAttribute('data-floor') || 0);
         if (height > floor) { node.setAttribute('data-floor', String(height)); node.style.minHeight = height + 'px'; }
       }
       function setValidation(result) {
@@ -340,7 +351,7 @@
         var messages = Array.isArray(result.messages) ? result.messages.filter(function (m) { return typeof m === 'string' && m; }) : [];
         if (messages.length) { var prefix = el('span', 'ctm-equiv-sr'); prefix.textContent = labels.wholeAnswer + ' '; general.appendChild(prefix); }
         messages.slice(0, 5).forEach(function (message) {
-          var p = el('p', 'ctm-equiv-message ctm-equiv-general-message'); fillMath(p, message); general.appendChild(p);
+          var p = el('p', 'ctm-equiv-message ctm-equiv-general-message'); fillPlainOrMath(p, message, result.plainMessages === true); general.appendChild(p);
         });
         keepHeight(general);
         wrap.setAttribute('data-state', state); wrap.removeAttribute('aria-busy');

@@ -13,7 +13,7 @@ import {serve, hasKatex} from './equiv-fixture.mjs';
 
 const browsers = process.argv.slice(2).length ? process.argv.slice(2) : ['chromium'];
 const PHONES = {chromium: ['Pixel 7', 'iPhone 13'], webkit: ['iPhone 13'], firefox: ['Pixel 7']};
-const WIDTHS = [320, 360, 400];
+const WIDTHS = [320, 360, 390, 400];
 
 function watch(page, origin) {
   const seen = {problems: [], outside: []};
@@ -52,6 +52,21 @@ async function sizeChecks(page, label) {
     return {bad, wide};
   });
   assert.deepEqual(small.bad, [], label + ': sizes');
+  // narrow: Copy and Remove are compact icon buttons on the row of the box (the words are their accessible names), not under it
+  const row = await page.evaluate(() => {
+    const line = document.querySelector('.ctm-equiv-line'), middle = n => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; };
+    const input = line.querySelector('.ctm-equiv-input'), copy = line.querySelector('.ctm-equiv-copy'), remove = line.querySelector('.ctm-equiv-remove');
+    const text = copy.querySelector('.ctm-equiv-button-text').getBoundingClientRect();
+    return {narrow: document.querySelector('.ctm-equiv').getBoundingClientRect().width <= 480, copy: Math.abs(middle(input) - middle(copy)), remove: Math.abs(middle(input) - middle(remove)),
+      width: copy.getBoundingClientRect().width, textWidth: text.width, name: remove.getAttribute('aria-label'), box: input.getBoundingClientRect().width};
+  });
+  if (row.narrow) {
+    assert.ok(row.copy < 3 && row.remove < 3, label + ': Copy and Remove are on the row of the box ' + JSON.stringify(row));
+    assert.ok(row.width >= 43.5 && row.width < 60, label + ': a compact button of 44px, ' + row.width);
+    assert.ok(row.textWidth <= 1.5, label + ': the word is not drawn');
+    assert.ok(row.name && row.name.length > 3, label + ': the word is the accessible name');
+    assert.ok(row.box >= 120, label + ': the box keeps its room, ' + row.box);
+  }
   assert.deepEqual(small.wide, [], label + ': nothing wider than the widget');
 }
 

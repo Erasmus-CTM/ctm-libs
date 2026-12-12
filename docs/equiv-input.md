@@ -1,7 +1,7 @@
 # Shared equivalence reasoning input
 
 `ctm.equiv.use()` adds the widget `ui/ctm-equiv-input.js`, its styles and the message catalogue `equiv` once per page. It is the
-one input for an argument written line by line, each line checked as it is typed: math-exercise's `::: {.equiv}` cells and
+one input for an argument written line by line, each line checked by the host when the learner asks for the check: math-exercise's `::: {.equiv}` cells and
 ctm-stack's equivalence reasoning input (STACK's `equiv`) both render through it. It edits and presents; the consumer owns admission
 (ctm-checkers' `admitEquiv`), the CAS (STACK's Maxima library) and the grade. The design of the whole input, with the data flow and the
 size of the runtime, is in ctm-stack's `docs/equiv-input.md`.
@@ -27,7 +27,9 @@ characters a line and 32768 in all (the limits of `admitEquiv`; a host admits th
 admits them, checks them with its CAS and gives the verdict back with `setValidation({seq, state, lines, messages})`. `state` is `'valid'`,
 `'invalid'`, `'blank'` or `'error'`; `lines[i]` belongs to the i-th NON-EMPTY line and is `{state: 'valid' | 'invalid' | 'comment', tex,
 symbol, domain, message}`: the TeX of the line as the CAS displays it, the TeX of the equivalence sign before it and of its natural
-domain after it, and a message in text with `\(...\)` for the TeX in it. `messages` are about the whole answer (the first line, a mix of
+domain after it, and a message in text with `\(...\)` for the TeX in it (with `plain: true` the message is shown as text and never typeset:
+a host sets it on a message that echoes what the learner wrote, so that the learner's own `\(...\)` is not set as maths by the page; `plainMessages: true` does the
+same for `messages`). A valid line whose step is marked wrong (the red arrow in `symbol`) shows the arrow and no tick. `messages` are about the whole answer (the first line, a mix of
 reasoning by equivalence and by equation). While the text changes the check that is shown dims and stays (`aria-busy` on the widget),
 so a late answer to older text (`seq`) is dropped.
 

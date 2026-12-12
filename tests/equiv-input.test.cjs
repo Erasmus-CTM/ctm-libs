@@ -273,3 +273,50 @@ test('the widget reports the version of ctm-libs, and the catalogue is the one t
     assert.match(fs.readFileSync(path.join(C.library, 'lua/equiv.lua'), 'utf8'), /ctm\.locale\.use\("equiv"\)[\s\S]*ui\/ctm-equiv-input\.js/);
   } finally { p.dom.window.close(); }
 });
+
+test('a message that echoes the learner is plain text when the host says so, and never typeset', () => {
+  const p = page({lines: ['x=1', 'x=2']});
+  const echoed = 'Unexpected trailing text \\(\\href{javascript:alert(1)}{click}\\)';
+  p.editor.setValidation({state: 'invalid', lines: [{state: 'invalid', message: echoed, plain: true}, {state: 'invalid', message: 'a \\(b\\) c'}], messages: [echoed], plainMessages: true});
+  const [first, second] = Array.from(p.host.querySelectorAll('.ctm-equiv-row')).map(row => row.querySelector('.ctm-equiv-message'));
+  assert.equal(first.textContent, echoed);
+  assert.equal(first.querySelector('[data-tex]'), null, 'no TeX element for a plain message');
+  assert.ok(second.querySelector('[data-tex]'), 'a message of the host without the flag is typeset as before');
+  assert.equal(p.host.querySelector('.ctm-equiv-general-message').querySelector('[data-tex]'), null);
+  assert.equal(p.host.querySelector('.ctm-equiv-general-message').textContent, echoed);
+  assert.deepEqual(p.tex.filter(text => /href/.test(text)), [], 'the echoed text never reaches the TeX hook');
+});
+
+test('a step that is marked wrong has no tick, keeps its arrow and says so to a screen reader', () => {
+  const p = page({lines: ['x^2=4', 'x=2']});
+  p.editor.setValidation({state: 'valid', lines: [{state: 'valid', tex: 'x^2=4'}, {state: 'valid', symbol: '\\color{red}{\\Leftarrow}', tex: 'x=2'}], messages: []});
+  const [one, two] = Array.from(p.host.querySelectorAll('.ctm-equiv-row'));
+  assert.equal(one.querySelector('.ctm-equiv-mark').textContent, '✓');
+  assert.equal(two.querySelector('.ctm-equiv-mark').textContent, '');
+  assert.equal(two.getAttribute('data-step'), 'wrong');
+  assert.ok(p.tex.some(text => /Leftarrow/.test(text)), 'the arrow is still there');
+  assert.match(two.querySelector('.ctm-equiv-sr').textContent, /does not follow/);
+  assert.match(css, /data-step="wrong"\] \.ctm-equiv-mark \{ visibility: hidden/);
+});
+
+test('the instructions say when the lines are checked, in every language', () => {
+  const p = page();
+  assert.doesNotMatch(p.host.querySelector('.ctm-equiv-help').textContent, /as you type/);
+  for (const lang of ['en', 'de', 'nb', 'nn']) {
+    const dom = new JSDOM('<body></body>', {runScripts: 'outside-only'});
+    locale.forEach(text => dom.window.eval(text));
+    const table = dom.window.CTMLocales.table('equiv', lang);
+    assert.doesNotMatch(table.instructions, /as you type|beim Tippen|mens du skriver|medan du skriv/, lang);
+    assert.ok(table.stateStepWrong, lang);
+  }
+});
+
+test('on a narrow widget Copy and Remove stay on the row of the box as icon buttons of 44px with the words as names', () => {
+  const narrow = css.slice(css.indexOf('@container (max-width: 30rem)'));
+  assert.match(narrow, /grid-template-columns: 1\.5rem minmax\(0, 1fr\) 44px 44px/);
+  assert.doesNotMatch(narrow, /grid-row: 2/, 'nothing is moved under the box');
+  assert.match(narrow, /ctm-equiv-button-text \{ position: absolute; width: 1px/, 'the word is kept for assistive technology, not drawn');
+  const p = page({lines: ['x=1', 'x=2']});
+  assert.equal(p.host.querySelector('.ctm-equiv-copy').getAttribute('aria-label'), 'New line with a copy of line 1');
+  assert.equal(p.host.querySelector('.ctm-equiv-remove').getAttribute('aria-label'), 'Remove line 1');
+});
