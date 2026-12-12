@@ -2,11 +2,13 @@
 
 ## Unreleased
 
-- **Notices** (no behaviour change). `NOTICE` lists every vendored or derived file with its upstream file, copyright line, licence statement and pin
-  (coi-serviceworker.js, Sortable.js, the packages bundled in `anthropic-sdk.js`, the Monaco test fixture, the assets that a build copies in).
-  `LICENSES/` holds the licence texts that were missing: MIT for coi-serviceworker (Guido Zuidhof), Apache-2.0 for `@opentelemetry/api`, MIT for
-  `standardwebhooks` and `@stablelib/base64`, the Unlicense for `fast-sha256`. `tests/notices.test.cjs` keeps NOTICE and the texts in step.
-  The licence texts are not yet inside `_extensions/ctm-libs/` (pyodide-interaktiv checks its copy against this folder byte for byte).
+- **Notices** (no behaviour change). `_extensions/ctm-libs/NOTICE` lists every vendored or derived file the extension contains with its upstream
+  file, copyright line, licence statement and pin (coi-serviceworker.js, Sortable.js, the packages bundled in `anthropic-sdk.js`, the assets that a
+  build copies in). `_extensions/ctm-libs/LICENSES/` holds the licence texts that were missing: MIT for coi-serviceworker (Guido Zuidhof),
+  Apache-2.0 for `@opentelemetry/api`, MIT for `standardwebhooks` and `@stablelib/base64`, the Unlicense for `fast-sha256`. Both are inside the
+  extension folder, because `quarto add` copies only that folder and pyodide-interaktiv's generated copy is that folder (its sync carries them
+  along). The root `NOTICE` points to them and lists the Monaco test fixture, which is not shipped. `tests/notices.test.cjs` keeps NOTICE and the
+  texts in step and fails when a licence text lies outside the extension.
 
 - **Drag-and-drop input on a phone** (ctm-libs 0.9.1; `ui/ctm-parsons-input.js` and `.css`, catalogue `parsons`). The widget's
   own width decides the layout: under 32rem (`narrowBelow`) the answer sits on top and the available items below it, both at

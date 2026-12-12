@@ -15,6 +15,7 @@ Erasmus-CTM/pyodide-interaktiv, under the same license.
 
 ## Third-party material
 
-[`NOTICE`](../NOTICE) lists the vendored and derived files (coi-serviceworker.js, Sortable.js, the packages
-bundled in the Anthropic SDK build, a Monaco test fixture) with their upstream copyright lines, licences and pins;
-the licence texts are in [`LICENSES/`](../LICENSES) and next to the vendored files.
+[`NOTICE`](../_extensions/ctm-libs/NOTICE) (inside the extension folder, so that `quarto add` users receive it) lists the vendored and derived files (coi-serviceworker.js, Sortable.js, the packages
+bundled in the Anthropic SDK build) with their upstream copyright lines, licences and pins; the repository's
+[`NOTICE`](../NOTICE) adds the Monaco test fixture, which is not shipped;
+the licence texts are in [`LICENSES/`](../_extensions/ctm-libs/LICENSES) and next to the vendored files.

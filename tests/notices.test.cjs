@@ -1,23 +1,29 @@
 // NOTICE (no behaviour): every vendored or derived file is listed with its upstream copyright line, and the
-// licence texts that the upstream licences require are shipped (LICENSES/, vendor folders).
+// licence texts that the upstream licences require are shipped INSIDE the extension folder (`quarto add` copies only that
+// folder, and pyodide-interaktiv's generated copy is that folder): _extensions/ctm-libs/NOTICE, LICENSES/, vendor folders.
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const notice = read('NOTICE').replace(/\s+/g, ' ');
+const EXT = '_extensions/ctm-libs/';
+const notice = read(EXT + 'NOTICE').replace(/\s+/g, ' ');
+const repoNotice = read('NOTICE').replace(/\s+/g, ' ');
 
 test('NOTICE lists each vendored or derived file with the upstream copyright line', () => {
   const entries = [
-    ['_extensions/ctm-libs/runtime/coi-serviceworker.js', 'Copyright (c) 2021 Guido Zuidhof'],
-    ['_extensions/ctm-libs/ui/vendor/sortable.min.js', 'Copyright (c) 2019 All contributors to Sortable'],
-    ['_extensions/ctm-libs/feedback/anthropic-sdk.js', 'Copyright 2023 Anthropic, PBC.'],
-    ['tests/fixtures/monaco-0.46/loader.js', 'Copyright (c) 2016 - present Microsoft Corporation']
+    ['runtime/coi-serviceworker.js', 'Copyright (c) 2021 Guido Zuidhof'],
+    ['ui/vendor/sortable.min.js', 'Copyright (c) 2019 All contributors to Sortable'],
+    ['feedback/anthropic-sdk.js', 'Copyright 2023 Anthropic, PBC.']
   ];
   for (const [file, line] of entries) {
-    assert.ok(fs.existsSync(path.join(ROOT, file)), file);
-    assert.ok(notice.includes(file), file + ' is not in NOTICE');
-    assert.ok(notice.includes(line), line + ' is not in NOTICE');
+    assert.ok(fs.existsSync(path.join(ROOT, EXT + file)), file);
+    assert.ok(notice.includes(file), file + ' is not in the extension NOTICE');
+    assert.ok(notice.includes(line), line + ' is not in the extension NOTICE');
   }
+  // The Monaco test fixture is not shipped: the repository's NOTICE lists it.
+  assert.ok(repoNotice.includes('tests/fixtures/monaco-0.46/loader.js') && repoNotice.includes('Copyright (c) 2016 - present Microsoft Corporation'));
+  assert.ok(fs.existsSync(path.join(ROOT, 'tests/fixtures/monaco-0.46/loader.js')));
+  assert.ok(repoNotice.includes('_extensions/ctm-libs/NOTICE') && repoNotice.includes('_extensions/ctm-libs/LICENSES/'));
 });
 
 test('the licence text of every vendored or bundled package is shipped with its copyright line', () => {
@@ -27,10 +33,10 @@ test('the licence text of every vendored or bundled package is shipped with its 
     'LICENSES/standardwebhooks-MIT.txt': ['Copyright (c) 2023 Standard Webhooks', 'Permission is hereby granted'],
     'LICENSES/stablelib-base64-MIT.txt': ['Copyright (C) 2016 Dmitry Chestnykh', 'Permission is hereby granted'],
     'LICENSES/fast-sha256-Unlicense.txt': ['free and unencumbered software'],
-    '_extensions/ctm-libs/ui/vendor/sortable.LICENSE': ['Copyright (c) 2019 All contributors to Sortable', 'Permission is hereby granted'],
-    '_extensions/ctm-libs/feedback/anthropic-sdk.LICENSE': ['Copyright 2023 Anthropic, PBC.', 'Apache License']
+    'ui/vendor/sortable.LICENSE': ['Copyright (c) 2019 All contributors to Sortable', 'Permission is hereby granted'],
+    'feedback/anthropic-sdk.LICENSE': ['Copyright 2023 Anthropic, PBC.', 'Apache License']
   };
-  for (const [file, needles] of Object.entries(texts)) for (const needle of needles) assert.ok(read(file).includes(needle), file + ': ' + needle);
+  for (const [file, needles] of Object.entries(texts)) for (const needle of needles) assert.ok(read(EXT + file).includes(needle), file + ': ' + needle);
   for (const file of Object.keys(texts)) assert.ok(notice.includes(file), file + ' is not named in NOTICE');
 });
 
@@ -41,4 +47,12 @@ test('the packages that the Anthropic SDK bundle contains are the ones NOTICE na
     assert.ok(entry, name + ' is not in package-lock.json');
     assert.ok(notice.includes(name + ' ' + entry.version), name + ' ' + entry.version + ' is not in NOTICE');
   }
+});
+
+test('no licence text lies outside the extension folder, and the NOTICE of the extension names only files inside it', () => {
+  assert.ok(!fs.existsSync(path.join(ROOT, 'LICENSES')), 'LICENSES/ must live in the extension folder');
+  const named = notice.match(/(?:LICENSES\/|ui\/vendor\/|feedback\/)[A-Za-z0-9._-]+\.(?:txt|LICENSE)/g) || [];
+  assert.ok(named.length >= 7, named.join());
+  for (const file of new Set(named)) assert.ok(fs.existsSync(path.join(ROOT, EXT + file)), file + ' is named in the NOTICE but not shipped');
+  for (const file of fs.readdirSync(path.join(ROOT, EXT + 'LICENSES'))) assert.ok(notice.includes('LICENSES/' + file), file + ' is shipped but not named');
 });
