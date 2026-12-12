@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Notices** (no behaviour change). `NOTICE` lists every vendored or derived file with its upstream file, copyright line, licence statement and pin
+  (coi-serviceworker.js, Sortable.js, the packages bundled in `anthropic-sdk.js`, the Monaco test fixture, the assets that a build copies in).
+  `LICENSES/` holds the licence texts that were missing: MIT for coi-serviceworker (Guido Zuidhof), Apache-2.0 for `@opentelemetry/api`, MIT for
+  `standardwebhooks` and `@stablelib/base64`, the Unlicense for `fast-sha256`. `tests/notices.test.cjs` keeps NOTICE and the texts in step.
+  The licence texts are not yet inside `_extensions/ctm-libs/` (pyodide-interaktiv checks its copy against this folder byte for byte).
+
 - **Drag-and-drop input on a phone** (ctm-libs 0.9.1; `ui/ctm-parsons-input.js` and `.css`, catalogue `parsons`). The widget's
   own width decides the layout: under 32rem (`narrowBelow`) the answer sits on top and the available items below it, both at
   full width; grouping and matching stack their columns (a matching shows, row by row, the row's name and each cell under its column's name); long text and
