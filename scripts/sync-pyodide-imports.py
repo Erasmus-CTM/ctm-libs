@@ -46,7 +46,8 @@ def expected_text():
             continue
         packages[name] = entry.get('name', key)
         for module in entry.get('imports', []):
-            root = module.split('.', 1)[0]
+            # The lock names matplotlib-inline's module with a hyphen; Python imports it as matplotlib_inline.
+            root = module.split('.', 1)[0].replace('-', '_')
             if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', root):
                 continue
             if imports.setdefault(root, name) != name:

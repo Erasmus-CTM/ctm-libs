@@ -255,12 +255,15 @@ restarts the worker).
 
 The Python that the page's components will run, and the Pyodide packages it
 needs (API level 4). Every component that runs Python adds its sources while it
-renders; the page ends with one list, which the page worker loads in stage 2
-while the page starts, once, whichever component started the worker.
+renders; the page ends with one list, which the page worker loads while the
+page starts, once, whichever component started the worker, and in the
+background: no ready signal of any component waits for another's packages.
 
 ```lua
-ctm.python.add({source = code, origin = "py-exercise:sum"})   -- Python text: starter, solution, tests, cells
+ctm.python.add({source = code, origin = "py-exercise:sum"})   -- Python text: starter code, tests, cells
+ctm.python.add({source = code, group = "pyodide-interaktiv"})  -- the component whose Run waits for these (see below)
 ctm.python.add({packages = {"numpy", "scikit-image"}})        -- or Pyodide package names
+ctm.python.group("pyodide-interaktiv")  -- the packages of one group, sorted
 ctm.python.packages()                  -- the page's list so far, sorted: {"matplotlib", "numpy"} (local assets: subset only)
 ctm.python.scan(text, set)             -- the canonical package names `text` imports, added to `set` (no Quarto needed)
 ctm.python.finalize(doc)               -- ctm.ui.finalize calls it: <script type="application/json" id="ctm-python-preload">
@@ -275,18 +278,24 @@ micropip or PyPI. With local assets (`ctm-assessment: assets: local`) only the
 packages of the shipped subset lock count. The scan reads the text, not the
 syntax tree, so a false positive costs a few bytes and a false negative a
 package that loads where it is imported, as before the list. It counts an
-import statement anywhere in the text (also in a string or a comment), a
-quoted name (`importlib.import_module("networkx")`), the words `matplotlib`,
-`pylab` and `mpl_toolkits`, and the names passed as `packages`. The worker adds
+import statement anywhere in the text (also in a string or a comment, across a
+backslash continuation, with non-ASCII names), a quoted name only as the
+argument of `importlib.import_module(...)`, `import_module(...)` or
+`__import__(...)` (other strings such as `"click"` are text), the words
+`matplotlib`, `pylab` and `mpl_toolkits`, and the names passed as `packages`. The worker adds
 each package's dependencies from the lock it serves, so numpy alone does not
 bring matplotlib, networkx does. HTML only; other formats add nothing.
 
-The page worker reads the list in `CTMWorker.page` (below) and loads it as
-`background.optional`: after the required packages and `background.run`, only
-packages the served lock has, best effort (a download that fails is a warning
-in the console, not a failure of stage 2). `CTMWorker.page({pagePackages:
-false})` ignores the list (pyodide-interaktiv's `preload-packages: false`).
-Private workers (`CTMWorker.start({publish: false})`) never get it.
+The page worker reads the list in `CTMWorker.page` (below). The packages of the
+group named by `pagePackages: "<group>"` become `background.optional` (stage 2,
+after the required packages and `background.run`: the component's Run waits for
+them); all the others become `background.late`, loaded after stage 2 in the
+background. Only packages the served lock has, best effort: a download that
+fails is a warning in the console that names the file, not a failure, and the
+other packages go on. A Check or Run that needs a file under way takes part in
+its download. `CTMWorker.page({pagePackages: false})` ignores the list
+(pyodide-interaktiv's `preload-packages: true` and `false`). Private workers
+(`CTMWorker.start({publish: false})`) never get it.
 
 ### ctm.checkers
 
@@ -648,9 +657,10 @@ const started = CTMWorker.start({
   packages: [],                 // stage 1: micropip in CDN mode; subset loadPackage in local mode
   background: {                 // stage 2: never in a check's way (below)
     packages: ['pyodide_http', 'micropip', 'matplotlib'],
-    optional: [],               // best effort, only what the lock has; the page worker adds the page's packages (ctm.python)
+    optional: [],               // best effort, only what the lock has; the page worker adds the packages of pagePackages' group (ctm.python)
+    late: [],                   // best effort, after stage 2, in the background: the page's other packages (ctm.python)
     run: 'import pyodide_http\npyodide_http.patch_all()'},
-  pagePackages: true,           // page(): false leaves out the packages the components named at render time
+  pagePackages: true,           // page(): false leaves out the page's packages; a component name: that group's go to stage 2, the rest late
   plugin: SOURCE,               // worker-side code: registerPlugin(api => ({commands: {runCell: async msg => ...}, stage1: 'Python'}))
   commands: {runCell: ['code', 'wantPickle']},   // the plugin's commands on the proxy, with their arguments
   messages: {loading, initPackages, extraPackages},   // status texts, in the page's language

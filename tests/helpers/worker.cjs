@@ -106,7 +106,7 @@ function workerContext({plugin = '', pyodide = () => ({}), globals = {}} = {}) {
 module.exports = {FILE, PROXY_KEYS, tick, pageContext, workerSource, workerContext};
 
 // A fake network for the stage-2 prefetch: a lock file and wheels of given
-// sizes at `base`. Every request is logged; `hold` keeps requests open until
+// sizes at `base`. Every request is logged; `hold` (true, or the names of the files) keeps requests open until
 // release(); `stall` names files whose requests never send a byte (they end
 // when the worker aborts them); `status` answers a package's file with that
 // HTTP status ({matplotlib: 404}).
@@ -140,7 +140,7 @@ function fakeNet({base = 'https://cdn.example/pyodide/', packages = {}, hold = f
     }
     const failing = Object.keys(status).find(name => file.startsWith(name + '-'));
     if (failing) { entry.done = true; return response(status[failing], ''); }
-    if (hold) await new Promise(resolve => held.push(resolve));
+    if (hold === true || (Array.isArray(hold) && hold.some(name => file.startsWith(name + '-')))) await new Promise(resolve => held.push(resolve));
     const size = sizes[file];
     if (!range) { entry.done = true; return response(200, 'x'.repeat(size)); }
     const [, from, to] = /bytes=(\d+)-(\d+)/.exec(range);

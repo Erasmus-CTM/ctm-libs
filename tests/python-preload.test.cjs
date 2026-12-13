@@ -43,8 +43,8 @@ test('the dependencies are the worker\'s: matplotlib comes in with networkx, not
 test('an import in a string, a comment, a one-line statement or a dynamic call counts (a false positive costs bytes)', {skip}, () => {
   assert.deepEqual(scan(
     'exec("import scipy")', '# needs: import sympy', 'x = 1; import networkx', 'importlib.import_module("pandas")', '__import__(\'sympy\')',
-    '%matplotlib inline', 'await micropip.install("scikit-image")',
-  ), ['scipy', 'sympy', 'networkx', 'pandas', 'sympy', 'matplotlib', 'scikit-image']);
+    '%matplotlib inline', 'import_module("skimage.io")', 'import matplotlib_inline',
+  ), ['scipy', 'sympy', 'networkx', 'pandas', 'sympy', 'matplotlib', 'scikit-image', 'matplotlib-inline']);
 });
 
 test('names that are no import do not count: variables, attributes, prose words, test', {skip}, () => {
@@ -163,4 +163,37 @@ test('local assets: only packages of the shipped subset lock count; nothing else
 test('the generated import map is the pinned Pyodide\'s (scripts/sync-pyodide-imports.py --check)', {skip: fs.existsSync(path.join(path.join(C.library, '..', '..'), 'node_modules/pyodide/pyodide-lock.json')) ? false : 'npm ci first'}, () => {
   const r = spawnSync('python3', ['-I', path.join(path.join(C.library, '..', '..'), 'scripts/sync-pyodide-imports.py'), '--check'], {encoding: 'utf8'});
   assert.equal(r.status, 0, r.stderr);
+});
+
+test('L1: a backslash continuation and a non-ASCII name do not hide an import', {skip}, () => {
+  assert.deepEqual(scan(
+    'import os, \\\n    numpy', 'import \\\n    numpy', 'from \\\n  sympy import symbols', 'import os, \\\r\n    scipy',
+    'import numpy as æøå, scipy', 'import æøå, scipy', 'import numpy as Π', 'x = "a\\\nb"\nprint(x)',
+  ), ['numpy', 'numpy', 'sympy', 'scipy', 'numpy,scipy', 'scipy', 'numpy', '']);
+});
+
+test('L2: a quoted string is a module only as the argument of import_module(...) or __import__(...)', {skip}, () => {
+  assert.deepEqual(scan(
+    'el.addEventListener("click", handler)', "name = 'river'", "label = 'yt'", 'if ext == "py": pass', 'micropip.install("sympy")',
+    "x = ['numpy', 'scipy']", 'importlib.import_module("networkx.algorithms")', "import_module( 'pandas' )", "__import__(\"scipy.linalg\")",
+    'f(\'numpy\')',
+  ), ['', '', '', '', '', '', 'networkx', 'pandas', 'scipy', '']);
+});
+
+test('matplotlib_inline is the lock\'s matplotlib-inline', {skip}, () => {
+  assert.deepEqual(scan('import matplotlib_inline.backend_inline'), ['matplotlib-inline']);
+});
+
+test('groups: the list says which packages a component\'s own code needs; no group, no groups', {skip}, () => {
+  const out = lua(`
+    quarto = {doc = {is_format = function() return true end}, project = {}}
+    ctm.settings = {loaded = function() return false end}
+    python.add({source = "import numpy", origin = "a", group = "pyodide-interaktiv"})
+    python.add({source = "import scipy", origin = "b"})
+    python.add({source = "import scipy\\nimport numpy", origin = "c", group = "other"})
+    show(python.packages())
+    show(python.group("pyodide-interaktiv"))
+    show(python.group("other"))
+    show(python.group("none"))`);
+  assert.deepEqual(out.split('\n'), ['[numpy,scipy]', '[numpy]', '[numpy,scipy]', '[]']);
 });

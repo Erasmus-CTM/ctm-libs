@@ -378,6 +378,12 @@ async function pagePackagesScenario() {
     }, {indexURL: index(VERSION), release: VERSION});
     const done = await waitSetup(page);
     assert.equal(done.error, undefined, done.error);
+    // The page's packages are late (H1): they come after stage 2, in the background.
+    const installed = () => page.evaluate(() => window.__w.proxy.runPythonAsync('import importlib.util\nall(importlib.util.find_spec(m) is not None for m in ("numpy", "scipy"))'));
+    for (let waited = 0; !(await installed()); waited += 200) {
+      if (waited > 120000) throw new Error('the page\'s packages did not arrive');
+      await new Promise(resolve => setTimeout(resolve, 200));
+    }
     const requests = wheels(mark);
     assert.deepEqual([...new Set(requests.map(entry => entry.file))].sort(), [...wanted].sort(), 'the page\'s packages and their closure, nothing else (no matplotlib)');
     // Once: the ranges of a file add up to its size, never more.
@@ -392,6 +398,33 @@ async function pagePackagesScenario() {
     await page.evaluate(() => window.__w.proxy.loadPackagesFromImports('import numpy, scipy.linalg'));
     assert.deepEqual(wheelRequests(after).map(entry => entry.file), [], 'nothing left to download at the first check');
     report.push(`pagepackages: ready ${Math.round(ready)} ms, stage 2 ${Math.round(done.setup)} ms, ${[...new Set(requests.map(entry => entry.file))].length} files once each, matplotlib not fetched`);
+  }, {persistent: false});
+  // A Check that needs a late package while it is being fetched takes part in that download (H1).
+  await withPage('h', async page => {
+    const mark = cdn.state.log.length;
+    await page.evaluate(async options => {
+      const script = document.createElement('script');
+      script.type = 'application/json'; script.id = 'ctm-python-preload';
+      script.textContent = JSON.stringify({v: 1, release: options.release, packages: ['numpy', 'scipy'], groups: {mine: ['numpy']}});
+      document.body.appendChild(script);
+      window.__w = {t0: performance.now()};
+      const proxy = await CTMWorker.page({indexURL: options.indexURL, pagePackages: 'mine', background: {packages: ['pyodide_http', 'micropip'], run: 'import pyodide_http\npyodide_http.patch_all()'}});
+      window.__w.proxy = proxy;
+      proxy.whenSetup.then(() => { window.__w.setup = performance.now() - window.__w.t0; }, error => { window.__w.setupError = error.message; window.__w.setup = performance.now() - window.__w.t0; });
+    }, {indexURL: index(VERSION), release: VERSION});
+    const done = await waitSetup(page);
+    assert.equal(done.error, undefined, done.error);
+    // Stage 2 had numpy (the component's own); scipy is late. The check imports it at once.
+    const early = wheels(mark).map(entry => entry.file);
+    assert.ok(early.some(file => file.startsWith('numpy-')), 'numpy is in stage 2');
+    await page.evaluate(() => window.__w.proxy.loadPackagesFromImports('import scipy.linalg'));
+    const requests = wheels(mark);
+    for (const file of new Set(requests.map(entry => entry.file))) {
+      const bytes = requests.filter(entry => entry.file === file).reduce((sum, entry) => sum + entry.size, 0);
+      assert.equal(bytes, await size(VERSION, file), file + ' was fetched once, the check took part in the download');
+    }
+    assert.ok([...new Set(requests.map(entry => entry.file))].some(file => file.startsWith('scipy-')), 'scipy arrived');
+    report.push(`pagepackages (shared): scipy at the check, every file once`);
   }, {persistent: false});
 }
 

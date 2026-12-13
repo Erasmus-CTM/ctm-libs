@@ -1,7 +1,10 @@
 // The page's packages in the page worker (runtime/pyodide-worker.js): what the
 // components named at render time (lua/python.lua writes
-// <script id="ctm-python-preload">) reaches stage 2 as background.optional, for
-// the page worker only, whichever component starts it.
+// <script id="ctm-python-preload">) reaches the worker for the page worker only,
+// whichever component starts it: as background.late (after stage 2, in the
+// background; nothing waits for it), or, for the packages of the group that the
+// starting component names (pagePackages: "<group>"), as background.optional
+// (stage 2: that component's Run waits for them).
 const test = require('node:test'), assert = require('node:assert/strict');
 const W = require('./helpers/worker.cjs');
 
@@ -18,18 +21,30 @@ function documentWith(text, readyState = 'complete') {
 }
 const sent = (page, n = 0) => page.workers[n].posted.find(m => m.type === 'init').config.background;
 const OPTIONS = {indexURL: 'http://local/pyodide/', workerURL: 'http://local/worker-core.js'};
-const JSON_LIST = JSON.stringify({v: 1, release: '0.28.3', packages: ['numpy', 'sympy', 'Pillow']});
+const JSON_LIST = JSON.stringify({v: 1, release: '0.28.3', packages: ['numpy', 'sympy', 'Pillow'], groups: {'pyodide-interaktiv': ['numpy', 'Pillow'], other: ['sympy']}});
 
-test('the page worker adds the page\'s packages to stage 2 as optional ones, minus what the start names', async () => {
+test('the page worker adds the page\'s packages as late ones, minus what the start names: no stage 2 waits for them', async () => {
   const page = W.pageContext({document: documentWith(JSON_LIST)});
   page.CTMWorker.page({...OPTIONS, background: {packages: ['pyodide_http', 'micropip', 'numpy'], run: 'PATCH'}});
-  assert.deepEqual(JSON.parse(JSON.stringify(sent(page))), {packages: ['pyodide_http', 'micropip', 'numpy'], run: 'PATCH', optional: ['sympy', 'Pillow']});
+  assert.deepEqual(JSON.parse(JSON.stringify(sent(page))), {packages: ['pyodide_http', 'micropip', 'numpy'], run: 'PATCH', late: ['sympy', 'Pillow']});
+});
+
+test('H1: a component that names its group gets that group in stage 2 (optional) and the others late', async () => {
+  const page = W.pageContext({document: documentWith(JSON_LIST)});
+  page.CTMWorker.page({...OPTIONS, pagePackages: 'pyodide-interaktiv', background: {packages: ['pyodide_http', 'micropip'], run: 'PATCH'}});
+  assert.deepEqual(JSON.parse(JSON.stringify(sent(page))), {packages: ['pyodide_http', 'micropip'], run: 'PATCH', optional: ['numpy', 'Pillow'], late: ['sympy']});
+  const unknown = W.pageContext({document: documentWith(JSON_LIST)});
+  unknown.CTMWorker.page({...OPTIONS, pagePackages: 'nobody'});
+  assert.deepEqual(JSON.parse(JSON.stringify(sent(unknown))), {late: ['numpy', 'sympy', 'Pillow']}, 'a group the list does not know: everything is late');
+  const older = W.pageContext({document: documentWith(JSON.stringify({v: 1, packages: ['numpy']}))});
+  older.CTMWorker.page({...OPTIONS, pagePackages: 'pyodide-interaktiv'});
+  assert.deepEqual(JSON.parse(JSON.stringify(sent(older))), {late: ['numpy']}, 'a list without groups');
 });
 
 test('a start without background still gets the page\'s packages (a page of py-exercise or math-exercise only)', async () => {
   const page = W.pageContext({document: documentWith(JSON_LIST)});
   page.CTMWorker.page(OPTIONS);
-  assert.deepEqual(JSON.parse(JSON.stringify(sent(page))), {optional: ['numpy', 'sympy', 'Pillow']});
+  assert.deepEqual(JSON.parse(JSON.stringify(sent(page))), {late: ['numpy', 'sympy', 'Pillow']});
 });
 
 test('pagePackages: false (preload-packages: false) and a private worker get none; no list, no change', async () => {
@@ -59,8 +74,8 @@ test('a worker asked for while the page is still parsed waits for the list, and 
   doc.element = JSON_LIST;
   doc.fire();
   await W.tick();
-  assert.deepEqual(JSON.parse(JSON.stringify(sent(page))), {optional: ['numpy', 'sympy', 'Pillow']});
+  assert.deepEqual(JSON.parse(JSON.stringify(sent(page))), {late: ['numpy', 'sympy', 'Pillow']});
   const early = W.pageContext({document: documentWith(JSON_LIST, 'loading')});
   early.CTMWorker.page(OPTIONS);
-  assert.deepEqual(JSON.parse(JSON.stringify(sent(early))), {optional: ['numpy', 'sympy', 'Pillow']}, 'a list already in the document needs no wait');
+  assert.deepEqual(JSON.parse(JSON.stringify(sent(early))), {late: ['numpy', 'sympy', 'Pillow']}, 'a list already in the document needs no wait');
 });
