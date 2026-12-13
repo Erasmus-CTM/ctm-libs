@@ -425,6 +425,23 @@ test('the page\'s packages load in stage 2 after the required ones, with their d
   }
 });
 
+test('the page\'s own packages are fetched together with the required ones, before the first install (one round of downloads, then the installs)', async () => {
+  let s = null, atFirstInstall = null;
+  s = stages({background: {packages: ['pyodide_http', 'micropip'], optional: ['numpy'], run: 'PATCH'}, pyodide: (ctx, fake, events) => ({
+    loadPackage: async names => {
+      for (const name of [].concat(names)) {
+        if (!atFirstInstall) atFirstInstall = [...new Set(wheels(s.network.log).map(entry => entry.file))];
+        events.push('install ' + name); fake.loadedPackages[name] = 'default channel';
+      }
+    },
+  })});
+  await s.init();
+  await W.waitFor(s.setupMessage, 5000, 'setup');
+  assert.deepEqual(s.setupMessage(), {type: 'setup', ok: true});
+  assert.ok(atFirstInstall.includes('numpy-1.0-py3-none-any.whl'), 'numpy was fetched before the first install: ' + atFirstInstall.join(', '));
+  assert.deepEqual(s.events, ['install pyodide-http', 'install packaging', 'install micropip', 'run PATCH', 'install numpy'], 'the installs keep their order');
+});
+
 test('the page\'s packages: a name the lock does not have is left out, and a download that fails fails neither stage 2 nor the other packages (L4)', async () => {
   const unknown = stages({background: {packages: ['pyodide_http'], optional: ['scikit-learn', 'numpy']}});
   await unknown.init();

@@ -16,7 +16,8 @@
   list is read the same way whichever component asks for the worker first. That group's packages load in stage 2
   (`background.optional`, which the Run waits for); all the others load after stage 2, in the background
   (`background.late`), and no ready signal waits for them. A page without such a component (py-exercise, math-exercise)
-  loads the whole list in stage 2, as before: the first Check finds its packages. A Check or Run that needs a file that is under way takes part in
+  loads the whole list in stage 2, as before: the first Check finds its packages. The component's own packages are fetched together with the required ones, before the first install, so a page's start is not slower
+  than the fixed set it replaces. A Check or Run that needs a file that is under way takes part in
   that download (the worker continues the prefetch for it) instead of starting a second one. Best effort: only packages
   the served lock has, a download that fails is a console warning that names the file, and the other packages go on. With
   local assets only the shipped subset lock's packages count. The stdlib, js, pyodide, local modules and unknown names never
