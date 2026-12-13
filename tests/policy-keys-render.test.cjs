@@ -105,14 +105,3 @@ test('A3/A7: unknown options, version among them, warn and name CTM Assessment 1
   assert.match(r.stderr, /ctm-assessment: unknown option python-preload \(_quarto\.yml\) is ignored; this becomes an error in CTM Assessment 1\.0\. Known options: stop-after, lang, save, tab-links, modes, markdown-lint, progress, storage-key, export, assets, variants, exam\./);
 }));
 
-test('A4: settings are remembered on this device by default', () => {
-  const {JSDOM} = require('jsdom');
-  const w = new JSDOM('<main></main>', {url: 'https://example.invalid/course', runScripts: 'outside-only'}).window;
-  for (const file of ['feedback-core.js', 'feedback-dom.js', 'ai-feedback.js']) w.eval(fs.readFileSync(path.join(C.feedback, file), 'utf8'));
-  assert.equal(w.AIFeedback.loadConfig().storage, 'local');
-  const dialog = w.AIFeedback.buildSettings();
-  const storage = [...dialog.querySelectorAll('select')].find(select => [...select.options].some(option => option.value === 'session'));
-  assert.equal(storage.value, 'local');
-  assert.equal(storage.selectedOptions[0].textContent, 'Remember on this device');
-  w.close();
-});

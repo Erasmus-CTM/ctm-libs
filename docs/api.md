@@ -535,6 +535,40 @@ operation's promise when asynchronous; callers can observe restart failures.
   checker call is not retried or cleaned up through additional Python calls.
 - `_ctm_guard`'s snapshot keeps the modules named `_ctm_…` and
   `ctm_checkers…`: a checker that removes them is undone after its call.
+- Two forms of the guard (`_ctm_guard`, Python: `snapshot(learner=False)` and `restore(state)`):
+  - `snapshot()` is the cheap form around every checker call (about 0.5 ms). It keeps the builtins (also
+    `input`), the streams and hooks, the recursion limit, `sys.path`, the working directory and the guard's own
+    modules, and puts them back.
+  - `snapshot(True)` is for a run of learner code (py-exercise uses it): about 5.5 ms with numpy, sympy,
+    matplotlib and pandas loaded, about 2 ms without them, and about 30 ms once per page for the install. It also puts back, each item on its own: the attributes of
+    `_ctm_*` and `ctm_checkers*` modules and of `math` and `cmath`; `random`'s stream (the run starts from a fresh seed from the system, so consecutive runs differ and a `seed(1)` of the run does not reach the next run; the page's own state is put back afterwards); the warning filters;
+    `sys.argv`, `sys.tracebacklimit`, `sys.set_int_max_str_digits`, `os.environ`; the gc flag, thresholds and debug
+    flags; the trace and profile functions; the handlers of SIGINT, SIGTERM, SIGHUP, SIGQUIT, SIGUSR1/2, SIGALRM,
+    SIGPIPE and SIGCHLD; what the run registered with `atexit.register` (it is unregistered; a function that was
+    registered before the run as well is unregistered too, and a callback registered by another route stays);
+    the working folder and its files (new files and folders are removed, changed or deleted ones written back; at most
+    2000 entries and 32 MiB in total, 8 MiB per file; unchanged files are recognised by size and modification time
+    and not read; above the budget the files are not kept and the guard records that); the learner's own modules in
+    `sys.modules` (a file under the working folder that is not under `sys.prefix`, the standard library or a folder
+    that was on `sys.path` before the run, or a module made by hand without a spec; not when the working folder is
+    `/`; compiled extensions' `cython_runtime` and `_cython_*` helpers stay); and, only if already imported (the
+    guard imports nothing), numpy's error state, print options and legacy random generator (`np.random.seed`; the same as `random`),
+    pandas' options, matplotlib's figures and `rcParams` (not the backend), sympy's printing settings, the decimal
+    context and the root logger. A library first imported during the run is put back to its defaults.
+  - The module attribute `LEARNER_SNAPSHOT` is `True` in a guard that has `snapshot(True)`: a caller tests for it
+    (an older ctm-libs lacks it; py-exercise then uses `snapshot()`), it does not catch a `TypeError`.
+  - `FAILED` lists the items that failed in the latest run of learner code (`"snapshot:files MemoryError: ..."`,
+    `"restore:environ ..."`), `SKIPPED` what was skipped on purpose (`"files: ..."`). One item that fails does not stop
+    the others, and nothing is swallowed without a record.
+  - Out of scope: the attributes of other standard modules (`json`, `string`, `time`, ...) and of classes, and
+    files above the budget. A file or module that the learner replaces after the snapshot with the same size and
+    modification time is not seen.
+- **Not a security boundary.** The guard undoes the accidents of normal work (setting `math.pi`, `random.seed`,
+  `np.random.seed`, `sys.setrecursionlimit`, writing files, leaving figures open). Learner code that runs in the same
+  interpreter as the checkers (py-exercise, or a pyodide-interaktiv cell, on the page of a math-exercise check) can
+  still defeat it deliberately, for instance by patching a function the guard does not look at, or the guard itself.
+  A verdict from such a page is the learner's self-check, not evidence. A full page reload starts a fresh
+  interpreter; saved answers and verdicts stay in browser storage.
 - `scriptURL` is the runtime script's own URL on a page (for a worker that
   loads it with `importScripts`); a worker loads ctm-checkers.js the same
   way before `ensureCheckers`, so the install and the calls use the worker's
@@ -856,8 +890,11 @@ document metadata. There are no bundled provider presets.
 
 Call `AIFeedback.openSettings()` to open the single shared settings panel.
 The same cogwheel beside every activity opens one dialog. Base URL, model,
-key and mode are shared across all pages on the same browser origin through
-one localStorage record by default; session storage is optional. Separate
+key and mode are kept in the browser tab (sessionStorage) by default; with
+`storage: local`, or "Remember on this device" in the dialog, they are shared
+across all pages on the same browser origin through one localStorage record. A record that an
+earlier version saved there is still read and used: the migration is passive, nothing moves or deletes
+it until the learner saves the dialog again (with "This tab" the stored copy is removed). Separate
 domains cannot share browser storage. Legacy configurations are offered as
 explicit import choices, never silently combined. Supported initial UI languages: English, German, Norwegian Bokmål
 and Spanish; explanation languages remain unrestricted.
