@@ -11,22 +11,29 @@
   and is still used, until the learner saves the dialog again; nothing moves or deletes it automatically (a shared machine
   keeps it until someone saves with "This tab" or clears the site's data). Tests: `tests/feedback-storage-default.test.cjs`.
 - **The guard puts back more of what ordinary learner code changes** (`runtime/pyodide-runtime.js` `_ctm_guard`; audit part 2,
-  F12; about 4 ms per run with numpy, sympy, matplotlib and pandas loaded, 2 ms without; 0.5 ms around a checker call). After a run
+  F12; about 5.5 ms per run with numpy, sympy, matplotlib and pandas loaded, about 2 ms without, and about 30 ms once per page for the
+  install; 0.5 ms around a checker call). After a run
   of learner code (`snapshot(True)`), each item on its own, it restores: the attributes of CTM's own modules (`_ctm_*`,
-  `ctm_checkers*`) and of `math` and `cmath`; `random`'s state; the warning filters; `sys.argv`, `sys.tracebacklimit`,
+  `ctm_checkers*`) and of `math` and `cmath`; `random` (seeded from the system again, see below); the warning filters; `sys.argv`, `sys.tracebacklimit`,
   `sys.set_int_max_str_digits`, `os.environ`; the gc flag, thresholds and debug flags; `sys.settrace` and `sys.setprofile`;
   the handlers of SIGINT and the other common signals; what the run registered with `atexit.register`; the working folder with
   its files; the learner's own modules in `sys.modules`; and, only when already imported, numpy's error state, print options
-  and legacy random state, pandas' options, matplotlib's figures and `rcParams`, sympy's printing settings, the decimal
+  and legacy random generator (seeded again), pandas' options, matplotlib's figures and `rcParams`, sympy's printing settings, the decimal
   context and the root logger (a library first imported during the run is put back to its defaults). It protects against
   accidents, not against a determined learner. Standard modules other than `math` and `cmath` are not restored (out of scope).
+  - `random` and numpy's legacy generator are not put back with `setstate`: that made every run start from the same state, so
+    the learner's "random" numbers repeated from one Run to the next. After a run they are seeded from the system again
+    (`random.seed()`, `np.random.seed()`): a `seed(1)` of the run does not reach the next run, and consecutive runs differ.
+  - The decimal context is put back in place (the Context object that is current), because under `runPythonAsync` a run has a
+    context of its own but shares the page's Context object; numpy's error state and print options are context variables in
+    numpy 2 (so a run cannot change the page's) and are put back for numpy 1 and for code that runs in the page's own context.
   - The learner's own modules are those of a file under the working folder that is not under `sys.prefix`, the standard
     library or a folder that was on `sys.path` before the run, or made by hand without a spec. Nothing is dropped when the working
     folder is `/`, and the helper modules of compiled extensions (`cython_runtime`, `_cython_*`) stay: numpy, pandas and
     matplotlib imported during a run stay usable (with the working folder `/` the first version dropped them, and a later
     matplotlib run failed until a reload).
   - The working folder's files are kept up to 2000 entries and 32 MiB (8 MiB per file). Size and modification time say
-    which files changed; only those are read, so a run costs a `stat` per file (24 MiB of data files: 2.4 ms per run, 111 ms
+    which files changed; only those are read, so a run costs a `stat` per file, and the scan stops at the cap instead of listing the rest of a big folder (24 MiB of data files: 2.4 ms per run, 111 ms
     for the first read; 200 MiB: 15 ms and no copy in memory, was +210 ms and a 454 MiB heap). Above the budget the files are not
     kept and `_ctm_guard.SKIPPED` says so. A `MemoryError` is no longer swallowed: it is in `_ctm_guard.FAILED`.
   - `_ctm_guard.LEARNER_SNAPSHOT` is `True` when `snapshot(True)` exists, so that a caller tests for it instead of catching a

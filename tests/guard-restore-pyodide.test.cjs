@@ -69,3 +69,37 @@ test('Pyodide: numpy, pandas and matplotlib imported during a run at the root st
   assert.deepEqual(result.slice(0, 3), [true, true, true]);
   assert.deepEqual([...result[3]], []);
 });
+
+// Runs as py-exercise makes them: runPythonAsync, each with a context of its own. The random numbers of consecutive runs
+// differ (they were the same, run after run, when the state was put back with setstate), a seed does not reach the next
+// run, and the decimal context of the page is put back in place.
+test('Pyodide: consecutive runs under runPythonAsync draw different random numbers, and the decimal context is put back', {timeout: 600000}, async t => {
+  const {loadPyodide} = require('pyodide');
+  let py;
+  try {
+    py = await loadPyodide({...(process.env.PYODIDE_INDEX_URL ? {indexURL: process.env.PYODIDE_INDEX_URL} : {}), env: {MPLBACKEND: 'Agg'}});
+    await py.loadPackage(['numpy'], {messageCallback() {}, errorCallback() {}});
+  } catch (error) {
+    if (process.env.CI) throw error;
+    return t.skip('Pyodide with numpy is not available here: ' + String(error).split('\n')[0]);
+  }
+  py.globals.set('guard_source', guardSource());
+  py.runPython([
+    'import types, decimal, numpy',
+    'guard = types.ModuleType("_ctm_guard"); exec(guard_source, guard.__dict__)',
+    'decimal.getcontext().prec = 11',
+    'drawn = []',
+  ].join('\n'));
+  const run = async code => {
+    py.globals.set('learner_code', code);
+    await py.runPythonAsync('state = guard.snapshot(True)\ntry:\n    exec(learner_code, {"drawn": drawn})\nfinally:\n    guard.restore(state)\nassert guard.FAILED == [], guard.FAILED');
+  };
+  for (let i = 0; i < 3; i++) await run('import random\nimport numpy as np\ndrawn.append((random.randint(1, 10**9), int(np.random.randint(1, 10**9))))');
+  await run('import random, numpy as np, decimal\nrandom.seed(1)\nnp.random.seed(1)\ndecimal.getcontext().prec = 3');
+  await run('import random\nimport numpy as np\ndrawn.append((random.randint(1, 10**9), int(np.random.randint(1, 10**9))))');
+  const [pairs, precision, seeded] = py.runPython('[[list(p) for p in drawn], decimal.getcontext().prec, [__import__("random").randint(1, 10**9) == __import__("random").Random(1).randint(1, 10**9)]]').toJs();
+  assert.equal(new Set(pairs.slice(0, 3).map(p => p[0])).size, 3, 'random: ' + JSON.stringify(pairs));
+  assert.equal(new Set(pairs.slice(0, 3).map(p => p[1])).size, 3, 'numpy: ' + JSON.stringify(pairs));
+  assert.equal(precision, 11, 'the decimal precision of the page');
+  assert.ok(pairs.length === 4 && seeded[0] === false);
+});

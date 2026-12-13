@@ -72,11 +72,20 @@ class Restored(unittest.TestCase):
         self.assertFalse(hasattr(math, 'learner_extra'))
         self.assertEqual(cmath.e, e)
 
-    def test_random_state(self):
-        random.seed(5)
-        before = random.getstate()
-        run('import random\nrandom.seed(1)\nrandom.random()')
-        self.assertEqual(random.getstate(), before)
+    def test_consecutive_runs_draw_different_random_numbers(self):
+        # Not put back with setstate: every run would start from the same state and print the same
+        # "random" numbers (as the page does not, on an ordinary page).
+        drawn = []
+        for _ in range(3):
+            run('import random\nDRAWN.append([random.randint(1, 10 ** 9) for _ in range(5)])', {'DRAWN': drawn})
+        self.assertEqual(len({tuple(numbers) for numbers in drawn}), 3, drawn)
+
+    def test_a_run_that_seeds_the_generator_does_not_make_the_next_run_deterministic(self):
+        outcomes = set()
+        for _ in range(4):
+            run('import random\nrandom.seed(1)')
+            run('import random\nOUT.add(random.random())', {'OUT': outcomes})
+        self.assertEqual(len(outcomes), 4, outcomes)
 
     def test_warning_filters(self):
         before = list(warnings.filters)
@@ -215,6 +224,20 @@ class Restored(unittest.TestCase):
         self.assertEqual(root.level, level)
         self.assertEqual(root.handlers, handlers)
 
+    def test_decimal_context_of_a_run_in_a_context_of_its_own(self):
+        # Pyodide's runPythonAsync gives a run a copy of the page's context: the Context object in it is
+        # still the page's, so the precision the run sets has to be put back in that object.
+        import contextvars
+        import decimal
+        precision = decimal.getcontext().prec
+        self.addCleanup(lambda: setattr(decimal.getcontext(), 'prec', precision))
+        decimal.getcontext().clear_flags()
+        contextvars.copy_context().run(run, 'import decimal\ndecimal.getcontext().prec = 5\ndecimal.Decimal(1) / decimal.Decimal(3)\n'
+                                       'decimal.getcontext().traps[decimal.Inexact] = True')
+        self.assertEqual(decimal.getcontext().prec, precision)
+        self.assertFalse(decimal.getcontext().traps[decimal.Inexact])
+        self.assertFalse(any(decimal.getcontext().flags.values()), 'the flags the run raised are cleared')
+
     def test_a_checker_call_leaves_the_state_of_the_checkers_alone(self):
         # ctm_checkers.browser.call takes a plain snapshot() around each call: what a checker sets while it
         # runs (a table built on first use, random draws) stays; only a run of learner code restores that.
@@ -238,10 +261,9 @@ class Restored(unittest.TestCase):
     def test_a_failing_step_leaves_the_others(self):
         # A step that has nothing to work with (argv replaced by something unusable) does not stop the rest.
         before = os.getcwd()
-        random.seed(3)
-        state = random.getstate()
-        run('import sys, random, os\nsys.argv = 7\nrandom.seed(1)\nopen("x.txt", "w").write("1")')
-        self.assertEqual(random.getstate(), state)
+        filters = list(warnings.filters)
+        run('import sys, warnings, os\nsys.argv = 7\nwarnings.simplefilter("ignore")\nopen("x.txt", "w").write("1")')
+        self.assertEqual(warnings.filters, filters)
         self.assertEqual(os.listdir('.'), [])
 
     def test_a_folder_above_the_file_cap_is_not_snapshotted_and_that_is_recorded(self):
@@ -250,12 +272,33 @@ class Restored(unittest.TestCase):
         self.patch(GUARD, '_FILES', 40)
         for i in range(45):
             open('f%d.txt' % i, 'w').close()
-        random.seed(2)
-        before = random.getstate()
-        run('import random\nrandom.seed(1)\nopen("late.txt", "w").write("1")')
+        before = list(warnings.filters)
+        run('import warnings\nwarnings.simplefilter("ignore")\nopen("late.txt", "w").write("1")')
         self.assertTrue(os.path.exists('late.txt'))
-        self.assertEqual(random.getstate(), before)
+        self.assertEqual(warnings.filters, before)
         self.assertTrue(any(text.startswith('files:') and 'more than 40' in text for text in GUARD.SKIPPED), GUARD.SKIPPED)
+
+    def test_the_scan_stops_at_the_cap_instead_of_listing_the_rest(self):
+        # 300 files in one folder, a cap of 10: not more than a handful of entries are looked at.
+        for i in range(300):
+            open('f%d.txt' % i, 'w').close()
+        seen, scandir = [], os.scandir
+        def counting(path):
+            entries = scandir(path)
+            class Counted:
+                def __enter__(self):
+                    self.inner = entries.__enter__()
+                    return self
+                def __exit__(self, *error):
+                    return entries.__exit__(*error)
+                def __iter__(self):
+                    for entry in self.inner:
+                        seen.append(entry.name)
+                        yield entry
+            return Counted()
+        self.patch(os, 'scandir', counting)
+        self.assertIsNone(GUARD._scan(os.getcwd(), 10))
+        self.assertLessEqual(len(seen), 12)
 
     def test_a_folder_above_the_byte_budget_is_not_snapshotted_and_that_is_recorded(self):
         self.patch(GUARD, '_BYTES', 300)
@@ -303,13 +346,12 @@ class Restored(unittest.TestCase):
             raise MemoryError('out of memory')
         open('a.txt', 'w').write('a')
         self.patch(GUARD, '_open', exhausted)
-        random.seed(8)
-        before = random.getstate()
+        before = list(warnings.filters)
         state = GUARD.snapshot(True)
         self.assertTrue(any(text.startswith('snapshot:files MemoryError') for text in GUARD.FAILED), GUARD.FAILED)
-        random.random()
+        warnings.simplefilter('ignore')
         GUARD.restore(state)
-        self.assertEqual(random.getstate(), before, 'the other items are still restored')
+        self.assertEqual(warnings.filters, before, 'the other items are still restored')
         self.assertTrue(os.path.exists('a.txt'))
 
     def test_a_failing_snapshot_item_is_named_and_left_out_while_the_others_are_restored(self):
@@ -317,15 +359,14 @@ class Restored(unittest.TestCase):
             raise RuntimeError('cannot take this')
         items = list(GUARD._ITEMS)
         self.patch(GUARD, '_ITEMS', [(name, broken if name == 'argv' else take, put) for name, take, put in items])
-        random.seed(4)
-        before = random.getstate()
+        before = list(warnings.filters)
         argv = list(sys.argv)
         state = GUARD.snapshot(True)
         self.assertEqual(GUARD.FAILED, ['snapshot:argv RuntimeError: cannot take this'])
         sys.argv.append('learner')
-        random.random()
+        warnings.simplefilter('ignore')
         GUARD.restore(state)
-        self.assertEqual(random.getstate(), before)
+        self.assertEqual(warnings.filters, before)
         self.assertEqual(sys.argv, argv + ['learner'], 'the item that was not taken is not restored (and does not fail again)')
         sys.argv[:] = argv
         self.assertEqual(GUARD.FAILED, ['snapshot:argv RuntimeError: cannot take this'])
@@ -334,11 +375,10 @@ class Restored(unittest.TestCase):
         def broken(saved, state):
             raise RuntimeError('cannot put this back')
         self.patch(GUARD, '_ITEMS', [(name, take, broken if name == 'environ' else put) for name, take, put in GUARD._ITEMS])
-        random.seed(6)
-        before = random.getstate()
-        run('import random, os\nrandom.seed(1)\nos.environ["CTM_GUARD_TEST_NEW"] = "1"')
+        before = list(warnings.filters)
+        run('import warnings, os\nwarnings.simplefilter("ignore")\nos.environ["CTM_GUARD_TEST_NEW"] = "1"')
         self.assertEqual(GUARD.FAILED, ['restore:environ RuntimeError: cannot put this back'])
-        self.assertEqual(random.getstate(), before)
+        self.assertEqual(warnings.filters, before)
         os.environ.pop('CTM_GUARD_TEST_NEW', None)
 
     def test_the_guard_says_that_it_has_the_learner_snapshot(self):
@@ -399,13 +439,17 @@ class Restored(unittest.TestCase):
         run('import sys\nsys.set_int_max_str_digits(0)\nprint(len(str(10 ** 5000)))')
         self.assertEqual(sys.get_int_max_str_digits(), before)
 
-    def test_numpy_legacy_random_state(self):
+    def test_numpy_legacy_random_state_is_neither_leaked_nor_replayed(self):
         import numpy as np
-        np.random.seed(123)
-        expected = np.random.get_state()[1][:5].tolist(), np.random.get_state()[2]
-        run('import numpy as np\nnp.random.seed(7)\nnp.random.rand(5)')
-        state = np.random.get_state()
-        self.assertEqual((state[1][:5].tolist(), state[2]), expected)
+        drawn = []
+        for _ in range(3):
+            run('import numpy as np\nDRAWN.append(np.random.randint(1, 10 ** 9, 5).tolist())', {'DRAWN': drawn})
+        self.assertEqual(len({tuple(numbers) for numbers in drawn}), 3, drawn)
+        outcomes = set()
+        for _ in range(4):
+            run('import numpy as np\nnp.random.seed(7)')
+            run('import numpy as np\nOUT.add(float(np.random.rand()))', {'OUT': outcomes})
+        self.assertEqual(len(outcomes), 4, outcomes)
 
     def test_pandas_options(self):
         try:
@@ -485,6 +529,26 @@ class Restored(unittest.TestCase):
         done = subprocess.run([sys.executable, '-c', script, GUARD_FILE], capture_output=True, text=True, env={**os.environ, 'MPLBACKEND': 'Agg'})
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn('first import ok', done.stdout)
+
+    @unittest.skipIf(sys.platform == 'emscripten', 'Pyodide starts no processes')
+    def test_numpy_imported_by_the_run_with_print_options_unchanged_is_not_set_again(self):
+        # The defaults (what numpy has when it is imported) are compared with the keys numpy has now,
+        # override_repr among them: nothing to put back, so set_printoptions is not called.
+        import subprocess
+        script = (
+            'import sys, types\n'
+            'guard = types.ModuleType("g"); exec(open(sys.argv[1]).read(), guard.__dict__)\n'
+            'state = guard.snapshot(True)\n'
+            'import numpy as np\n'
+            'calls = []; original = np.set_printoptions\n'
+            'np.set_printoptions = lambda **options: calls.append(options) or original(**options)\n'
+            'guard.restore(state)\n'
+            'assert guard.FAILED == [], guard.FAILED\n'
+            'assert calls == [], calls\n'
+            'print("not set again")\n')
+        done = subprocess.run([sys.executable, '-c', script, GUARD_FILE], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('not set again', done.stdout)
 
     def test_the_budgets_include_their_limits(self):
         self.patch(GUARD, '_FILES', 6)
