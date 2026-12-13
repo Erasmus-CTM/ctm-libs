@@ -13,7 +13,7 @@ const PROXY_KEYS = ['isWorkerProxy', 'interruptBuffer', 'inputStatusBuf', 'input
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 // The page script in a fresh context; returns that context (its globalThis).
-function pageContext({crossOriginIsolated = false} = {}) {
+function pageContext({crossOriginIsolated = false, document = undefined} = {}) {
   const target = new EventTarget();
   const workers = [];
   class FakeWorker {
@@ -32,6 +32,7 @@ function pageContext({crossOriginIsolated = false} = {}) {
     Worker: FakeWorker, Event,
     addEventListener: target.addEventListener.bind(target), dispatchEvent: target.dispatchEvent.bind(target),
     crossOriginIsolated, workers, statuses: [],
+    ...(document ? {document} : {}),
   };
   context.globalThis = context;
   context.window = context;

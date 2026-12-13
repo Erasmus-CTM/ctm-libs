@@ -409,3 +409,45 @@ test('S2 (set review): without crypto.subtle or the Cache Storage (a plain-HTTP 
   const ranges = s.network.log.filter(entry => entry.range);
   assert.ok(ranges.length > 0 && ranges.every(entry => entry.cache === undefined), 'no cache: no-store');
 });
+
+// The page's packages (ctm.python, lua/python.lua): background.optional.
+test('the page\'s packages load in stage 2 after the required ones, with their dependencies, each once', async () => {
+  const s = stages({background: {packages: ['pyodide_http', 'micropip'], optional: ['sympy', 'numpy', 'Micropip'], run: 'PATCH'}});
+  await s.init();
+  await W.waitFor(s.setupMessage, 5000, 'setup');
+  assert.deepEqual(s.setupMessage(), {type: 'setup', ok: true});
+  assert.deepEqual(s.events, ['install pyodide-http', 'install packaging', 'install micropip', 'run PATCH', 'install mpmath', 'install sympy', 'install numpy']);
+  // Every file is fetched once: its ranges add up to its size, no range twice.
+  const requested = wheels(s.network.log);
+  for (const file of new Set(requested.map(entry => entry.file))) {
+    const ranges = requested.filter(entry => entry.file === file).map(entry => entry.range);
+    assert.equal(new Set(ranges).size, ranges.length, file + ' has no range twice');
+  }
+});
+
+test('the page\'s packages: a name the lock does not have is left out, and a download that fails does not fail stage 2', async () => {
+  const unknown = stages({background: {packages: ['pyodide_http'], optional: ['scikit-learn', 'numpy']}});
+  await unknown.init();
+  await W.waitFor(unknown.setupMessage, 5000, 'setup');
+  assert.equal(unknown.setupMessage().ok, true);
+  assert.deepEqual(unknown.events, ['install pyodide-http', 'install numpy']);
+  const failing = stages({net: {stall: ['sympy']}, background: {packages: ['pyodide_http'], optional: ['sympy', 'numpy']}});
+  await failing.init();
+  await W.waitFor(failing.setupMessage, 5000, 'setup');
+  assert.equal(failing.setupMessage().ok, true, 'a page package that cannot be fetched is no failure of stage 2');
+  assert.ok(failing.warnings.some(text => /could not load the page's packages/.test(text)), failing.warnings.join('|'));
+  assert.deepEqual(failing.events.filter(event => event.startsWith('install')), ['install pyodide-http']);
+  // Required packages still fail stage 2, as before.
+  const required = stages({net: {stall: ['matplotlib']}});
+  await required.init();
+  await W.waitFor(required.setupMessage, 5000, 'setup');
+  assert.equal(required.setupMessage().ok, false);
+});
+
+test('the page\'s packages alone start stage 2 (no required package, no run)', async () => {
+  const s = stages({background: {optional: ['numpy']}});
+  await s.init();
+  await W.waitFor(s.setupMessage, 5000, 'setup');
+  assert.equal(s.setupMessage().ok, true);
+  assert.deepEqual(s.events, ['install numpy']);
+});
