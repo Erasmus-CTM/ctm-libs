@@ -14,16 +14,19 @@
   F12; about 5.5 ms per run with numpy, sympy, matplotlib and pandas loaded, about 2 ms without, and about 30 ms once per page for the
   install; 0.5 ms around a checker call). After a run
   of learner code (`snapshot(True)`), each item on its own, it restores: the attributes of CTM's own modules (`_ctm_*`,
-  `ctm_checkers*`) and of `math` and `cmath`; `random` (seeded from the system again, see below); the warning filters; `sys.argv`, `sys.tracebacklimit`,
+  `ctm_checkers*`) and of `math` and `cmath`; `random`'s stream (a run starts from a fresh seed, see below); the warning filters; `sys.argv`, `sys.tracebacklimit`,
   `sys.set_int_max_str_digits`, `os.environ`; the gc flag, thresholds and debug flags; `sys.settrace` and `sys.setprofile`;
   the handlers of SIGINT and the other common signals; what the run registered with `atexit.register`; the working folder with
   its files; the learner's own modules in `sys.modules`; and, only when already imported, numpy's error state, print options
-  and legacy random generator (seeded again), pandas' options, matplotlib's figures and `rcParams`, sympy's printing settings, the decimal
+  and legacy random generator (the same), pandas' options, matplotlib's figures and `rcParams`, sympy's printing settings, the decimal
   context and the root logger (a library first imported during the run is put back to its defaults). It protects against
   accidents, not against a determined learner. Standard modules other than `math` and `cmath` are not restored (out of scope).
-  - `random` and numpy's legacy generator are not put back with `setstate`: that made every run start from the same state, so
-    the learner's "random" numbers repeated from one Run to the next. After a run they are seeded from the system again
-    (`random.seed()`, `np.random.seed()`): a `seed(1)` of the run does not reach the next run, and consecutive runs differ.
+  - `random` and numpy's legacy generator: putting the same state back after every run made each Run start from the same
+    state, so the learner's "random" numbers repeated; putting nothing back let a run's `seed(1)` (and its draws) move the page's
+    own stream (a page cell that did `random.seed(42)` left its sequence). The guard now keeps the page's state, starts the run from
+    a fresh seed from the system (`random.seed()`, `np.random.seed()`) and puts the page's state back afterwards (a library first
+    imported during the run is seeded from the system again): consecutive runs differ, a `seed(1)` of a run reaches neither the
+    next run nor the page.
   - The decimal context is put back in place (the Context object that is current), because under `runPythonAsync` a run has a
     context of its own but shares the page's Context object; numpy's error state and print options are context variables in
     numpy 2 (so a run cannot change the page's) and are put back for numpy 1 and for code that runs in the page's own context.

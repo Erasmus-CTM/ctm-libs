@@ -85,9 +85,10 @@ test('Pyodide: consecutive runs under runPythonAsync draw different random numbe
   }
   py.globals.set('guard_source', guardSource());
   py.runPython([
-    'import types, decimal, numpy',
+    'import types, decimal, numpy, random',
     'guard = types.ModuleType("_ctm_guard"); exec(guard_source, guard.__dict__)',
     'decimal.getcontext().prec = 11',
+    'random.seed(42); numpy.random.seed(42)',   // the page's own streams
     'drawn = []',
   ].join('\n'));
   const run = async code => {
@@ -97,9 +98,10 @@ test('Pyodide: consecutive runs under runPythonAsync draw different random numbe
   for (let i = 0; i < 3; i++) await run('import random\nimport numpy as np\ndrawn.append((random.randint(1, 10**9), int(np.random.randint(1, 10**9))))');
   await run('import random, numpy as np, decimal\nrandom.seed(1)\nnp.random.seed(1)\ndecimal.getcontext().prec = 3');
   await run('import random\nimport numpy as np\ndrawn.append((random.randint(1, 10**9), int(np.random.randint(1, 10**9))))');
-  const [pairs, precision, seeded] = py.runPython('[[list(p) for p in drawn], decimal.getcontext().prec, [__import__("random").randint(1, 10**9) == __import__("random").Random(1).randint(1, 10**9)]]').toJs();
+  const [stream, pairs, precision, seeded] = py.runPython('[[random.random() == random.Random(42).random(), float(numpy.random.rand()) == float(numpy.random.RandomState(42).rand())], [list(p) for p in drawn], decimal.getcontext().prec, [random.randint(1, 10**9) == random.Random(1).randint(1, 10**9)]]').toJs();
   assert.equal(new Set(pairs.slice(0, 3).map(p => p[0])).size, 3, 'random: ' + JSON.stringify(pairs));
   assert.equal(new Set(pairs.slice(0, 3).map(p => p[1])).size, 3, 'numpy: ' + JSON.stringify(pairs));
   assert.equal(precision, 11, 'the decimal precision of the page');
   assert.ok(pairs.length === 4 && seeded[0] === false);
+  assert.deepEqual([...stream], [true, true], 'the page\'s own random streams (seed 42) go on as if no run had happened');
 });

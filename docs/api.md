@@ -541,8 +541,7 @@ operation's promise when asynchronous; callers can observe restart failures.
     modules, and puts them back.
   - `snapshot(True)` is for a run of learner code (py-exercise uses it): about 5.5 ms with numpy, sympy,
     matplotlib and pandas loaded, about 2 ms without them, and about 30 ms once per page for the install. It also puts back, each item on its own: the attributes of
-    `_ctm_*` and `ctm_checkers*` modules and of `math` and `cmath`; `random` (seeded from the system again, not set back to the state from before the run: a `seed(1)` of the run does
-    not reach the next run, and consecutive runs differ); the warning filters;
+    `_ctm_*` and `ctm_checkers*` modules and of `math` and `cmath`; `random`'s stream (the run starts from a fresh seed from the system, so consecutive runs differ and a `seed(1)` of the run does not reach the next run; the page's own state is put back afterwards); the warning filters;
     `sys.argv`, `sys.tracebacklimit`, `sys.set_int_max_str_digits`, `os.environ`; the gc flag, thresholds and debug
     flags; the trace and profile functions; the handlers of SIGINT, SIGTERM, SIGHUP, SIGQUIT, SIGUSR1/2, SIGALRM,
     SIGPIPE and SIGCHLD; what the run registered with `atexit.register` (it is unregistered; a function that was
@@ -553,7 +552,7 @@ operation's promise when asynchronous; callers can observe restart failures.
     `sys.modules` (a file under the working folder that is not under `sys.prefix`, the standard library or a folder
     that was on `sys.path` before the run, or a module made by hand without a spec; not when the working folder is
     `/`; compiled extensions' `cython_runtime` and `_cython_*` helpers stay); and, only if already imported (the
-    guard imports nothing), numpy's error state, print options and legacy random generator (`np.random.seed`; seeded from the system again),
+    guard imports nothing), numpy's error state, print options and legacy random generator (`np.random.seed`; the same as `random`),
     pandas' options, matplotlib's figures and `rcParams` (not the backend), sympy's printing settings, the decimal
     context and the root logger. A library first imported during the run is put back to its defaults.
   - The module attribute `LEARNER_SNAPSHOT` is `True` in a guard that has `snapshot(True)`: a caller tests for it

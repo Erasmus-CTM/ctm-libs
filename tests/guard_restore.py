@@ -80,6 +80,36 @@ class Restored(unittest.TestCase):
             run('import random\nDRAWN.append([random.randint(1, 10 ** 9) for _ in range(5)])', {'DRAWN': drawn})
         self.assertEqual(len({tuple(numbers) for numbers in drawn}), 3, drawn)
 
+    def test_the_random_stream_of_the_page_goes_on_after_a_run(self):
+        # A page cell that did random.seed(42) goes on with that sequence: the run (its seed, its draws) does
+        # not move it, and the run itself starts from a fresh seed.
+        random.seed(42)
+        expected = random.Random(42)
+        first = random.random()
+        self.assertEqual(first, expected.random())
+        seen = []
+        for _ in range(3):
+            run('import random\nrandom.seed(1)\nrandom.random()\nSEEN.append(random.Random().random())', {'SEEN': seen})
+            self.assertEqual(random.random(), expected.random())
+        run('import random\nSEEN.append(random.random())', {'SEEN': seen})
+        run('import random\nSEEN.append(random.random())', {'SEEN': seen})
+        self.assertEqual(len(set(seen)), 5)
+        self.assertEqual(random.random(), expected.random())
+
+    def test_the_numpy_stream_of_the_page_goes_on_after_a_run(self):
+        import numpy as np
+        np.random.seed(42)
+        expected = np.random.RandomState(42)
+        self.assertEqual(np.random.rand(), expected.rand())
+        seen = []
+        for _ in range(3):
+            run('import numpy as np\nnp.random.seed(1)\nnp.random.rand(3)', {'SEEN': seen})
+            self.assertEqual(np.random.rand(), expected.rand())
+        for _ in range(3):
+            run('import numpy as np\nSEEN.append(float(np.random.rand()))', {'SEEN': seen})
+        self.assertEqual(len(set(seen)), 3)
+        self.assertEqual(np.random.rand(), expected.rand())
+
     def test_a_run_that_seeds_the_generator_does_not_make_the_next_run_deterministic(self):
         outcomes = set()
         for _ in range(4):
@@ -549,6 +579,25 @@ class Restored(unittest.TestCase):
         done = subprocess.run([sys.executable, '-c', script, GUARD_FILE], capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn('not set again', done.stdout)
+
+    @unittest.skipIf(sys.platform == 'emscripten', 'Pyodide starts no processes')
+    def test_random_imported_by_the_run_is_seeded_from_the_system_again_afterwards(self):
+        import subprocess
+        script = (
+            'import sys, types\n'
+            'guard = types.ModuleType("g"); exec(open(sys.argv[1]).read(), guard.__dict__)\n'
+            'assert "random" not in sys.modules\n'
+            'state = guard.snapshot(True)\n'
+            'import random\n'
+            'random.seed(1); random.random()\n'
+            'guard.restore(state)\n'
+            'assert guard.FAILED == [], guard.FAILED\n'
+            'again = random.Random(1); again.random()\n'
+            'assert random.random() != again.random(), "the seed of the run is left in the module"\n'
+            'print("reseeded")\n')
+        done = subprocess.run([sys.executable, '-c', script, GUARD_FILE], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('reseeded', done.stdout)
 
     def test_the_budgets_include_their_limits(self):
         self.patch(GUARD, '_FILES', 6)
