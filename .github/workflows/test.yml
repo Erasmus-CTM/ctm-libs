@@ -84,3 +84,5 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Drag-and-drop input, keyboard and touch (chromium)
         run: node tests/browser/parsons.mjs chromium
+      - name: Equivalence reasoning input, phones and desktop (chromium)
+        run: node tests/browser/equiv.mjs chromium

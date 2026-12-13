@@ -88,8 +88,10 @@ def expected_files(version):
     # The forwarder pyodide-interaktiv ships (step 3, E9 (ii)).
     update(ROOT / 'templates' / 'ai-feedback' / '_extension.yml',
            lambda text, path: sub_once(r'^version:.*$', f'version: {version}', text, path, re.M))
-    # The drag-and-drop widget reports the version of ctm-libs, which names its dependency directory (tests/parsons-input.test.cjs).
+    # The drag-and-drop and equivalence reasoning widgets report the version of ctm-libs, which names its dependency directory (tests/parsons-input.test.cjs).
     update(LIBRARY / 'ui' / 'ctm-parsons-input.js',
+           lambda text, path: sub_once(r"var VERSION = '[^']*';", f"var VERSION = '{version}';", text, path))
+    update(LIBRARY / 'ui' / 'ctm-equiv-input.js',
            lambda text, path: sub_once(r"var VERSION = '[^']*';", f"var VERSION = '{version}';", text, path))
     update(ROOT / 'package.json',
            lambda text, path: sub_once(r'^(  "version": )"[^"]*"', rf'\g<1>"{version}"', text, path, re.M))
