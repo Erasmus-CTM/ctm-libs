@@ -70,5 +70,7 @@ test('M3: local stage 1 fetches and verifies the wheels first and keeps them in 
   await worker.init({assetsMode: 'local', packages: ['numpy']});
   assert.equal(worker.result(0).type, 'result', worker.result(0).message);
   assert.equal(kept.size, 1, 'numpy is kept for the second runtime');
-  assert.ok(net.log.filter(entry => entry.file.endsWith('.whl') && entry.method !== 'HEAD').every(entry => entry.range), 'one fetch, in ranges, then no whole-file GET by loadPackage');
+  // R4: from the page's own origin each wheel is one whole-file GET: no HEAD, no byte ranges (an exam page's start is not slower), and loadPackage asks for none.
+  const wheelRequests = net.log.filter(entry => entry.file.endsWith('.whl'));
+  assert.deepEqual(wheelRequests.map(entry => [entry.file, entry.method, entry.range || null]), [['numpy-1.0-py3-none-any.whl', 'GET', null]]);
 });
