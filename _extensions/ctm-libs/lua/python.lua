@@ -133,8 +133,10 @@ return function(ctm)
 
   -- The page's packages, sorted, under the names the lock gives them.
   function M.packages()
-    local only = subset()
     local list = {}
+    -- A page that names no package never reads the assets (a page without Python needs none).
+    if next(found) == nil then return list end
+    local only = subset()
     for package in pairs(found) do
       if not only or only[package] then list[#list + 1] = release().packages[package] end
     end

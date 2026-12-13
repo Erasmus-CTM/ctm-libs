@@ -55,6 +55,11 @@ test('names at the end of a list, with aliases, over a line end and in parenthes
   assert.deepEqual(scan('import os, sys, numpy as np, scipy', 'from numpy import (\n  array,\n)', 'import   sympy\n', 'import (numpy)'), ['numpy,scipy', 'numpy', 'sympy', '']);
 });
 
+test('a page that names no package has an empty list and reads neither settings nor assets (a page without Python needs none)', {skip}, () => {
+  // the stub ctm has no settings and no assets: asking either would stop the chunk
+  assert.equal(lua('show(python.packages())'), '[]');
+});
+
 function render(files, {mode = 'cdn', format = 'html', extra = ''} = {}, check) {
   const dir = C.tempdir('ctm-python-render-');
   try {
