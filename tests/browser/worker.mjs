@@ -378,7 +378,7 @@ async function pagePackagesScenario() {
     }, {indexURL: index(VERSION), release: VERSION});
     const done = await waitSetup(page);
     assert.equal(done.error, undefined, done.error);
-    // The page's packages are late (H1): they come after stage 2, in the background.
+    // No component names a group: the page's packages are stage 2 (a page that only has Checks).
     const installed = () => page.evaluate(() => window.__w.proxy.runPythonAsync('import importlib.util\nall(importlib.util.find_spec(m) is not None for m in ("numpy", "scipy"))'));
     for (let waited = 0; !(await installed()); waited += 200) {
       if (waited > 120000) throw new Error('the page\'s packages did not arrive');

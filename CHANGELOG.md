@@ -10,10 +10,13 @@
   statements (also across a backslash continuation and with non-ASCII names), the arguments of `importlib.import_module(...)`,
   `import_module(...)` and `__import__(...)`, and the words matplotlib, pylab and mpl_toolkits; other strings (`"click"`,
   `'river'`) are no modules. The page worker (`CTMWorker.page`) loads the list with the dependencies the lock names, once,
-  whichever component started the worker. No component waits for another's packages: a component that names itself as the
-  `group` of its sources (`ctm.python.add({group = ...})`, pyodide-interaktiv) has its own packages loaded in stage 2
-  (`background.optional`, which its Run waits for); all the others load after stage 2, in the background
-  (`background.late`), and no ready signal waits for them. A Check or Run that needs a file that is under way takes part in
+  whichever component started the worker. A Run does not wait for another component's packages: the component with the Run
+  buttons (pyodide-interaktiv) names itself as the `group` of its sources (`ctm.python.add({group = ...})`) and sets
+  `globalThis.__ctmPagePackages` before any worker starts (its group name, or `false` for `preload-packages: true` and `false`), so the
+  list is read the same way whichever component asks for the worker first. That group's packages load in stage 2
+  (`background.optional`, which the Run waits for); all the others load after stage 2, in the background
+  (`background.late`), and no ready signal waits for them. A page without such a component (py-exercise, math-exercise)
+  loads the whole list in stage 2, as before: the first Check finds its packages. A Check or Run that needs a file that is under way takes part in
   that download (the worker continues the prefetch for it) instead of starting a second one. Best effort: only packages
   the served lock has, a download that fails is a console warning that names the file, and the other packages go on. With
   local assets only the shipped subset lock's packages count. The stdlib, js, pyodide, local modules and unknown names never

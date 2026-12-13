@@ -983,10 +983,14 @@ self.onmessage = function(event) {
   //   pagePackages  false: the page's packages are not added. Default (true), for
   //                 the page worker: those that the components named at render
   //                 time (ctm.python.add, <script id="ctm-python-preload">) load
-  //                 after stage 2, in the background (`background.late`), and no
-  //                 ready signal waits for them. A component name ("pyodide-
-  //                 interaktiv"): the packages that component named belong to
-  //                 stage 2 (`background.optional`), the others are late
+  //                 in stage 2 (background.optional), as for a page of exercises
+  //                 that only have Checks. A group name ("pyodide-interaktiv"):
+  //                 the packages that component named belong to stage 2, the others
+  //                 are late (background.late): after stage 2, in the background,
+  //                 no ready signal waits for them. A page-wide
+  //                 globalThis.__ctmPagePackages (false or a group name), set by
+  //                 the component with the Run buttons before any worker starts,
+  //                 takes the place of this option
   //   plugin        worker-side source that calls registerPlugin(...)
   //   commands      {name: [argument names]}: the plugin's commands on the proxy
   //   messages      {loading, initPackages, extraPackages}: status texts
@@ -1040,17 +1044,20 @@ self.onmessage = function(event) {
   }
   const canonicalName = name => String(name).toLowerCase().replace(/[-_.]+/g, '-');
   const namesIn = value => (Array.isArray(value) ? value : []).filter(name => typeof name === 'string');
-  // What the page's list adds to `background`. With pagePackages = "<group>",
-  // the packages that component's own code needs (the list's groups) are
-  // `optional`: stage 2, which that component's Run waits for. All the others
-  // are `late`: loaded after stage 2, in the background, which no ready
-  // signal waits for; a Check or Run that needs one shares its download.
-  // With pagePackages true (a component without a group) all of them are late.
+  // What the page's list adds to `background`. With pagePackages = "<group>"
+  // (a component that has Run buttons), the packages that component's own code
+  // needs (the list's groups) are `optional`: stage 2, which its Run waits for.
+  // All the others are `late`: loaded after stage 2, in the background, which no
+  // ready signal waits for; a Check or Run that needs one shares its download.
+  // Without a group (pagePackages true: the components that only have Checks,
+  // on a page without a component that names one) the whole list is stage 2,
+  // as it was: the first Check finds its packages.
   function withPagePackages(background, mode) {
     const data = pagePackageList();
     const named = new Set((background.packages || []).map(canonicalName));
     const all = namesIn(data.packages).filter(name => !named.has(canonicalName(name)));
-    const own = new Set(typeof mode === 'string' && data.groups && typeof data.groups === 'object' ? namesIn(data.groups[mode]).map(canonicalName) : []);
+    if (typeof mode !== 'string') return all.length ? {...background, optional: [...(background.optional || []), ...all]} : background;
+    const own = new Set(data.groups && typeof data.groups === 'object' ? namesIn(data.groups[mode]).map(canonicalName) : []);
     const optional = all.filter(name => own.has(canonicalName(name)));
     const late = all.filter(name => !own.has(canonicalName(name)));
     return {...background, ...(optional.length ? {optional: [...(background.optional || []), ...optional]} : {}), ...(late.length ? {late} : {})};
@@ -1304,14 +1311,18 @@ self.onmessage = function(event) {
       if (options.messages?.loading) options.onStatus?.(options.messages.loading);
 
       let background = globalThis.__ctmWorkerNoBackground === true ? {} : (options.background || {});
-      if (options.page && options.pagePackages !== false && globalThis.__ctmWorkerNoBackground !== true) {
+      // A component with Run buttons sets globalThis.__ctmPagePackages (false, or its group
+      // name) before any worker starts, so the page's list is read the same way whichever
+      // component asks for the worker first.
+      const pageMode = globalThis.__ctmPagePackages !== undefined ? globalThis.__ctmPagePackages : options.pagePackages;
+      if (options.page && pageMode !== false && globalThis.__ctmWorkerNoBackground !== true) {
         // The list is in the page's body: a worker asked for while the page is
         // still being parsed waits for it.
         const doc = root.document;
         if (doc && doc.readyState === 'loading' && !doc.getElementById('ctm-python-preload')) {
           await new Promise(resolve => doc.addEventListener('DOMContentLoaded', resolve, { once: true }));
         }
-        background = withPagePackages(background, options.pagePackages);
+        background = withPagePackages(background, pageMode);
       }
       try {
         await rpc("init", {

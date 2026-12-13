@@ -287,10 +287,13 @@ each package's dependencies from the lock it serves, so numpy alone does not
 bring matplotlib, networkx does. HTML only; other formats add nothing.
 
 The page worker reads the list in `CTMWorker.page` (below). The packages of the
-group named by `pagePackages: "<group>"` become `background.optional` (stage 2,
+group named by `pagePackages: "<group>"` (or by the page-wide
+`globalThis.__ctmPagePackages`, which the component with the Run buttons sets
+before any worker starts, and which wins) become `background.optional` (stage 2,
 after the required packages and `background.run`: the component's Run waits for
 them); all the others become `background.late`, loaded after stage 2 in the
-background. Only packages the served lock has, best effort: a download that
+background. Without a group (`pagePackages: true`, a page whose components only
+have Checks) the whole list is stage 2. Only packages the served lock has, best effort: a download that
 fails is a warning in the console that names the file, not a failure, and the
 other packages go on. A Check or Run that needs a file under way takes part in
 its download. `CTMWorker.page({pagePackages: false})` ignores the list
@@ -660,7 +663,7 @@ const started = CTMWorker.start({
     optional: [],               // best effort, only what the lock has; the page worker adds the packages of pagePackages' group (ctm.python)
     late: [],                   // best effort, after stage 2, in the background: the page's other packages (ctm.python)
     run: 'import pyodide_http\npyodide_http.patch_all()'},
-  pagePackages: true,           // page(): false leaves out the page's packages; a component name: that group's go to stage 2, the rest late
+  pagePackages: true,           // page(): false leaves out the page's packages; a component name: that group's go to stage 2, the rest late; true: all in stage 2
   plugin: SOURCE,               // worker-side code: registerPlugin(api => ({commands: {runCell: async msg => ...}, stage1: 'Python'}))
   commands: {runCell: ['code', 'wantPickle']},   // the plugin's commands on the proxy, with their arguments
   messages: {loading, initPackages, extraPackages},   // status texts, in the page's language
