@@ -13,6 +13,9 @@
   contributors"), so its licence text is shipped (`LICENSES/anthropic-sdk-qs-BSD-3-Clause.txt`) and NOTICE lists it; the SDK's `LICENSE-MIT`
   (for versions before 1.0 and earlier contributions) is shipped as `LICENSES/anthropic-sdk-MIT.txt`. `_extensions/ctm-libs/LICENSE` is the
   AGPL-3.0-or-later text (the NOTICE of the extension used to point to the repository's file, which `quarto add` does not copy).
+  The SDK bundle also holds the SDK's vendored partial-json-parser (npm 1.2.2: LICENSE is MIT, "Copyright (c) 2017 indgov"; its package.json says
+  ISC) and its browser detection modified from JS-DevTools/host-environment (MIT, "Copyright (c) 2015 James Messinger"): both listed in NOTICE, texts in
+  `LICENSES/anthropic-sdk-partial-json-parser-MIT.txt` and `anthropic-sdk-host-environment-MIT.txt`. The rest of the SDK's vendored code is types only.
   `checkRepeat` now says "a line before it" (en, de, nb, nn): the host's check compares a line with every earlier line, not only the one
   just before it.
 
