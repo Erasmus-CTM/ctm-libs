@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- **Notices** (no behaviour change). `_extensions/ctm-libs/NOTICE` lists every vendored or derived file the extension contains with its upstream
+  file, copyright line, licence statement and pin (coi-serviceworker.js, Sortable.js, the packages bundled in `anthropic-sdk.js`, the assets that a
+  build copies in). `_extensions/ctm-libs/LICENSES/` holds the licence texts that were missing: MIT for coi-serviceworker (Guido Zuidhof),
+  Apache-2.0 for `@opentelemetry/api`, MIT for `standardwebhooks` and `@stablelib/base64`, the Unlicense for `fast-sha256`. Both are inside the
+  extension folder, because `quarto add` copies only that folder and pyodide-interaktiv's generated copy is that folder (its sync carries them
+  along). The root `NOTICE` points to them and lists the Monaco test fixture, which is not shipped. `tests/notices.test.cjs` keeps NOTICE and the
+  texts in step and fails when a licence text lies outside the extension.
+  Review fixes: the SDK bundle also holds the SDK's own copy of `qs` (BSD-3-Clause, "Copyright (c) 2014, Nathan LaFreniere and other
+  contributors"), so its licence text is shipped (`LICENSES/anthropic-sdk-qs-BSD-3-Clause.txt`) and NOTICE lists it; the SDK's `LICENSE-MIT`
+  (for versions before 1.0 and earlier contributions) is shipped as `LICENSES/anthropic-sdk-MIT.txt`. `_extensions/ctm-libs/LICENSE` is the
+  AGPL-3.0-or-later text (the NOTICE of the extension used to point to the repository's file, which `quarto add` does not copy).
+  The SDK bundle also holds the SDK's vendored partial-json-parser (npm 1.2.2: LICENSE is MIT, "Copyright (c) 2017 indgov"; its package.json says
+  ISC) and its browser detection modified from JS-DevTools/host-environment (MIT, "Copyright (c) 2015 James Messinger"): both listed in NOTICE, texts in
+  `LICENSES/anthropic-sdk-partial-json-parser-MIT.txt` and `anthropic-sdk-host-environment-MIT.txt`. The rest of the SDK's vendored code is types only.
+  `checkRepeat` now says "a line before it" (en, de, nb, nn): the host's check compares a line with every earlier line, not only the one
+  just before it.
+
 - **The page's Python packages load while the page starts** (`lua/python.lua`, `runtime/pyodide-worker.js`; `ctm.api` 4).
   Components add the Python they will run (`ctm.python.add`: py-exercise's starter and tests, pyodide-interaktiv's
   cells, math-exercise's checkers); the page ends with one list of the Pyodide packages that code imports

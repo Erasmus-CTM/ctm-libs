@@ -335,7 +335,15 @@ test('the messages of a last line that is not in the expected form, a line that 
     assert.notEqual(table.checkRepeat, table.checkShort, lang);
   }
   const english = (() => { const dom = new JSDOM('<body></body>', {runScripts: 'outside-only'}); locale.forEach(text => dom.window.eval(text)); return dom.window.CTMLocales.table('equiv', 'en'); })();
-  assert.match(english.checkRepeat, /repeats the line before it/);
+  assert.match(english.checkRepeat, /repeats a line before it/);
+  assert.doesNotMatch(english.checkRepeat, /the line before it/);
+  // The host's check compares a line with every line before it (formProgram in ctm-stack's equiv-engine.js), so the texts say "a line before it".
+  const wording = {de: /eine frühere Zeile/, nb: /en tidligere linje/, nn: /ei tidlegare linje/};
+  for (const [lang, pattern] of Object.entries(wording)) {
+    const dom = new JSDOM('<body></body>', {runScripts: 'outside-only'});
+    locale.forEach(text => dom.window.eval(text));
+    assert.match(dom.window.CTMLocales.table('equiv', lang).checkRepeat, pattern, lang);
+  }
   assert.match(english.checkStart, /starts with the result/);
 });
 
