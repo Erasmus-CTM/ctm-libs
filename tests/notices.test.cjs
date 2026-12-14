@@ -53,6 +53,12 @@ test('NOTICE names the SDK\'s internal qs and its MIT text, and the extension fo
   assert.ok(notice.includes('LICENSE in this folder'));
 });
 
+test('NOTICE names the two runtime pieces the SDK borrowed (the line decoder and the ReadableStream polyfill) and that the SDK has no notice for them', () => {
+  for (const needle of ['src/internal/decoders/line.ts', "re-implementation of httpx's `LineDecoder`", 'https://github.com/encode/httpx', 'BSD-3-Clause',
+    'src/internal/shims.ts', 'stream-utils.ts', 'ReadableStream polyfill', 'MattiasBuelens/web-streams-polyfill', 'pull request 122', 'ships no separate notice'])
+    assert.ok(notice.includes(needle), needle + ' is not in the extension NOTICE');
+});
+
 test('the packages that the Anthropic SDK bundle contains are the ones NOTICE names', () => {
   const lock = JSON.parse(read('package-lock.json')).packages;
   for (const name of ['@anthropic-ai/sdk', '@opentelemetry/api', 'standardwebhooks', '@stablelib/base64', 'fast-sha256', 'sortablejs']) {
