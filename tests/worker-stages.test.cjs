@@ -409,3 +409,144 @@ test('S2 (set review): without crypto.subtle or the Cache Storage (a plain-HTTP 
   const ranges = s.network.log.filter(entry => entry.range);
   assert.ok(ranges.length > 0 && ranges.every(entry => entry.cache === undefined), 'no cache: no-store');
 });
+
+// The page's packages (ctm.python, lua/python.lua): background.optional.
+test('the page\'s packages load in stage 2 after the required ones, with their dependencies, each once', async () => {
+  const s = stages({background: {packages: ['pyodide_http', 'micropip'], optional: ['sympy', 'numpy', 'Micropip'], run: 'PATCH'}});
+  await s.init();
+  await W.waitFor(s.setupMessage, 5000, 'setup');
+  assert.deepEqual(s.setupMessage(), {type: 'setup', ok: true});
+  assert.deepEqual(s.events, ['install pyodide-http', 'install packaging', 'install micropip', 'run PATCH', 'install mpmath', 'install sympy', 'install numpy']);
+  // Every file is fetched once: its ranges add up to its size, no range twice.
+  const requested = wheels(s.network.log);
+  for (const file of new Set(requested.map(entry => entry.file))) {
+    const ranges = requested.filter(entry => entry.file === file).map(entry => entry.range);
+    assert.equal(new Set(ranges).size, ranges.length, file + ' has no range twice');
+  }
+});
+
+test('the page\'s own packages are fetched together with the required ones, before the first install (one round of downloads, then the installs)', async () => {
+  let s = null, atFirstInstall = null;
+  s = stages({background: {packages: ['pyodide_http', 'micropip'], optional: ['numpy'], run: 'PATCH'}, pyodide: (ctx, fake, events) => ({
+    loadPackage: async names => {
+      for (const name of [].concat(names)) {
+        if (!atFirstInstall) atFirstInstall = [...new Set(wheels(s.network.log).map(entry => entry.file))];
+        events.push('install ' + name); fake.loadedPackages[name] = 'default channel';
+      }
+    },
+  })});
+  await s.init();
+  await W.waitFor(s.setupMessage, 5000, 'setup');
+  assert.deepEqual(s.setupMessage(), {type: 'setup', ok: true});
+  assert.ok(atFirstInstall.includes('numpy-1.0-py3-none-any.whl'), 'numpy was fetched before the first install: ' + atFirstInstall.join(', '));
+  assert.deepEqual(s.events, ['install pyodide-http', 'install packaging', 'install micropip', 'run PATCH', 'install numpy'], 'the installs keep their order');
+});
+
+test('the page\'s packages: a name the lock does not have is left out, and a download that fails fails neither stage 2 nor the other packages (L4)', async () => {
+  const unknown = stages({background: {packages: ['pyodide_http'], optional: ['scikit-learn', 'numpy']}});
+  await unknown.init();
+  await W.waitFor(unknown.setupMessage, 5000, 'setup');
+  assert.equal(unknown.setupMessage().ok, true);
+  assert.deepEqual(unknown.events, ['install pyodide-http', 'install numpy']);
+  const failing = stages({net: {stall: ['sympy']}, background: {packages: ['pyodide_http'], optional: ['sympy', 'numpy']}});
+  await failing.init();
+  await W.waitFor(failing.setupMessage, 5000, 'setup');
+  assert.equal(failing.setupMessage().ok, true, 'a page package that cannot be fetched is no failure of stage 2');
+  assert.ok(failing.warnings.some(text => /could not fetch sympy .*loads when imported/.test(text)), failing.warnings.join('|'));
+  // The failing one is warned about by name; the others still load (sympy itself is left to loadPackage).
+  assert.ok(failing.events.includes('install numpy'), failing.events.join(','));
+  assert.ok(failing.events.includes('install mpmath'), failing.events.join(','));
+  // Required packages still fail stage 2, as before.
+  const required = stages({net: {stall: ['matplotlib']}});
+  await required.init();
+  await W.waitFor(required.setupMessage, 5000, 'setup');
+  assert.equal(required.setupMessage().ok, false);
+});
+
+test('the page\'s packages alone start stage 2 (no required package, no run)', async () => {
+  const s = stages({background: {optional: ['numpy']}});
+  await s.init();
+  await W.waitFor(s.setupMessage, 5000, 'setup');
+  assert.equal(s.setupMessage().ok, true);
+  assert.deepEqual(s.events, ['install numpy']);
+});
+
+// H1: the page's packages of the other components (background.late) load after stage 2, in the background.
+const SIZES = {'pyodide-http': 1500, micropip: 900, packaging: 700, numpy: 2600, cycler: 300, sympy: 1800, mpmath: 400, matplotlib: 5200};
+function verifying(s) {
+  const crypto = require('node:crypto');
+  for (const [name, entry] of Object.entries(s.network.lockJSON.packages)) entry.sha256 = crypto.createHash('sha256').update(Buffer.alloc(SIZES[name])).digest('hex');
+  s.w.context.Response = Response;
+  s.w.context.crypto = globalThis.crypto;
+  s.w.context.caches = {open: async () => ({match: async () => undefined, put: async () => {}})};
+  s.w.ctx.fetch = (...args) => s.w.context.fetch(...args);
+}
+const viaFetch = (ctx, fake, events) => ({
+  // As Pyodide 0.28 in a browser: fetch(new URL(file), {integrity}).
+  loadPackage: async names => {
+    for (const name of [].concat(names)) {
+      const response = await ctx.fetch(new URL(name + '-1.0-py3-none-any.whl', 'https://cdn.example/pyodide/'), {integrity: 'sha256-x'});
+      events.push('install ' + name + ' ' + (await response.arrayBuffer()).byteLength);
+      fake.loadedPackages[name] = 'default channel';
+    }
+  },
+  loadPackagesFromImports: async code => { for (const name of code.split(/\s+/).filter(Boolean)) if (!fake.loadedPackages[name]) await fake.loadPackage(name); },
+});
+
+test('H1: late packages do not hold stage 2: setup is out and commands run while a late file is still being fetched', async () => {
+  const s = stages({net: {stall: ['numpy']}, background: {packages: ['pyodide_http'], late: ['numpy']}});
+  await s.init();
+  await W.waitFor(s.setupMessage, 5000, 'setup');
+  assert.deepEqual(s.setupMessage(), {type: 'setup', ok: true});
+  assert.equal(s.warnings.some(text => /numpy/.test(text)), false, 'the late file is still under way when setup is out');
+  s.w.send({id: 3, type: 'runPython', code: '1'});
+  await W.waitFor(() => s.w.result(3), 2000, 'a command');
+  assert.equal(s.w.result(3).type, 'result');
+  // It ends as a warning that names the file; stage 2 had ended long before.
+  await W.waitFor(() => s.warnings.some(text => /could not fetch numpy .*loads when imported/.test(text)), 5000, 'the warning');
+});
+
+test('H1: late packages load after stage 2, in dependency order, each once', async () => {
+  const s = stages({background: {packages: ['pyodide_http'], late: ['sympy', 'numpy']}});
+  await s.init();
+  await W.waitFor(() => s.events.includes('install numpy'), 5000, 'late installs');
+  assert.deepEqual(s.events.filter(e => e.startsWith('install')), ['install pyodide-http', 'install mpmath', 'install sympy', 'install numpy']);
+  assert.equal(s.setupMessage().ok, true);
+});
+
+test('H1: a command that needs a late package shares its download: every range once, no second whole-file GET', async () => {
+  const s = stages({net: {hold: ['numpy']}, background: {packages: ['pyodide_http'], late: ['numpy']}, pyodide: viaFetch});
+  verifying(s);
+  await s.init();
+  await W.waitFor(s.setupMessage, 5000, 'setup');
+  // The late prefetch of numpy has started: its first range is out, held by the network.
+  await W.waitFor(() => s.network.held.length === 1, 5000, 'the first range of numpy');
+  s.w.send({id: 7, type: 'loadPackagesFromImports', code: 'numpy'});
+  await W.waitFor(() => s.network.log.filter(entry => entry.file.startsWith('numpy-') && entry.method !== 'HEAD').length >= 1, 2000, 'range');
+  const releasing = setInterval(() => s.network.release(), 5);
+  await W.waitFor(() => s.w.result(7), 8000, 'the command');
+  clearInterval(releasing);
+  assert.equal(s.w.result(7).type, 'result');
+  assert.ok(s.events.includes('install numpy 2600'), s.events.join(', '));
+  const numpy = wheels(s.network.log).filter(entry => entry.file.startsWith('numpy-'));
+  assert.deepEqual(numpy.map(entry => entry.range), ['bytes=0-1023', 'bytes=1024-2047', 'bytes=2048-3071'], 'every range once, the command took part in the prefetch');
+});
+
+test('H1: a command for a late package that no prefetch has begun downloads it once; the prefetch then leaves it', async () => {
+  const s = stages({net: {hold: ['sympy']}, background: {packages: ['pyodide_http'], late: ['matplotlib', 'sympy']}, pyodide: viaFetch});
+  verifying(s);
+  await s.init();
+  await W.waitFor(() => s.network.held.length === 1, 5000, 'the first range of sympy (matplotlib came first)');
+  s.w.send({id: 8, type: 'loadPackagesFromImports', code: 'sympy'});
+  await W.waitFor(() => s.network.log.filter(entry => entry.file.startsWith('sympy-') && entry.method !== 'HEAD').length >= 1, 2000, 'range');
+  const releasing = setInterval(() => s.network.release(), 5);
+  await W.waitFor(() => s.w.result(8), 8000, 'the command');
+  await W.waitFor(() => s.events.includes('install matplotlib 5200'), 8000, 'the rest of the late list');
+  clearInterval(releasing);
+  for (const file of new Set(wheels(s.network.log).map(entry => entry.file))) {
+    const ranges = wheels(s.network.log).filter(entry => entry.file === file).map(entry => entry.range);
+    assert.equal(new Set(ranges).size, ranges.length, file + ' has no range twice');
+    assert.ok(ranges.every(range => range), file + ' has no whole-file GET');
+  }
+  assert.equal(s.events.filter(e => e === 'install sympy 1800').length, 1);
+});

@@ -34,10 +34,21 @@ test('the licence text of every vendored or bundled package is shipped with its 
     'LICENSES/stablelib-base64-MIT.txt': ['Copyright (C) 2016 Dmitry Chestnykh', 'Permission is hereby granted'],
     'LICENSES/fast-sha256-Unlicense.txt': ['free and unencumbered software'],
     'ui/vendor/sortable.LICENSE': ['Copyright (c) 2019 All contributors to Sortable', 'Permission is hereby granted'],
+    'LICENSES/anthropic-sdk-qs-BSD-3-Clause.txt': ['BSD 3-Clause License', 'Copyright (c) 2014, Nathan LaFreniere and other', 'Redistributions in binary form must reproduce'],
+    'LICENSES/anthropic-sdk-MIT.txt': ['MIT License below still applies', 'Copyright 2023 Anthropic, PBC.', 'Permission is hereby granted'],
     'feedback/anthropic-sdk.LICENSE': ['Copyright 2023 Anthropic, PBC.', 'Apache License']
   };
   for (const [file, needles] of Object.entries(texts)) for (const needle of needles) assert.ok(read(EXT + file).includes(needle), file + ': ' + needle);
   for (const file of Object.keys(texts)) assert.ok(notice.includes(file), file + ' is not named in NOTICE');
+});
+
+test('NOTICE names the SDK\'s internal qs and its MIT text, and the extension folder carries the AGPL LICENSE of the repository', () => {
+  assert.ok(notice.includes('Copyright (c) 2014, Nathan LaFreniere and other contributors') && notice.includes('src/internal/qs'));
+  assert.ok(notice.includes('LICENSES/anthropic-sdk-MIT.txt'));
+  const agpl = read(EXT + 'LICENSE');
+  assert.ok(agpl.includes('GNU AFFERO GENERAL PUBLIC LICENSE') && agpl.includes('Version 3, 19 November 2007'));
+  assert.equal(agpl, read('LICENSE'), 'the extension LICENSE differs from the repository LICENSE');
+  assert.ok(notice.includes('LICENSE in this folder'));
 });
 
 test('the packages that the Anthropic SDK bundle contains are the ones NOTICE names', () => {
@@ -52,7 +63,7 @@ test('the packages that the Anthropic SDK bundle contains are the ones NOTICE na
 test('no licence text lies outside the extension folder, and the NOTICE of the extension names only files inside it', () => {
   assert.ok(!fs.existsSync(path.join(ROOT, 'LICENSES')), 'LICENSES/ must live in the extension folder');
   const named = notice.match(/(?:LICENSES\/|ui\/vendor\/|feedback\/)[A-Za-z0-9._-]+\.(?:txt|LICENSE)/g) || [];
-  assert.ok(named.length >= 7, named.join());
+  assert.ok(named.length >= 9, named.join());
   for (const file of new Set(named)) assert.ok(fs.existsSync(path.join(ROOT, EXT + file)), file + ' is named in the NOTICE but not shipped');
   for (const file of fs.readdirSync(path.join(ROOT, EXT + 'LICENSES'))) assert.ok(notice.includes('LICENSES/' + file), file + ' is shipped but not named');
 });

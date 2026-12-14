@@ -436,10 +436,13 @@ Options combine key by key across `_quarto.yml`, the active profiles,
 Unknown options and unsupported values warn and are ignored; a
 credential-like key stops the render.
 
-Local storage shares settings across pages on the same origin. Session storage
-limits them to a browser tab. Without `storage:` the default is `local`, unless
-an integration sets its own default (`pyodide: feedback-storage:`). Users can edit settings and explicitly import old
-consumer settings. The chosen provider must allow browser CORS access; network
+Local storage shares settings across pages on the same origin and keeps the API
+key on the device until it is removed; choose it with `storage: local`. Session
+storage limits them to a browser tab. Without `storage:` the default is
+`session`, unless an integration sets its own default (`pyodide:
+feedback-storage:`). A configuration that an earlier version saved in local
+storage is still read; saving the dialog with "This tab" moves it to the tab.
+Users can edit settings and explicitly import old consumer settings. The chosen provider must allow browser CORS access; network
 or VPN requirements remain the institution's responsibility.
 
 Direct requests contain the task, current response, selected context, policy

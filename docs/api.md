@@ -251,6 +251,55 @@ events `coi-sw-ready` and `coi-unavailable`, the session key
 is inlined and cannot register itself; Python works without isolation (Stop
 restarts the worker).
 
+### ctm.python
+
+The Python that the page's components will run, and the Pyodide packages it
+needs (API level 4). Every component that runs Python adds its sources while it
+renders; the page ends with one list, which the page worker loads while the
+page starts, once, whichever component started the worker, and in the
+background: no ready signal of any component waits for another's packages.
+
+```lua
+ctm.python.add({source = code, origin = "py-exercise:sum"})   -- Python text: starter code, tests, cells
+ctm.python.add({source = code, group = "pyodide-interaktiv"})  -- the component whose Run waits for these (see below)
+ctm.python.add({packages = {"numpy", "scikit-image"}})        -- or Pyodide package names
+ctm.python.group("pyodide-interaktiv")  -- the packages of one group, sorted
+ctm.python.packages()                  -- the page's list so far, sorted: {"matplotlib", "numpy"} (local assets: subset only)
+ctm.python.scan(text, set)             -- the canonical package names `text` imports, added to `set` (no Quarto needed)
+ctm.python.finalize(doc)               -- ctm.ui.finalize calls it: <script type="application/json" id="ctm-python-preload">
+```
+
+A package counts when the pinned Pyodide release has it (the import map
+`lua/pyodide-imports.lua`, generated from the release's lock by
+`scripts/sync-pyodide-imports.py`, which CI checks) and the text imports it.
+The standard library, `js`, `pyodide`, the learner's own modules and every
+name the release does not know never count, and nothing is ever asked of
+micropip or PyPI. With local assets (`ctm-assessment: assets: local`) only the
+packages of the shipped subset lock count. The scan reads the text, not the
+syntax tree, so a false positive costs a few bytes and a false negative a
+package that loads where it is imported, as before the list. It counts an
+import statement anywhere in the text (also in a string or a comment, across a
+backslash continuation, with non-ASCII names), a quoted name only as the
+argument of `importlib.import_module(...)`, `import_module(...)` or
+`__import__(...)` (other strings such as `"click"` are text), the words
+`matplotlib`, `pylab` and `mpl_toolkits`, and the names passed as `packages`. The worker adds
+each package's dependencies from the lock it serves, so numpy alone does not
+bring matplotlib, networkx does. HTML only; other formats add nothing.
+
+The page worker reads the list in `CTMWorker.page` (below). The packages of the
+group named by `pagePackages: "<group>"` (or by the page-wide
+`globalThis.__ctmPagePackages`, which the component with the Run buttons sets
+before any worker starts, and which wins) become `background.optional` (stage 2,
+after the required packages and `background.run`: the component's Run waits for
+them); all the others become `background.late`, loaded after stage 2 in the
+background. Without a group (`pagePackages: true`, a page whose components only
+have Checks) the whole list is stage 2. Only packages the served lock has, best effort: a download that
+fails is a warning in the console that names the file, not a failure, and the
+other packages go on. A Check or Run that needs a file under way takes part in
+its download. `CTMWorker.page({pagePackages: false})` ignores the list
+(pyodide-interaktiv's `preload-packages: true` and `false`). Private workers
+(`CTMWorker.start({publish: false})`) never get it.
+
 ### ctm.checkers
 
 ctm-checkers, the Python checker library of CTM Assessment, is a folder of
@@ -535,6 +584,40 @@ operation's promise when asynchronous; callers can observe restart failures.
   checker call is not retried or cleaned up through additional Python calls.
 - `_ctm_guard`'s snapshot keeps the modules named `_ctm_…` and
   `ctm_checkers…`: a checker that removes them is undone after its call.
+- Two forms of the guard (`_ctm_guard`, Python: `snapshot(learner=False)` and `restore(state)`):
+  - `snapshot()` is the cheap form around every checker call (about 0.5 ms). It keeps the builtins (also
+    `input`), the streams and hooks, the recursion limit, `sys.path`, the working directory and the guard's own
+    modules, and puts them back.
+  - `snapshot(True)` is for a run of learner code (py-exercise uses it): about 5.5 ms with numpy, sympy,
+    matplotlib and pandas loaded, about 2 ms without them, and about 30 ms once per page for the install. It also puts back, each item on its own: the attributes of
+    `_ctm_*` and `ctm_checkers*` modules and of `math` and `cmath`; `random`'s stream (the run starts from a fresh seed from the system, so consecutive runs differ and a `seed(1)` of the run does not reach the next run; the page's own state is put back afterwards); the warning filters;
+    `sys.argv`, `sys.tracebacklimit`, `sys.set_int_max_str_digits`, `os.environ`; the gc flag, thresholds and debug
+    flags; the trace and profile functions; the handlers of SIGINT, SIGTERM, SIGHUP, SIGQUIT, SIGUSR1/2, SIGALRM,
+    SIGPIPE and SIGCHLD; what the run registered with `atexit.register` (it is unregistered; a function that was
+    registered before the run as well is unregistered too, and a callback registered by another route stays);
+    the working folder and its files (new files and folders are removed, changed or deleted ones written back; at most
+    2000 entries and 32 MiB in total, 8 MiB per file; unchanged files are recognised by size and modification time
+    and not read; above the budget the files are not kept and the guard records that); the learner's own modules in
+    `sys.modules` (a file under the working folder that is not under `sys.prefix`, the standard library or a folder
+    that was on `sys.path` before the run, or a module made by hand without a spec; not when the working folder is
+    `/`; compiled extensions' `cython_runtime` and `_cython_*` helpers stay); and, only if already imported (the
+    guard imports nothing), numpy's error state, print options and legacy random generator (`np.random.seed`; the same as `random`),
+    pandas' options, matplotlib's figures and `rcParams` (not the backend), sympy's printing settings, the decimal
+    context and the root logger. A library first imported during the run is put back to its defaults.
+  - The module attribute `LEARNER_SNAPSHOT` is `True` in a guard that has `snapshot(True)`: a caller tests for it
+    (an older ctm-libs lacks it; py-exercise then uses `snapshot()`), it does not catch a `TypeError`.
+  - `FAILED` lists the items that failed in the latest run of learner code (`"snapshot:files MemoryError: ..."`,
+    `"restore:environ ..."`), `SKIPPED` what was skipped on purpose (`"files: ..."`). One item that fails does not stop
+    the others, and nothing is swallowed without a record.
+  - Out of scope: the attributes of other standard modules (`json`, `string`, `time`, ...) and of classes, and
+    files above the budget. A file or module that the learner replaces after the snapshot with the same size and
+    modification time is not seen.
+- **Not a security boundary.** The guard undoes the accidents of normal work (setting `math.pi`, `random.seed`,
+  `np.random.seed`, `sys.setrecursionlimit`, writing files, leaving figures open). Learner code that runs in the same
+  interpreter as the checkers (py-exercise, or a pyodide-interaktiv cell, on the page of a math-exercise check) can
+  still defeat it deliberately, for instance by patching a function the guard does not look at, or the guard itself.
+  A verdict from such a page is the learner's self-check, not evidence. A full page reload starts a fresh
+  interpreter; saved answers and verdicts stay in browser storage.
 - `scriptURL` is the runtime script's own URL on a page (for a worker that
   loads it with `importScripts`); a worker loads ctm-checkers.js the same
   way before `ensureCheckers`, so the install and the calls use the worker's
@@ -577,7 +660,10 @@ const started = CTMWorker.start({
   packages: [],                 // stage 1: micropip in CDN mode; subset loadPackage in local mode
   background: {                 // stage 2: never in a check's way (below)
     packages: ['pyodide_http', 'micropip', 'matplotlib'],
+    optional: [],               // best effort, only what the lock has; the page worker adds the packages of pagePackages' group (ctm.python)
+    late: [],                   // best effort, after stage 2, in the background: the page's other packages (ctm.python)
     run: 'import pyodide_http\npyodide_http.patch_all()'},
+  pagePackages: true,           // page(): false leaves out the page's packages; a component name: that group's go to stage 2, the rest late; true: all in stage 2
   plugin: SOURCE,               // worker-side code: registerPlugin(api => ({commands: {runCell: async msg => ...}, stage1: 'Python'}))
   commands: {runCell: ['code', 'wantPickle']},   // the plugin's commands on the proxy, with their arguments
   messages: {loading, initPackages, extraPackages},   // status texts, in the page's language
@@ -856,8 +942,11 @@ document metadata. There are no bundled provider presets.
 
 Call `AIFeedback.openSettings()` to open the single shared settings panel.
 The same cogwheel beside every activity opens one dialog. Base URL, model,
-key and mode are shared across all pages on the same browser origin through
-one localStorage record by default; session storage is optional. Separate
+key and mode are kept in the browser tab (sessionStorage) by default; with
+`storage: local`, or "Remember on this device" in the dialog, they are shared
+across all pages on the same browser origin through one localStorage record. A record that an
+earlier version saved there is still read and used: the migration is passive, nothing moves or deletes
+it until the learner saves the dialog again (with "This tab" the stored copy is removed). Separate
 domains cannot share browser storage. Legacy configurations are offered as
 explicit import choices, never silently combined. Supported initial UI languages: English, German, Norwegian Bokmål
 and Spanish; explanation languages remain unrestricted.

@@ -5,7 +5,7 @@ function local(pyodide, plugin = '') {
   const net = W.fakeNet({packages: {'pyodide-http': {}, sympy: {}}});
   const warnings = [];
   const worker = W.workerContext({pyodide, plugin, globals: {
-    fetch: net.fetch, URL,
+    fetch: net.fetch, URL, AbortController,
     console: {...console, warn: (...args) => warnings.push(args.join(' '))}
   }});
   return {worker, warnings};
@@ -47,4 +47,30 @@ test('a silently missing required package also fails init with its name', async 
   await worker.init({assetsMode: 'local', packages: ['sympy']});
   assert.equal(worker.result(0).type, 'error');
   assert.equal(worker.result(0).message, 'sympy: not installed');
+});
+
+test('M3: local stage 1 fetches and verifies the wheels first and keeps them in the Cache Storage, so a second runtime need not download them again', async () => {
+  const crypto = require('node:crypto');
+  const net = W.fakeNet({packages: {'pyodide-http': {size: 1500}, numpy: {size: 2600}}});
+  for (const [name, entry] of Object.entries(net.lockJSON.packages)) {
+    entry.sha256 = crypto.createHash('sha256').update(Buffer.alloc({'pyodide-http': 1500, numpy: 2600}[name] || 0)).digest('hex');
+  }
+  const worker = W.workerContext({pyodide: (ctx, fake) => ({loadPackage: async names => {
+    for (const name of [].concat(names)) {
+      const response = await ctx.fetch(new URL(name.replace('-', '_') + '-1.0-py3-none-any.whl', 'https://cdn.example/pyodide/'), {integrity: 'sha256-x'});
+      await response.arrayBuffer();
+      fake.loadedPackages[name] = 'default channel';
+    }
+  }}), globals: {fetch: net.fetch, URL, AbortController, console: {...console, warn() {}}}});
+  worker.context.Response = Response;
+  worker.context.crypto = globalThis.crypto;
+  const kept = new Map();
+  worker.context.caches = {open: async () => ({match: async url => kept.get(url), put: async (url, response) => { kept.set(url, response); }})};
+  worker.ctx.fetch = (...args) => worker.context.fetch(...args);
+  await worker.init({assetsMode: 'local', packages: ['numpy']});
+  assert.equal(worker.result(0).type, 'result', worker.result(0).message);
+  assert.equal(kept.size, 1, 'numpy is kept for the second runtime');
+  // R4: from the page's own origin each wheel is one whole-file GET: no HEAD, no byte ranges (an exam page's start is not slower), and loadPackage asks for none.
+  const wheelRequests = net.log.filter(entry => entry.file.endsWith('.whl'));
+  assert.deepEqual(wheelRequests.map(entry => [entry.file, entry.method, entry.range || null]), [['numpy-1.0-py3-none-any.whl', 'GET', null]]);
 });
