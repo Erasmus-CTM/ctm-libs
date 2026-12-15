@@ -8,8 +8,11 @@
   (`data-sized="true"`), and then the toolbar sticks to its top. Tests: `tests/browser/parsons-toolbar.mjs` (every mode with typeset items,
   after placing and moving items to the bottom; a fixed-height box), `tests/parsons-input.test.cjs`. The existing browser test waits a frame
   after a resize before it looks for sideways page scroll (the narrow layout follows the resize one frame later). pyodide-interaktiv's
-  synced copy of this file needs a re-sync later.
 
+
+- **CI tests against the current `main` of ctm-checkers** (no behaviour change). `tests/pins.json` is removed: `test.yml` checks out ctm-checkers and the umbrella's
+  `tools/ci/review-dependencies.py` at `main`, so a merge in ctm-checkers no longer needs a re-pin pull request here. A head commit's `CTM-Review-Refs` trailer
+  still selects another ctm-checkers commit for a coordinated change. The run logs the resolved commits in its step summary. `tests/ci-follow-main.test.cjs` keeps this in step.
 - **Notices** (no behaviour change). `_extensions/ctm-libs/NOTICE` lists every vendored or derived file the extension contains with its upstream
   file, copyright line, licence statement and pin (coi-serviceworker.js, Sortable.js, the packages bundled in `anthropic-sdk.js`, the assets that a
   build copies in). `_extensions/ctm-libs/LICENSES/` holds the licence texts that were missing: MIT for coi-serviceworker (Guido Zuidhof),

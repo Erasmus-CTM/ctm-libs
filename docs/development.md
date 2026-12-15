@@ -46,13 +46,12 @@ and evaluates Lua against it.
 
 The ctm-checkers tests (`tests/checkers-*.test.cjs`: installs and calls in
 Pyodide 0.28.3, the `pyodide` package of `package.json`; the render
-fixture) use ctm-checkers at the commit in `tests/pins.json`, checked out
+fixture) use the current `main` of ctm-checkers, checked out
 into `_ctm-checkers-source` (or `CTM_CHECKERS_SOURCE`); without it they are
 skipped locally:
 
 ```sh
 git clone https://github.com/Erasmus-CTM/ctm-checkers _ctm-checkers-source
-git -C _ctm-checkers-source checkout <ctm-checkers commit in tests/pins.json>
 ```
 
 They load SymPy into Pyodide from jsDelivr; `PYODIDE_PACKAGES=<folder>`
@@ -60,10 +59,13 @@ loads it from a folder with the wheels of Pyodide's lock file instead.
 
 CI (`.github/workflows`):
 
-- `test.yml`: the checks above, with ctm-checkers at the commit in
-  `tests/pins.json` (a head commit's `CTM-Review-Refs` trailer can name
-  another for review, read by the umbrella's
-  `tools/ci/review-dependencies.py` at the pinned umbrella commit);
+- `test.yml`: the checks above, with ctm-checkers (and the umbrella's
+  `tools/ci/review-dependencies.py`) at the current `main`: ctm-libs pins no
+  other Erasmus-CTM repository. The run logs the commits it resolved in its
+  step summary ("Dependency commits"). For a coordinated change, a head
+  commit's `CTM-Review-Refs` trailer
+  (`CTM-Review-Refs: {"ctm-checkers": "<40-digit sha>"}`) names another
+  ctm-checkers commit, which the run then tests instead of `main`;
 - `example.yml`: renders `example.qmd`;
 - `browser.yml`: the runtime loads Pyodide from jsDelivr in Chromium; the
   page's interface (`tests/browser/ui.mjs`: links into tabs and reveals, the
