@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The example-source panel shows a dot-form exercise as the author wrote it** (display only). `_filters/example-source.lua` already took a block with the class `math-exercise` or `py-exercise` but showed it as `{math-exercise}`; it now shows the whole opening line (`{.math-exercise}`, `{#q .py-exercise}`). `{pyodide-python}` and the older form are shown as before.
 - **`ctm-assessment: strict: true` turns warnings into errors.** With it, every warning that a CTM filter raises through `quarto.log.warning`
   is still printed, and the render then stops after the last filter (`ctm-libs-end`) with one message that lists them all. Unknown keys are
   reported only under `ai-feedback:` and `ctm-assessment:`, so a misspelled key there cannot pass unnoticed; an unknown `#|` option of a
