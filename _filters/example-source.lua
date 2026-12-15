@@ -36,8 +36,20 @@ end
 local function code(el)
   if not quarto.doc.is_format('html') then return end
   local opening
+  -- The panel shows the opening the author wrote: `{.math-exercise}` / `{.py-exercise}` (dot form, with the id, other classes and
+  -- attributes of the fence line) or the older `{math-exercise}`; `{pyodide-python}` stays as the pyodide extension spells it.
   for _, name in ipairs({'math-exercise','py-exercise','pyodide-python'}) do
-    if el.classes:includes('{'..name..'}') or el.classes:includes(name) then opening='{'..name..'}' end
+    if el.classes:includes('{'..name..'}') then opening='{'..name..'}'
+    elseif el.classes:includes(name) then
+      if name=='pyodide-python' then opening='{'..name..'}'
+      else
+        local args={}
+        if el.identifier~='' then table.insert(args,'#'..el.identifier) end
+        for _,class in ipairs(el.classes) do table.insert(args,'.'..class) end
+        for key,value in pairs(el.attributes) do table.insert(args,key..'="'..tostring(value):gsub('"','\\"')..'"') end
+        opening='{'..table.concat(args,' ')..'}'
+      end
+    end
   end
   local jsx=el.classes:includes('jsxgraph')
   if jsx then
