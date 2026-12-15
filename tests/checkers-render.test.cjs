@@ -4,7 +4,7 @@
 // environment, the API check, and the page script as the HTML dependency
 // "ctm-checkers". A development version's dependency path holds a `+`
 // (site_libs/quarto-contrib/ctm-checkers-X.Y.Z.devN+<sha8>/): the script is
-// served from it. Uses the ctm-checkers commit in tests/pins.json
+// served from it. Uses the current ctm-checkers main
 // (CTM_CHECKERS_SOURCE, default _ctm-checkers-source).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), http = require('node:http'), path = require('node:path');
 const {spawnSync} = require('node:child_process');
@@ -14,11 +14,11 @@ const source = path.resolve(C.repository, process.env.CTM_CHECKERS_SOURCE || '_c
 const folder = path.join(source, '_extensions', 'ctm-checkers');
 const haveCheckers = fs.existsSync(path.join(folder, 'checkers.json'));
 const skip = !C.hasQuarto ? 'Quarto required'
-  : haveCheckers || process.env.CI ? false : 'needs ctm-checkers (tests/pins.json) in _ctm-checkers-source or CTM_CHECKERS_SOURCE';
+  : haveCheckers || process.env.CI ? false : 'needs ctm-checkers in _ctm-checkers-source or CTM_CHECKERS_SOURCE';
 const INSTALL = 'quarto add https://erasmus-ctm.github.io/ctm-assessment/ctm-assessment.tar.gz';
 
 async function withProject(setup, files, run) {
-  assert.ok(haveCheckers, 'ctm-checkers is missing: check out the commit of tests/pins.json into ' + source);
+  assert.ok(haveCheckers, 'ctm-checkers is missing: check out ctm-checkers main into ' + source);
   const dir = fs.realpathSync(C.tempdir('ctm-checkers-'));
   try {
     C.install(dir); C.installProbe(dir);
@@ -92,7 +92,7 @@ test('the package layout: manifest, wheel, environment, API check and the page s
 test('the STACK engine\'s part: its wheel after the first on PYTHONPATH and its page script after ctm-checkers.js', {skip}, async () => {
   const expected = manifest();
   const stack = expected.parts && expected.parts.stack;
-  assert.ok(stack, 'ctm-checkers 0.2 or later (tests/pins.json) has parts.stack');
+  assert.ok(stack, 'ctm-checkers 0.2 or later has parts.stack');
   await withProject((dir) => {
     C.installPackage(dir);
     fs.cpSync(folder, path.join(dir, '_extensions', 'ctm-checkers'), {recursive: true});
