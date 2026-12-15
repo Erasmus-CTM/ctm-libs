@@ -3,10 +3,10 @@
 ## Unreleased
 
 - **The install command that error messages print uses the `.zip`.** `quarto add .../ctm-assessment.tar.gz` fails on Windows (Quarto unpacks
-  every downloaded archive as a ZIP there), so the messages of `ctm.checkers`, the bootstrap (`bootstrap/ctm-bootstrap.lua`, which every
-  component copies byte for byte) and the AI feedback template, and `docs/api.md`, now print `quarto add
-  https://erasmus-ctm.github.io/ctm-assessment/ctm-assessment.zip`, the same files. Tests: `tests/checkers-render.test.cjs`,
-  `tests/bootstrap-render.test.cjs`.
+  every downloaded archive as a ZIP there), so the messages of `ctm.checkers` and the AI feedback template now print `quarto add
+  https://erasmus-ctm.github.io/ctm-assessment/ctm-assessment.zip`, the same files. Test: `tests/checkers-render.test.cjs`.
+  The bootstrap (`bootstrap/ctm-bootstrap.lua`, which every component copies byte for byte) keeps the `.tar.gz` hint for now (the `.tar.gz` is still
+  published); its hint moves to the `.zip` together with pyodide-interaktiv's copy later.
 - **Unknown-option and loose-value warnings say what happens now.** They ended with "this becomes an error in CTM Assessment 1.0", a
   promise of a change that is not planned. An unknown `ai-feedback` or `ctm-assessment` option now warns "... is ignored. Known options: ...",
   and a loosely accepted value warns "...; using <default>.". Behaviour is unchanged. Tests: `tests/policy-keys-render.test.cjs`,
