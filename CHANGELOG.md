@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **CI tests against the current `main` of ctm-checkers** (no behaviour change). `tests/pins.json` is removed: `test.yml` checks out ctm-checkers and the umbrella's
+  `tools/ci/review-dependencies.py` at `main`, so a merge in ctm-checkers no longer needs a re-pin pull request here. A head commit's `CTM-Review-Refs` trailer
+  still selects another ctm-checkers commit for a coordinated change. The run logs the resolved commits in its step summary. `tests/ci-follow-main.test.cjs` keeps this in step.
 - **Notices** (no behaviour change). `_extensions/ctm-libs/NOTICE` lists every vendored or derived file the extension contains with its upstream
   file, copyright line, licence statement and pin (coi-serviceworker.js, Sortable.js, the packages bundled in `anthropic-sdk.js`, the assets that a
   build copies in). `_extensions/ctm-libs/LICENSES/` holds the licence texts that were missing: MIT for coi-serviceworker (Guido Zuidhof),

@@ -22,18 +22,17 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Pinned commits (tests/pins.json)
-        id: pins
-        run: jq -r 'to_entries[] | select(.value | type == "object") | "\(.key)=\(.value.commit)"' tests/pins.json >> "$GITHUB_OUTPUT"
-      - name: The umbrella's review-dependencies script
+      # Components do not pin each other: the dependencies are the current main of their repositories.
+      # A head commit's CTM-Review-Refs trailer names other commits for a coordinated change.
+      - name: The umbrella's review-dependencies script (main)
         uses: actions/checkout@v7
         with:
           repository: Erasmus-CTM/ctm-assessment
-          ref: ${{ steps.pins.outputs['ctm-assessment'] }}
+          ref: main
           path: _ci/ctm-assessment
           sparse-checkout: tools/ci
           persist-credentials: false
-      - name: Select explicit review dependencies (main keeps the pins)
+      - name: Select explicit review dependencies (main of each dependency by default)
         id: review
         env:
           REVIEW_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -42,9 +41,17 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: Erasmus-CTM/ctm-checkers
-          ref: ${{ steps.review.outputs['ctm-checkers'] || steps.pins.outputs['ctm-checkers'] }}
+          ref: ${{ steps.review.outputs['ctm-checkers'] || 'main' }}
           path: _ctm-checkers-source
           persist-credentials: false
+      - name: Dependency commits this run resolved
+        run: |
+          {
+            echo '### Dependency commits'
+            echo "- ctm-checkers: $(git -C _ctm-checkers-source rev-parse HEAD)"
+            echo "- ctm-assessment (tools/ci): $(git -C _ci/ctm-assessment rev-parse HEAD)"
+            echo "- review refs: $CTM_REVIEW_REFS"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - run: python -m pip install 'PyYAML>=6'
       - name: numpy, sympy, matplotlib and pandas (tests/guard-restore.test.cjs runs the guard against them)
         run: python -m pip install numpy sympy matplotlib pandas

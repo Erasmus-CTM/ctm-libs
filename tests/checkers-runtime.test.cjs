@@ -6,7 +6,7 @@
 // the call once when the call text failed before ctm-checkers' call took the
 // request, and removes the request and its names; a runtime that was stopped
 // or restarted gets no further call. The first tests use fake runtimes; the
-// others run Pyodide 0.28.3 with the ctm-checkers commit in tests/pins.json
+// others run Pyodide 0.28.3 with the current ctm-checkers main
 // (CTM_CHECKERS_SOURCE, default _ctm-checkers-source).
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -466,7 +466,7 @@ const checkersFolder = path.join(checkersSource, '_extensions', 'ctm-checkers');
 const haveCheckers = fs.existsSync(path.join(checkersFolder, 'checkers.json'));
 // In CI the checkout must be there; elsewhere the tests say what they need.
 const skipPyodide = haveCheckers ? false
-  : (process.env.CI ? false : 'needs ctm-checkers (tests/pins.json) in _ctm-checkers-source or CTM_CHECKERS_SOURCE');
+  : (process.env.CI ? false : 'needs ctm-checkers in _ctm-checkers-source or CTM_CHECKERS_SOURCE');
 
 let pyodide;
 async function realPyodide() {
@@ -509,7 +509,7 @@ test('the runtime and the tests use the same Pyodide version', () => {
 });
 
 test('Pyodide: ctm-checkers installs through globals.set and runPythonAsync only, and grades', { skip: skipPyodide, timeout: 600000 }, async () => {
-  assert.ok(haveCheckers, 'ctm-checkers is missing: check out the commit of tests/pins.json into ' + checkersSource);
+  assert.ok(haveCheckers, 'ctm-checkers is missing: check out ctm-checkers main into ' + checkersSource);
   const py = await realPyodide();
   const { R, manifest, context } = pageWithCheckers();
   const proxy = proxyOf(py);
@@ -569,7 +569,7 @@ const CUSTOM = { response: { kind: 'expressions', raw: ['x+1'], inputs: {} }, va
   checker: 'def check(response, symbols):\n    return {"correct": response["expressions"][0] == symbols["x"] + 1}\n' };
 
 test('Pyodide: learner code that deletes or overwrites the installed wheel breaks no later call (the whole library is loaded at install)', { skip: skipPyodide, timeout: 600000 }, async () => {
-  assert.ok(haveCheckers, 'ctm-checkers is missing: check out the commit of tests/pins.json into ' + checkersSource);
+  assert.ok(haveCheckers, 'ctm-checkers is missing: check out ctm-checkers main into ' + checkersSource);
   const py = await realPyodide();
   const { R, context } = pageWithCheckers();
   const proxy = proxyOf(py);
@@ -602,7 +602,7 @@ test('Pyodide: learner code that deletes or overwrites the installed wheel break
 });
 
 test('Pyodide: with sys.tracebacklimit = 0 (no traceback in errors) a rejected answer stops nothing, a removed library is installed again; and after the learner undoes it', { skip: skipPyodide, timeout: 600000 }, async () => {
-  assert.ok(haveCheckers, 'ctm-checkers is missing: check out the commit of tests/pins.json into ' + checkersSource);
+  assert.ok(haveCheckers, 'ctm-checkers is missing: check out ctm-checkers main into ' + checkersSource);
   const py = await realPyodide();
   const { R, context } = pageWithCheckers();
   const proxy = proxyOf(py);
@@ -635,7 +635,7 @@ test('Pyodide: with sys.tracebacklimit = 0 (no traceback in errors) a rejected a
 });
 
 test('Pyodide: in a worker (importScripts), the same install and call', { skip: skipPyodide, timeout: 600000 }, async () => {
-  assert.ok(haveCheckers, 'ctm-checkers is missing: check out the commit of tests/pins.json into ' + checkersSource);
+  assert.ok(haveCheckers, 'ctm-checkers is missing: check out ctm-checkers main into ' + checkersSource);
   const py = await realPyodide();
   const { R, manifest } = pageWithCheckers({ worker: true });
   assert.equal(R.scriptURL, undefined);
@@ -646,9 +646,9 @@ test('Pyodide: in a worker (importScripts), the same install and call', { skip: 
 });
 
 test('Pyodide: stack-sympy\'s worker: both page scripts, the STACK engine installed and loaded once, its calls', { skip: skipPyodide, timeout: 600000 }, async () => {
-  assert.ok(haveCheckers, 'ctm-checkers is missing: check out the commit of tests/pins.json into ' + checkersSource);
+  assert.ok(haveCheckers, 'ctm-checkers is missing: check out ctm-checkers main into ' + checkersSource);
   const manifest = JSON.parse(fs.readFileSync(path.join(checkersFolder, 'checkers.json'), 'utf8'));
-  assert.ok(manifest.parts && manifest.parts.stack, 'ctm-checkers 0.2 or later (tests/pins.json) has parts.stack');
+  assert.ok(manifest.parts && manifest.parts.stack, 'ctm-checkers 0.2 or later has parts.stack');
   const py = await realPyodide();
   const context = vm.createContext({ setTimeout, clearTimeout, WeakMap, Promise });
   context.importScripts = (...files) => { for (const file of files) vm.runInContext(fs.readFileSync(file, 'utf8'), context); };
@@ -679,7 +679,7 @@ test('Pyodide: stack-sympy\'s worker: both page scripts, the STACK engine instal
 // (the question and variant as the card holds them).
 function pageWithStack() {
   const manifest = JSON.parse(fs.readFileSync(path.join(checkersFolder, 'checkers.json'), 'utf8'));
-  assert.ok(manifest.parts && manifest.parts.stack, 'ctm-checkers 0.2 or later (tests/pins.json) has parts.stack');
+  assert.ok(manifest.parts && manifest.parts.stack, 'ctm-checkers 0.2 or later has parts.stack');
   const context = vm.createContext({ setTimeout, clearTimeout, WeakMap, Promise });
   for (const file of [path.join(ctmLibs.library, 'runtime', 'pyodide-runtime.js'), path.join(checkersFolder, manifest.script),
     path.join(checkersFolder, manifest.parts.stack.script)]) vm.runInContext(fs.readFileSync(file, 'utf8'), context);
@@ -703,7 +703,7 @@ async function stackRequest(py) {
 // ctm-checkers' own install replaces the package, the STACK engine installed
 // before included, and the runtime must install that again.
 test('Pyodide: ctm-checkers and its STACK engine in one runtime, in every order, and a repeated failed math call', { skip: skipPyodide, timeout: 900000 }, async () => {
-  assert.ok(haveCheckers, 'ctm-checkers is missing: check out the commit of tests/pins.json into ' + checkersSource);
+  assert.ok(haveCheckers, 'ctm-checkers is missing: check out ctm-checkers main into ' + checkersSource);
   const py = await realPyodide();
   const request = await stackRequest(py);
   const REMOVE = 'import sys\nfor name in [n for n in sys.modules if n == "ctm_checkers" or n.startswith("ctm_checkers.")]:\n    del sys.modules[name]\n'
@@ -736,7 +736,7 @@ test('Pyodide: ctm-checkers and its STACK engine in one runtime, in every order,
 // the review's case (the STACK engine, then ctm-checkers, then a STACK call,
 // together): no call may run while an install replaces the package.
 test('Pyodide: direct installs and calls of ctm-checkers and its STACK engine in one runtime, in every order', { skip: skipPyodide, timeout: 1800000 }, async () => {
-  assert.ok(haveCheckers, 'ctm-checkers is missing: check out the commit of tests/pins.json into ' + checkersSource);
+  assert.ok(haveCheckers, 'ctm-checkers is missing: check out ctm-checkers main into ' + checkersSource);
   const py = await realPyodide();
   const request = await stackRequest(py);
   const expected = { 'install STACK': 'installed', 'install ctm-checkers': 'installed', 'STACK call': '1', 'math call': 'correct' };
