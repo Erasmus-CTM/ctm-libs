@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Drag-and-drop input: the layout button cannot scroll out of view.** The input's box scrolled itself (`overflow: auto`), so when its
+  content was taller than the box the "Switch layout" button and the keyboard help at its top scrolled away and only a sliver of the button
+  showed. The box now grows with its content and does not scroll; only an author's fixed `height` or `aspectRatio` makes it a scrolling box
+  (`data-sized="true"`), and then the toolbar sticks to its top. Tests: `tests/browser/parsons-toolbar.mjs` (every mode with typeset items,
+  after placing and moving items to the bottom; a fixed-height box), `tests/parsons-input.test.cjs`. The existing browser test waits a frame
+  after a resize before it looks for sideways page scroll (the narrow layout follows the resize one frame later). pyodide-interaktiv's
+
+
 - **CI tests against the current `main` of ctm-checkers** (no behaviour change). `tests/pins.json` is removed: `test.yml` checks out ctm-checkers and the umbrella's
   `tools/ci/review-dependencies.py` at `main`, so a merge in ctm-checkers no longer needs a re-pin pull request here. A head commit's `CTM-Review-Refs` trailer
   still selects another ctm-checkers commit for a coordinated change. The run logs the resolved commits in its step summary. `tests/ci-follow-main.test.cjs` keeps this in step.

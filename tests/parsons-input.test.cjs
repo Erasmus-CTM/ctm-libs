@@ -119,7 +119,16 @@ test('the specification is checked: sizes, lengths, headers and options', () => 
     assert.equal(ok.wrap.style.getPropertyValue('--ctm-parsons-width'), '80%');
     assert.equal(ok.wrap.style.getPropertyValue('--ctm-parsons-item-height'), '60px');
     assert.equal(ok.wrap.dataset.orientation, 'row');
+    assert.equal(ok.wrap.dataset.sized, 'true', 'a fixed height makes the box a scrolling one (its toolbar sticks)');
   } finally { ok.dom.window.close(); }
+  for (const spec of [{}, {width: '80%'}]) {
+    const plain = page(spec);
+    try { assert.equal(plain.wrap.hasAttribute('data-sized'), false, 'a box that grows with its content does not scroll: ' + JSON.stringify(spec)); }
+    finally { plain.dom.window.close(); }
+  }
+  const css = fs.readFileSync(path.join(C.library, 'ui/ctm-parsons-input.css'), 'utf8');
+  assert.match(css, /\.ctm-parsons \{[^}]*overflow: visible;/, 'by default the box grows and does not scroll itself');
+  assert.match(css, /\.ctm-parsons\[data-sized="true"\] \{ overflow: auto; \}/);
 });
 
 test('the strict reader refuses what the widget cannot have written', () => {
