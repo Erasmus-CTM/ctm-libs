@@ -2,10 +2,12 @@
 
 ## Unreleased
 
-- **`ctm-assessment: strict: true` turns warnings into errors.** With it, every warning that a CTM filter logs is still printed, and the
-  render then stops after the last filter (`ctm-libs-end`) with one message that lists them all. Use it in CI and for AI agents, so a typo
-  in an option name cannot pass unnoticed. It needs the package's filter list (`filters: [ctm-assessment]`) and stops with a clear message
-  without it. Any level can set it (project, profile, folder or page). Tests: `tests/strict-render.test.cjs` (the unknown-option warnings
+- **`ctm-assessment: strict: true` turns warnings into errors.** With it, every warning that a CTM filter raises through `quarto.log.warning`
+  is still printed, and the render then stops after the last filter (`ctm-libs-end`) with one message that lists them all. Unknown keys are
+  reported only under `ai-feedback:` and `ctm-assessment:`, so a misspelled key there cannot pass unnoticed; an unknown `#|` option of a
+  component, or an unknown key under a component's own section, is reported only if that component warns about it. A warning that a filter
+  writes straight to stderr is not covered. Use it in CI and for AI agents.
+  It needs the package's filter list (`filters: [ctm-assessment]`) and stops with a clear message without it. Any level can set it (project, profile, folder or page). Tests: `tests/strict-render.test.cjs` (the unknown-option warnings
   stop the render and are all named; a page without warnings builds; a wrong value and a missing last filter are reported).
 - **`options.yml` lists every `ai-feedback:` and `ctm-assessment:` setting** in one file next to the extension, with its type, allowed values,
   default, a one-sentence description and an example. The documentation tables are generated from it. `tests/test_options.py` compares it
