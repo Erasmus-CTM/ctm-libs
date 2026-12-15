@@ -30,7 +30,7 @@ The bootstrap
 1. requires the CTM Assessment package: a `ctm-assessment` extension next to
    the component (the package layout) or in the project's `_extensions`
    (also under an owner folder). Without it the render stops with
-   `Install CTM Assessment: quarto add https://erasmus-ctm.github.io/ctm-assessment/ctm-assessment.tar.gz`.
+   `Install CTM Assessment: quarto add https://erasmus-ctm.github.io/ctm-assessment/ctm-assessment.zip`.
    Component development builds and component CI set `CTM_COMPONENT_DEV=1`
    to build against a ctm-libs installation without the package. With
    `standalone` the package is not required;

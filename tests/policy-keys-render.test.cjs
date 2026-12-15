@@ -1,7 +1,7 @@
 // Decision-sheet rows A1-A4 and A7 for the settings of ctm-libs:
 // credentials stop the render in every CTM section (A1); policy-files adds up
 // and policy selects, with the old keys as deprecated aliases (A2); unknown
-// options warn, naming 1.0 (A3, A7: version is unknown); the storage default
+// options warn and are ignored (A3, A7: version is unknown); the storage default
 // stays local (A4).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const C = require('./helpers/ctm-libs.cjs');
@@ -94,14 +94,14 @@ test('A2: the deprecated keys keep their meaning, warn once per setting, and giv
   }
 }));
 
-test('A3/A7: unknown options, version among them, warn and name CTM Assessment 1.0', {skip}, () => withProject({
+test('A3/A7: unknown options, version among them, warn and are ignored', {skip}, () => withProject({
   '_quarto.yml': project(['page.qmd'], 'ai-feedback:\n  version: 1\nctm-assessment:\n  python-preload: idle\n'),
   'page.qmd': page('ai-feedback:\n  modle: typo\n'),
 }, dir => {
   const r = C.render(dir);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stderr, /ai-feedback: unknown option version \(_quarto\.yml\) is ignored; this becomes an error in CTM Assessment 1\.0\. Known options: mode, storage, base-url, model, generator-model, ui-language, feedback-language, enabled, similar, without-ai, policy-files, policy, generation-policy\./);
-  assert.match(r.stderr, /ai-feedback: unknown option modle \(page\.qmd\) is ignored; this becomes an error in CTM Assessment 1\.0\./);
-  assert.match(r.stderr, /ctm-assessment: unknown option python-preload \(_quarto\.yml\) is ignored; this becomes an error in CTM Assessment 1\.0\. Known options: stop-after, lang, save, tab-links, modes, markdown-lint, progress, storage-key, export, assets, variants, exam\./);
+  assert.match(r.stderr, /ai-feedback: unknown option version \(_quarto\.yml\) is ignored\. Known options: mode, storage, base-url, model, generator-model, ui-language, feedback-language, enabled, similar, without-ai, policy-files, policy, generation-policy\./);
+  assert.match(r.stderr, /ai-feedback: unknown option modle \(page\.qmd\) is ignored\./);
+  assert.match(r.stderr, /ctm-assessment: unknown option python-preload \(_quarto\.yml\) is ignored\. Known options: stop-after, lang, save, tab-links, modes, markdown-lint, progress, storage-key, export, assets, variants, exam\./);
 }));
 

@@ -204,7 +204,7 @@ function keysOf(section: string) {
 }
 
 const CREDENTIAL = /^(api[-_]?key|apikey|key|token|secret|password|authorization)$/i;
-// A3: unknown options warn in 0.9 and become errors in CTM Assessment 1.0.
+// A3: an unknown option warns and is ignored.
 const UNKNOWN_IS_ERROR = false;
 const settings: Record<string, Record<string, Entry>> = {};
 
@@ -228,7 +228,7 @@ function credentials() {
 }
 function unknown(section: string, key: string, origin: string, known: string[]) {
   if (UNKNOWN_IS_ERROR) errors.push(section + ': unknown option ' + key + ' (' + origin + '). Known options: ' + known.join(', ') + '.');
-  else warnings.push(section + ': unknown option ' + key + ' (' + origin + ') is ignored; this becomes an error in CTM Assessment 1.0. Known options: ' + known.join(', ') + '.');
+  else warnings.push(section + ': unknown option ' + key + ' (' + origin + ') is ignored. Known options: ' + known.join(', ') + '.');
 }
 
 // --- ai-feedback ------------------------------------------------------------

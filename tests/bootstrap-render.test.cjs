@@ -5,7 +5,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const C = require('./helpers/ctm-libs.cjs');
 const skip = C.hasQuarto ? false : 'Quarto required';
-const INSTALL = /Install CTM Assessment: quarto add https:\/\/erasmus-ctm\.github\.io\/ctm-assessment\/ctm-assessment\.tar\.gz/;
+const INSTALL = /Install CTM Assessment: quarto add https:\/\/erasmus-ctm\.github\.io\/ctm-assessment\/ctm-assessment\.zip/;
 
 function page(filters = 'probe') {
   return '---\ntitle: t\nfilters: [' + filters + ']\n---\n' + C.probe('where', 'return {dir = ctm.dir, version = ctm.version, api = ctm.api}');

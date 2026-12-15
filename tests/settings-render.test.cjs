@@ -104,7 +104,7 @@ test('unknown options and invalid values are reported, never published or echoed
     page(dir, 'url.qmd', 'ai-feedback:\n  base-url: https://course:sk-proj-SECRET123@llm.example.edu/v1?api-key=sk-QUERYSECRET\n');
     const r = render(dir);
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stderr, /unknown option base_url \(bad\.qmd\) is ignored; this becomes an error in CTM Assessment 1\.0\./);
+    assert.match(r.stderr, /unknown option base_url \(bad\.qmd\) is ignored\./);
     assert.match(r.stderr, /mode \(bad\.qmd\) must be copy or api \(found "API"\)/);
     assert.match(r.stderr, /base-url https:\/\/llm\.example\.edu\/v1 \(url\.qmd\) contains a user name or password, contains a query/);
     assert.doesNotMatch(r.stderr + output(dir, 'url.qmd') + output(dir, 'bad.qmd'), /SECRET123|QUERYSECRET/);
