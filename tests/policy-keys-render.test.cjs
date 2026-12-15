@@ -102,6 +102,6 @@ test('A3/A7: unknown options, version among them, warn and are ignored', {skip},
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stderr, /ai-feedback: unknown option version \(_quarto\.yml\) is ignored\. Known options: mode, storage, base-url, model, generator-model, ui-language, feedback-language, enabled, similar, without-ai, policy-files, policy, generation-policy\./);
   assert.match(r.stderr, /ai-feedback: unknown option modle \(page\.qmd\) is ignored\./);
-  assert.match(r.stderr, /ctm-assessment: unknown option python-preload \(_quarto\.yml\) is ignored\. Known options: stop-after, lang, save, tab-links, modes, markdown-lint, progress, storage-key, export, assets, variants, exam\./);
+  assert.match(r.stderr, /ctm-assessment: unknown option python-preload \(_quarto\.yml\) is ignored\. Known options: stop-after, lang, save, tab-links, modes, markdown-lint, progress, storage-key, export, strict, assets, variants, exam\./);
 }));
 

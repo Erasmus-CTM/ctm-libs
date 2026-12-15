@@ -11,6 +11,15 @@
   promise of a change that is not planned. An unknown `ai-feedback` or `ctm-assessment` option now warns "... is ignored. Known options: ...",
   and a loosely accepted value warns "...; using <default>.". Behaviour is unchanged. Tests: `tests/policy-keys-render.test.cjs`,
   `tests/settings-render.test.cjs`, `tests/settings-probe-render.test.cjs`.
+- **`ctm-assessment: strict: true` turns warnings into errors.** With it, every warning that a CTM filter logs is still printed, and the
+  render then stops after the last filter (`ctm-libs-end`) with one message that lists them all. Use it in CI and for AI agents, so a typo
+  in an option name cannot pass unnoticed. It needs the package's filter list (`filters: [ctm-assessment]`) and stops with a clear message
+  without it. Any level can set it (project, profile, folder or page). Tests: `tests/strict-render.test.cjs` (the unknown-option warnings
+  stop the render and are all named; a page without warnings builds; a wrong value and a missing last filter are reported).
+- **`options.yml` lists every `ai-feedback:` and `ctm-assessment:` setting** in one file next to the extension, with its type, allowed values,
+  default, a one-sentence description and an example. The documentation tables are generated from it. `tests/test_options.py` compares it
+  with the key lists of `read-settings.ts` and the `ctm.settings.*` calls of the Lua files in both directions, and with the allowed values and
+  literal defaults of those calls, so a setting that is added, removed or changed without the file fails CI. No behaviour changes.
 
 - **Drag-and-drop input: the layout button cannot scroll out of view.** The input's box scrolled itself (`overflow: auto`), so when its
   content was taller than the box the "Switch layout" button and the keyboard help at its top scrolled away and only a sliver of the button
