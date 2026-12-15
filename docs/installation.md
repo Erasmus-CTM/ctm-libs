@@ -8,7 +8,7 @@ ctm-libs is the internal library of CTM Assessment and is installed with it.
 Authors install and list only the package:
 
 ```sh
-quarto add https://erasmus-ctm.github.io/ctm-assessment/ctm-assessment.tar.gz
+quarto add https://erasmus-ctm.github.io/ctm-assessment/ctm-assessment.zip
 ```
 
 ```yaml

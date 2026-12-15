@@ -6,7 +6,7 @@ page's interface and AI feedback (formerly the ai-feedback extension). It is bun
 Assessment, and course authors never install or list it themselves:
 
 ```sh
-quarto add https://erasmus-ctm.github.io/ctm-assessment/ctm-assessment.tar.gz
+quarto add https://erasmus-ctm.github.io/ctm-assessment/ctm-assessment.zip
 ```
 
 ```yaml
@@ -20,7 +20,7 @@ filters: [ctm-assessment]
 ## What it provides
 
 - **Settings, key by key.** One reader for every CTM section (`ai-feedback`,
-  `ctm-assessment`, `math-exercise`, `py-exercise`, `pyodide`) across `_quarto.yml`,
+  `ctm-assessment`, `math-exercise`, `py-exercise`, `pyodide`, `stack`) across `_quarto.yml`,
   profiles, `_quarto.yml.local`, `_metadata.yml` and the page, so a page that
   sets one option keeps the project's other options. Credentials in the
   metadata stop the render.
