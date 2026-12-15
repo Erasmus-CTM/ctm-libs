@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Drag-and-drop input: the layout button cannot scroll out of view.** The input's box scrolled itself (`overflow: auto`), so when its
+  content was taller than the box the "Switch layout" button and the keyboard help at its top scrolled away and only a sliver of the button
+  showed. The box now grows with its content and does not scroll; only an author's fixed `height` or `aspectRatio` makes it a scrolling box
+  (`data-sized="true"`), and then the toolbar sticks to its top. Tests: `tests/browser/parsons-toolbar.mjs` (every mode with typeset items,
+  after placing and moving items to the bottom; a fixed-height box), `tests/parsons-input.test.cjs`. The existing browser test waits a frame
+  after a resize before it looks for sideways page scroll (the narrow layout follows the resize one frame later). pyodide-interaktiv's
+  synced copy of this file needs a re-sync later.
+
 - **Notices** (no behaviour change). `_extensions/ctm-libs/NOTICE` lists every vendored or derived file the extension contains with its upstream
   file, copyright line, licence statement and pin (coi-serviceworker.js, Sortable.js, the packages bundled in `anthropic-sdk.js`, the assets that a
   build copies in). `_extensions/ctm-libs/LICENSES/` holds the licence texts that were missing: MIT for coi-serviceworker (Guido Zuidhof),

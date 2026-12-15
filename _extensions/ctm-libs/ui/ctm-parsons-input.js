@@ -292,6 +292,7 @@
       if (spec.clone) wrap.setAttribute('data-clone', 'true');
       if (spec.readonly) wrap.setAttribute('data-readonly', 'true');
       if (spec.width) wrap.style.setProperty('--ctm-parsons-width', spec.width);
+      if (spec.height || spec.aspectRatio) wrap.setAttribute('data-sized', 'true');
       if (spec.height) wrap.style.setProperty('--ctm-parsons-height', spec.height);
       if (spec.aspectRatio) wrap.style.setProperty('--ctm-parsons-aspect', spec.aspectRatio);
       if (spec.itemHeight) wrap.style.setProperty('--ctm-parsons-item-height', spec.itemHeight + 'px');

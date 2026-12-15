@@ -485,6 +485,7 @@ for (const name of browsers) {
 
     // the page does not scroll sideways at phone width
     await page.setViewportSize({width: 360, height: 800});
+    await page.waitForTimeout(200);   // the widget changes to the narrow layout one frame after the resize (the box no longer scrolls sideways meanwhile)
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), name + ': no horizontal page scroll');
     assert.deepEqual(outside, [], name + ': no request outside the page server');
     assert.deepEqual(problems, [], name + ': no console error');
