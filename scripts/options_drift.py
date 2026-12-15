@@ -36,14 +36,17 @@ class Rule:
     """A regular expression that finds option names in some files.
 
     `pattern` has one group named `key`. For `where='settings'`, `section` is
-    the metadata section the rule covers (or a group named `section`).
+    the metadata section the rule covers (or a group named `section`). A rule
+    with `key=` names the option itself: the pattern then finds a call that
+    reads that option without writing its name.
     """
 
-    def __init__(self, files, where, pattern, section=None):
+    def __init__(self, files, where, pattern, section=None, key=None):
         self.files = files
         self.where = where
         self.pattern = re.compile(pattern)
         self.section = section
+        self.key = key
 
 
 def load(path):
@@ -121,7 +124,8 @@ def collect(root, rules, exclude=()):
                     section = rule.section
                     if 'section' in found.groupdict() and found.group('section'):
                         section = found.group('section')
-                    reads.append(Read(rule.where, section, found.group('key'), str(path.relative_to(root)), _line(text, found.start())))
+                    name = rule.key or found.group('key')
+                    reads.append(Read(rule.where, section, name, str(path.relative_to(root)), _line(text, found.start())))
     return reads
 
 
