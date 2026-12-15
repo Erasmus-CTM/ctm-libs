@@ -72,6 +72,10 @@ CI (`.github/workflows`):
   switch, printing) on a rendered site, in Chromium, Firefox and WebKit.
   Locally: `node tests/browser/ui.mjs chromium firefox webkit` (Quarto and
   Playwright's browsers; `CHROMIUM_PATH` selects a local Chromium).
+  `browser.yml` runs only by hand (`workflow_dispatch`): its `confirmation`
+  input must be exactly `broad testing campaign`, or the authorization job
+  fails before any browser job starts. The native tests in `test.yml` stay
+  automatic.
 
 The CTM Assessment umbrella runs `npm test` here as well, against the
 package it builds.
