@@ -15,7 +15,7 @@ const folder = path.join(source, '_extensions', 'ctm-checkers');
 const haveCheckers = fs.existsSync(path.join(folder, 'checkers.json'));
 const skip = !C.hasQuarto ? 'Quarto required'
   : haveCheckers || process.env.CI ? false : 'needs ctm-checkers in _ctm-checkers-source or CTM_CHECKERS_SOURCE';
-const INSTALL = 'quarto add https://erasmus-ctm.github.io/ctm-assessment/ctm-assessment.tar.gz';
+const INSTALL = 'quarto add https://erasmus-ctm.github.io/ctm-assessment/ctm-assessment.zip';
 
 async function withProject(setup, files, run) {
   assert.ok(haveCheckers, 'ctm-checkers is missing: check out ctm-checkers main into ' + source);

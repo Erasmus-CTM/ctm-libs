@@ -47,8 +47,8 @@ Checks at render time:
   messages never repeat the value. Quarto itself prints a page's metadata
   block, the key included, at the start of every single-file render
   (`quarto render page.qmd`); full project renders do not.
-- Unknown `ai-feedback` and `ctm-assessment` options warn and are ignored;
-  they become errors in CTM Assessment 1.0. `version` is not an option.
+- Unknown `ai-feedback` and `ctm-assessment` options warn and are ignored.
+  `version` is not an option.
   `stop-after` and `lang` are shared (a component's own spelling wins);
   `tab-links`, `modes` and `markdown-lint` are `ctm-assessment`'s own and
   take `true` or `false` (another value stops the render).

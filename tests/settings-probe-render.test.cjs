@@ -99,7 +99,7 @@ test('typed getters: values that were accepted loosely warn, invalid numbers and
 }, dir => {
   let r = C.render(dir, ['loose.qmd']);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stderr, /py-exercise: show-test-hints must be true or false \(found maybe in _quarto\.yml\); using true\. This becomes an error in CTM Assessment 1\.0\./);
+  assert.match(r.stderr, /py-exercise: show-test-hints must be true or false \(found maybe in _quarto\.yml\); using true\./);
   const p = C.probes(C.html(dir, 'loose.qmd'));
   assert.equal(p.hints, true);
   assert.deepEqual(p.keywords, ['for', 'while']);

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **The install command that error messages print uses the `.zip`.** `quarto add .../ctm-assessment.tar.gz` fails on Windows (Quarto unpacks
+  every downloaded archive as a ZIP there), so the messages of `ctm.checkers` and the AI feedback template now print `quarto add
+  https://erasmus-ctm.github.io/ctm-assessment/ctm-assessment.zip`, the same files. Test: `tests/checkers-render.test.cjs`.
+  The bootstrap (`bootstrap/ctm-bootstrap.lua`, which every component copies byte for byte) keeps the `.tar.gz` hint for now (the `.tar.gz` is still
+  published); its hint moves to the `.zip` together with pyodide-interaktiv's copy later.
+- **Unknown-option and loose-value warnings say what happens now.** They ended with "this becomes an error in CTM Assessment 1.0", a
+  promise of a change that is not planned. An unknown `ai-feedback` or `ctm-assessment` option now warns "... is ignored. Known options: ...",
+  and a loosely accepted value warns "...; using <default>.". Behaviour is unchanged. Tests: `tests/policy-keys-render.test.cjs`,
+  `tests/settings-render.test.cjs`, `tests/settings-probe-render.test.cjs`.
 - **The example-source panel shows a dot-form exercise as the author wrote it** (display only). `_filters/example-source.lua` already took a block with the class `math-exercise` or `py-exercise` but showed it as `{math-exercise}`; it now shows the whole opening line (`{.math-exercise}`, `{#q .py-exercise}`). `{pyodide-python}` and the older form are shown as before.
 - **`ctm-assessment: strict: true` turns warnings into errors.** With it, every warning that a CTM filter raises through `quarto.log.warning`
   is still printed, and the render then stops after the last filter (`ctm-libs-end`) with one message that lists them all. Unknown keys are

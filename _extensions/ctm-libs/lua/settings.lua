@@ -215,7 +215,7 @@ return function(ctm)
     if not opts.loose then ctm.fail(message) end
     if not warned[section .. "." .. key] then
       warned[section .. "." .. key] = true
-      quarto.log.warning(message .. "; using " .. tostring(opts.default) .. ". This becomes an error in CTM Assessment 1.0.")
+      quarto.log.warning(message .. "; using " .. tostring(opts.default) .. ".")
     end
     return opts.default, origin, where
   end
