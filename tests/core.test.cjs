@@ -79,6 +79,14 @@ test('a corrective retry keeps a single system message at the beginning', async 
 test('non-Latin quotations are accepted in a language exercise', async () => {
   assert.equal((await client(async () => response(200, 'The source says 日本語.')).request(fixtures.writing)).text, 'The source says 日本語.');
 });
+test('mathematics feedback in the wrong script gets one corrective retry, in Nynorsk too', async () => {
+  for (const language of ['nb', 'nn']) {
+    let calls = 0;
+    const request = {...fixtures.mathematics, feedback: {...fixtures.mathematics.feedback, language}};
+    const result = await client(async () => response(200, ++calls === 1 ? '这是中文反馈。' : 'Sjå på arealet.')).request(request);
+    assert.equal(calls, 2, language); assert.equal(result.text, 'Sjå på arealet.');
+  }
+});
 test('abort and timeout include response-body reading and are not retried', async () => {
   let calls = 0;
   const c = client(async (url, { signal }) => { calls++; return { ok: true, json: () => new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(new Error('aborted')))) }; }, { timeoutMs: 10 });

@@ -11,10 +11,7 @@
   promise of a change that is not planned. An unknown `ai-feedback` or `ctm-assessment` option now warns "... is ignored. Known options: ...",
   and a loosely accepted value warns "...; using <default>.". Behaviour is unchanged. Tests: `tests/policy-keys-render.test.cjs`,
   `tests/settings-render.test.cjs`, `tests/settings-probe-render.test.cjs`.
-- **`ctm-assessment: strict: true` turns warnings into errors.** With it, every warning that a CTM filter logs is still printed, and the
-  render then stops after the last filter (`ctm-libs-end`) with one message that lists them all. Use it in CI and for AI agents, so a typo
-  in an option name cannot pass unnoticed. It needs the package's filter list (`filters: [ctm-assessment]`) and stops with a clear message
-  without it. Any level can set it (project, profile, folder or page). Tests: `tests/strict-render.test.cjs` (the unknown-option warnings
+- **The example-source panel shows a dot-form exercise as the author wrote it** (display only). `_filters/example-source.lua` already took a block with the class `math-exercise` or `py-exercise` but showed it as `{math-exercise}`; it now shows the whole opening line (`{.math-exercise}`, `{#q .py-exercise}`). `{pyodide-python}` and the older form are shown as before.
 - **`ctm-assessment: strict: true` turns warnings into errors.** With it, every warning that a CTM filter raises through `quarto.log.warning`
   is still printed, and the render then stops after the last filter (`ctm-libs-end`) with one message that lists them all. Unknown keys are
   reported only under `ai-feedback:` and `ctm-assessment:`, so a misspelled key there cannot pass unnoticed; an unknown `#|` option of a
@@ -27,6 +24,13 @@
   with the key lists of `read-settings.ts` and the `ctm.settings.*` calls of the Lua files in both directions, and with the allowed values and
   literal defaults of those calls, so a setting that is added, removed or changed without the file fails CI. No behaviour changes.
 
+- **The AI feedback widget shows Nynorsk on Nynorsk pages.** `lang()` in `feedback/ai-feedback.js` mapped `nn` to `nb`, so a Nynorsk page got
+  the Bokmål texts ("Innstillinger for KI") although the shared catalogue has Nynorsk ("KI-innstillingar"). The widget now takes its texts
+  through the shared language chain (`CTMLocales.chain` when the page has `locales/ctm-locale.js`, the same chain otherwise: nn, nb, en; no is nb),
+  key by key, so a key a language lacks comes from the next language of the chain. The "attach these images" line uses the same lookup.
+  Test: `tests/feedback-locale.test.cjs` (nn page shows Nynorsk, nb and en pages unchanged, a key missing in nn falls back to nb and then en,
+  with and without the shared resolver).
+  The Nynorsk texts use "tilbydar" throughout, "byrj å skrive" (imperative) and "Bilete blir ikkje lagra i nettlesaren."; the check that maths feedback comes back in the page's script also covers `nn`.
 - **Drag-and-drop input: the layout button cannot scroll out of view.** The input's box scrolled itself (`overflow: auto`), so when its
   content was taller than the box the "Switch layout" button and the keyboard help at its top scrolled away and only a sliver of the button
   showed. The box now grows with its content and does not scroll; only an author's fixed `height` or `aspectRatio` makes it a scrolling box
