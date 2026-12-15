@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The AI feedback widget shows Nynorsk on Nynorsk pages.** `lang()` in `feedback/ai-feedback.js` mapped `nn` to `nb`, so a Nynorsk page got
+  the Bokmål texts ("Innstillinger for KI") although the shared catalogue has Nynorsk ("KI-innstillingar"). The widget now takes its texts
+  through the shared language chain (`CTMLocales.chain` when the page has `locales/ctm-locale.js`, the same chain otherwise: nn, nb, en; no is nb),
+  key by key, so a key a language lacks comes from the next language of the chain. The "attach these images" line uses the same lookup.
+  Test: `tests/feedback-locale.test.cjs` (nn page shows Nynorsk, nb and en pages unchanged, a key missing in nn falls back to nb and then en,
+  with and without the shared resolver).
 - **Drag-and-drop input: the layout button cannot scroll out of view.** The input's box scrolled itself (`overflow: auto`), so when its
   content was taller than the box the "Switch layout" button and the keyboard help at its top scrolled away and only a sliver of the button
   showed. The box now grows with its content and does not scroll; only an author's fixed `height` or `aspectRatio` makes it a scrolling box
