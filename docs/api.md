@@ -69,7 +69,7 @@ formats); authoring errors stop the render with `ctm.fail(message)`.
 ### ctm.settings
 
 Every CTM section (`ai-feedback`, `ctm-assessment`, `math-exercise`,
-`py-exercise`, `pyodide`) is read key by key from `_quarto.yml`, the active profiles
+`py-exercise`, `pyodide`, `stack`) is read key by key from `_quarto.yml`, the active profiles
 (the first listed wins), `_quarto.yml.local`, the `_metadata.yml` files from
 the project root to the page and the page's front matter, plus Quarto's
 merged metadata ([precedence](reference.md#settings)). A page that sets one
