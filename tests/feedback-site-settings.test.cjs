@@ -116,3 +116,48 @@ test('the capability cache is kept per site too', () => {
     assert.deepEqual(record('/course-b/'), ['supported']);
   } finally { w.close(); }
 });
+
+test('the old record is offered as an explicit import; saving brings the key over and removes it', () => {
+  const w = origin();
+  try {
+    w.go('/course-a/index.html', './');
+    w.localStorage.setItem(OLD, JSON.stringify({mode: 'api', baseUrl: 'https://p.invalid/v1', model: 'm', apiKey: 'sk-OLD', storage: 'local'}));
+    const dialog = w.AIFeedback.buildSettings();
+    const buttons = [...dialog.querySelectorAll('button')];
+    const importOld = buttons.find(b => /earlier version/.test(b.textContent));
+    assert.ok(importOld, 'an import button for the old record');
+    assert.equal(w.AIFeedback.loadConfig().apiKey, '', 'nothing is used before the learner chooses');
+    importOld.click();
+    buttons.find(b => b.textContent === 'Save settings').click();
+    assert.equal(w.AIFeedback.loadConfig().apiKey, 'sk-OLD');
+    assert.equal(w.localStorage.getItem(OLD), null);
+    assert.deepEqual(keys(w), ['ai-feedback-config-v2|' + encodeURIComponent('/course-a/')]);
+  } finally { w.close(); }
+});
+
+test('the author\'s storage-key names the site before the root path does, as for saved answers', () => {
+  const w = origin();
+  try {
+    // Two sites with different roots but the same storage-key share; one key under a name is one record.
+    w.go('/a/index.html', './'); w.__aiFeedbackConfig = {storageKey: 'linear-algebra-2027'};
+    save(w, 'sk-NAMED');
+    w.go('/b/deep/page.html', '../'); w.__aiFeedbackConfig = {storageKey: 'linear-algebra-2027'};
+    assert.equal(w.AIFeedback.loadConfig().apiKey, 'sk-NAMED');
+    assert.deepEqual(keys(w), ['ai-feedback-config-v2|linear-algebra-2027']);
+    // Without it the root path decides again, and a different name is another site.
+    w.__aiFeedbackConfig = {storageKey: 'other-course'};
+    assert.equal(w.AIFeedback.loadConfig().apiKey, '');
+    w.__aiFeedbackConfig = {};
+    assert.equal(w.AIFeedback.loadConfig().apiKey, '');
+  } finally { w.close(); }
+});
+
+test('a page that has only the saved-answers manifest uses its course name too', () => {
+  const w = origin();
+  try {
+    w.go('/a/index.html', './');
+    w.document.body.insertAdjacentHTML('beforeend', '<script type="application/json" id="ctm-store-manifest">{"course":"manifest-course"}</script>');
+    save(w, 'sk-MANIFEST');
+    assert.deepEqual(keys(w), ['ai-feedback-config-v2|manifest-course']);
+  } finally { w.close(); }
+});

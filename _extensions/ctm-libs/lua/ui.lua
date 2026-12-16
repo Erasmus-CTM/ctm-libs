@@ -1,5 +1,5 @@
 -- Reveals, the lecture/reading switch, embedded pages, links into tabs and
--- the Markdown lint of CTM Assessment pages (ctm.ui; P18, F1, F2). Authors
+-- the Markdown lint of CTM Assessment pages (ctm.ui). Authors
 -- write Markdown only:
 --
 --   ::: {.reading-step title="Gå i dybden: …"}   follows the lecture/reading switch

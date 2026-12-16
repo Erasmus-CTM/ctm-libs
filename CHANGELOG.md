@@ -4,14 +4,18 @@
 
 - **AI-feedback settings are kept per site.** The settings, the personal API key included, were stored under one fixed name
   (`ai-feedback-config-v1`), so every site on the same browser origin (another course, a preview of this one) read and could change
-  them. They are now stored under a name that carries the site's root path (`ai-feedback-config-v2|<root path>`; the root is the
-  one `<meta name="quarto:offset">` points to, or the page's folder for a single file), the cache of what a model supports likewise
-  (`ai-feedback-capabilities-v2|<root path>`). All pages of one site share the settings; another site never reads them.
-  **Migration:** the old record under `ai-feedback-config-v1` is not read any more, because it cannot be told which site saved it.
-  A learner who saved settings or a key earlier enters them once more. Saving the settings dialog removes the old record (from
-  the tab and from the device). Saved answers, the reading/lecture mode and the other stored values were already kept per site
-  (`ctm|1|<course>|...`) and are unchanged. Tests: `tests/feedback-site-settings.test.cjs`; `tests/feedback-storage-default.test.cjs`
-  and `tests/dom.test.cjs` use the new name.
+  them. They are now stored under a name that carries the course name (`ai-feedback-config-v2|<course>`): the author's
+  `ctm-assessment: storage-key` when there is one (the name the saved answers use), else the site's root path (the one
+  `<meta name="quarto:offset">` points to, or the page's folder for a single file). The cache of what a model supports is kept the
+  same way (`ai-feedback-capabilities-v2|<course>`). All pages of one site share the settings; another site never uses them.
+  Browser storage belongs to the whole origin, so any page there can still read it; only a separate domain keeps it apart.
+  **Migration:** the old record under `ai-feedback-config-v1` is not used any more, because it cannot be told which site saved it.
+  The settings dialog offers it as one more explicit import (like the two older ones), so a learner can bring the key over in one
+  click; otherwise the learner enters the settings once more. Until the learner saves the dialog the old record stays unused on
+  the device. Saving removes it (from the tab and from the device), and an older ctm-libs on the same origin, which still uses
+  that record, then finds none: that course's learner enters the key there again. Saved answers, the reading/lecture mode and
+  the other stored values were already kept per site (`ctm|1|<course>|...`) and are unchanged. Tests:
+  `tests/feedback-site-settings.test.cjs`; `tests/feedback-storage-default.test.cjs` and `tests/dom.test.cjs` use the new name.
 - **The install command that error messages print uses the `.zip`.** `quarto add .../ctm-assessment.tar.gz` fails on Windows (Quarto unpacks
   every downloaded archive as a ZIP there), so the messages of `ctm.checkers` and the AI feedback template now print `quarto add
   https://erasmus-ctm.github.io/ctm-assessment/ctm-assessment.zip`, the same files. Test: `tests/checkers-render.test.cjs`.
@@ -94,11 +98,10 @@
 - **AI-feedback settings are kept for the tab by default** (`feedback/ai-feedback.js`). Without
   `ai-feedback: storage:` (and without an integration's own default) the settings, the personal API key included, go to
   `sessionStorage`, no longer to `localStorage`. Keeping them on the device is an explicit choice: `storage: local`, or
-  "Remember on this device" in the settings dialog. A configuration that an earlier version saved in `localStorage` is
-  still read first, so no saved key is lost; the dialog shows it as "Remember on this device", and saving it with "This
-  tab" moves it to the tab and removes the stored copy. The migration is passive: an existing key stays in `localStorage`,
-  and is still used, until the learner saves the dialog again; nothing moves or deletes it automatically (a shared machine
-  keeps it until someone saves with "This tab" or clears the site's data). Tests: `tests/feedback-storage-default.test.cjs`.
+  "Remember on this device" in the settings dialog. A configuration that an earlier version saved in `localStorage` under the old fixed name
+  is no longer read (see "AI-feedback settings are kept per site" above); the dialog offers it as an import. Saving the dialog
+  removes it. Until then nothing moves or deletes it (a shared machine keeps it until someone saves or clears the site's
+  data). Tests: `tests/feedback-storage-default.test.cjs`.
 - **The guard puts back more of what ordinary learner code changes** (`runtime/pyodide-runtime.js` `_ctm_guard`;
   about 5.5 ms per run with numpy, sympy, matplotlib and pandas loaded, about 2 ms without, and about 30 ms once per page for the
   install; 0.5 ms around a checker call). After a run
@@ -370,7 +373,7 @@
 
 ### Added for authors
 
-- **Reveals, in Markdown** (P18, F1): `::: {.reading-step title="…"}`
+- **Reveals, in Markdown** (lecture and reading switch): `::: {.reading-step title="…"}`
   ("Gå i dybden"), `::: {.hint}`, `::: {.solution}` and
   `::: {.details title="…"}` become closed boxes (`<details>`) in HTML, in
   the courses' look; `.details` is drawn related but distinct (a dashed line,
@@ -382,7 +385,7 @@
   feedback reads a reveal as it reads hand-written `<details>`. Other
   formats show reveals open, with the title in bold; `.solution` stays
   Quarto's Solution there.
-- **The lecture/reading switch** (F2) appears at the top of every page with
+- **The lecture/reading switch** appears at the top of every page with
   a reading step, or where `::: {.modes}` + `:::` puts it;
   `ctm-assessment: modes: false` leaves it out. The mode lasts for the
   browser tab, per course; printing opens the reading steps.

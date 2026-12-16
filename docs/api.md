@@ -944,13 +944,16 @@ Call `AIFeedback.openSettings()` to open the single shared settings panel.
 The same cogwheel beside every activity opens one dialog. Base URL, model,
 key and mode are kept in the browser tab (sessionStorage) by default; with
 `storage: local`, or "Remember on this device" in the dialog, they are kept in
-localStorage. Either way the record belongs to one site: its name carries the site's root path
-(`ai-feedback-config-v2|<root path>`), so all pages of a site share it, and another site on the same
-browser origin (another course, a preview of this one) has its own and never reads it. The same holds for
-the cache of what a model supports (`ai-feedback-capabilities-v2|<root path>`). A page without a site root
-(a single HTML file) uses its own folder. Earlier versions kept one record under the fixed name
-`ai-feedback-config-v1` for every site; it is no longer read (the learner enters the settings once more),
-and saving the dialog removes it. Separate domains cannot share browser storage. Legacy configurations are offered as
+localStorage. Either way the record belongs to one site: its name carries the course name
+(`ai-feedback-config-v2|<course>`), which is the author's `ctm-assessment: storage-key` when set and
+otherwise the site's root path. All pages of a site share it, and another site on the same browser origin
+(another course, a preview of this one) has its own and never uses it. Browser storage belongs to the whole
+origin, so any page there can still read it; only a separate domain keeps it apart. The same holds for
+the cache of what a model supports (`ai-feedback-capabilities-v2|<course>`; `AIFeedback.createClient` uses
+`ai-feedback-capabilities-v1` unless the caller passes another name as `dependencies.cacheKey`). A page without a
+site root (a single HTML file) uses its own folder. Earlier versions kept one record under the fixed name
+`ai-feedback-config-v1` for every site; it is no longer used (the settings dialog offers it as an import, and
+saving the dialog removes it). Legacy configurations are offered as
 explicit import choices, never silently combined. Supported initial UI languages: English, German, Norwegian Bokmål
 and Spanish; explanation languages remain unrestricted.
 

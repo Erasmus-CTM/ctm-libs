@@ -1,6 +1,6 @@
 // The AI-feedback settings, API key included, stay in the browser tab unless the
 // author or the learner chooses to remember them on the device; a configuration
-// that an earlier version saved in localStorage is still read.
+// that an earlier version saved under the old fixed name is offered as an import.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const {JSDOM} = require('jsdom');
 const C = require('./helpers/ctm-libs.cjs');
@@ -11,7 +11,7 @@ function page(setup) {
   for (const file of ['feedback-core.js', 'feedback-dom.js', 'ai-feedback.js']) w.eval(fs.readFileSync(path.join(C.feedback, file), 'utf8'));
   return w;
 }
-const KEY = 'ai-feedback-config-v2|' + encodeURIComponent('/') ;
+const KEY = 'ai-feedback-config-v2|' + encodeURIComponent('/');
 const storageSelect = dialog => [...dialog.querySelectorAll('select')].find(s => [...s.options].some(o => o.value === 'session') && [...s.options].some(o => o.value === 'local'));
 const field = (dialog, label) => [...dialog.querySelectorAll('label')].find(l => l.textContent.trim().startsWith(label));
 const press = (dialog, text) => [...dialog.querySelectorAll('button')].find(b => b.textContent === text).click();

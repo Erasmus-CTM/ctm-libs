@@ -11,8 +11,14 @@
   // The fixed name earlier versions used for every site. It is never read; saving the
   // settings removes it.
   const OLD_CONFIG_KEY = 'ai-feedback-config-v1';
-  // The site a page belongs to: the site's root path (website pages carry
+  // The site a page belongs to: the author's `ctm-assessment: storage-key` when there is one
+  // (the name the saved answers use), else the site's root path (website pages carry
   // <meta name="quarto:offset">), else the page's folder (a single file).
+  function siteName() {
+    let named = root.__aiFeedbackConfig?.storageKey;
+    if (!named) { try { named = JSON.parse(root.document?.getElementById('ctm-store-manifest')?.textContent || 'null')?.course; } catch {} }
+    return typeof named === 'string' && named ? named : siteRoot();
+  }
   function siteRoot() {
     const doc = root.document, here = root.location?.href;
     let path;
@@ -22,8 +28,8 @@
     } catch { path = (root.location?.pathname || '/').replace(/[^/]*$/, ''); }
     return path.endsWith('/') ? path : path + '/';
   }
-  const configKey = () => CONFIG_KEY_PREFIX + encodeURIComponent(siteRoot());
-  const capabilityKey = () => CAPABILITY_KEY_PREFIX + encodeURIComponent(siteRoot());
+  const configKey = () => CONFIG_KEY_PREFIX + encodeURIComponent(siteName());
+  const capabilityKey = () => CAPABILITY_KEY_PREFIX + encodeURIComponent(siteName());
   // The Anthropic SDK (anthropic-sdk.js, next to this file) is loaded only when a learner
   // uses Claude; feedback-core.js asks for it through AIFeedback.loadAnthropic.
   const vendorURL = root.document?.currentScript?.src ? new URL('anthropic-sdk.js', root.document.currentScript.src).href : '';
@@ -223,7 +229,7 @@
     // A migrated legacy record (it can hold an API key) is removed once the
     // settings are saved, so the storage the learner chose is the only copy.
     let migrated = null;
-    for (const [key, label] of [['math-exercise-llm-config', 'math-exercise'], ['qpyodide-feedback-config', 'Pyodide']]) {
+    for (const [key, label] of [['math-exercise-llm-config', 'math-exercise'], ['qpyodide-feedback-config', 'Pyodide'], [OLD_CONFIG_KEY, 'ai-feedback (earlier version)']]) {
       let saved;
       for (const kind of ['session', 'local']) { try { saved ||= JSON.parse(store(kind)?.getItem(key) || 'null'); } catch {} }
       if (saved) { const migrate = button(L.legacy + ' ' + label); migrate.onclick = () => { populate({ ...saved, mode: saved.mode || 'api' }); migrated = key; }; form.append(migrate); }
