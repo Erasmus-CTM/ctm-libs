@@ -218,7 +218,7 @@ test('policies and switch values are checked in both builds', {skip}, () => with
   assert.match(r.stderr, /ai-feedback: enabled \(_quarto-no-ai\.yml\) must be true or false \(found "no-thanks"\)/);
 }));
 
-// M18: Quarto's merged metadata loses metadata-files and format-scoped
+// Quarto's merged metadata loses metadata-files and format-scoped
 // metadata when the page has its own ai-feedback map; enabled: false there
 // still turns AI feedback off, at every level.
 test('enabled: false in metadata-files or format-scoped metadata survives a page\'s own ai-feedback map', {skip}, () => {

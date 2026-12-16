@@ -733,7 +733,7 @@ test('Pyodide: ctm-checkers and its STACK engine in one runtime, in every order,
 // the STACK engine when it starts, math-exercise installs ctm-checkers when it
 // loads SymPy (ensureCheckers outside callCheckers). Every order of the four,
 // started together (each before the others end) and one after another, and
-// the review's case (the STACK engine, then ctm-checkers, then a STACK call,
+// the order that once failed (the STACK engine, then ctm-checkers, then a STACK call,
 // together): no call may run while an install replaces the package.
 test('Pyodide: direct installs and calls of ctm-checkers and its STACK engine in one runtime, in every order', { skip: skipPyodide, timeout: 1800000 }, async () => {
   assert.ok(haveCheckers, 'ctm-checkers is missing: check out ctm-checkers main into ' + checkersSource);

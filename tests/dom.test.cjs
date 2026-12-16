@@ -128,8 +128,8 @@ test('all cogwheels open one shared dialog and saved settings are website-wide',
   w.document.body.append(first, second); first.click(); second.click();
   assert.equal(w.document.querySelectorAll('dialog.ai-feedback-settings').length, 1);
   F.saveConfig({ baseUrl: 'https://institution.invalid/v1', model: 'institution-model', apiKey: 'private-test-key', storage: 'local', mode: 'api' });
-  assert.equal(JSON.parse(w.localStorage.getItem('ai-feedback-config-v1')).model, 'institution-model');
-  w.localStorage.setItem('ai-feedback-config-v1', JSON.stringify({ model: 'changed-in-another-tab' }));
+  assert.equal(JSON.parse(w.localStorage.getItem('ai-feedback-config-v2|' + encodeURIComponent('/'))).model, 'institution-model');
+  w.localStorage.setItem('ai-feedback-config-v2|' + encodeURIComponent('/'), JSON.stringify({ model: 'changed-in-another-tab' }));
   assert.equal(F.loadConfig().model, 'changed-in-another-tab');
   w.close();
 });
@@ -341,8 +341,8 @@ test('a migrated legacy config, API key included, is removed from both storages 
     const storage = [...dialog.querySelectorAll('select')].find(s => [...s.options].some(o => o.value === 'session') && [...s.options].some(o => o.value === 'local'));
     storage.value = 'session';
     buttons.find(b => b.textContent === 'Save settings').click();
-    assert.equal(JSON.parse(w.sessionStorage.getItem('ai-feedback-config-v1')).apiKey, 'sk-LEGACY-SECRET');
-    assert.equal(w.localStorage.getItem('ai-feedback-config-v1'), null);
+    assert.equal(JSON.parse(w.sessionStorage.getItem('ai-feedback-config-v2|' + encodeURIComponent('/'))).apiKey, 'sk-LEGACY-SECRET');
+    assert.equal(w.localStorage.getItem('ai-feedback-config-v2|' + encodeURIComponent('/')), null);
     assert.equal(w.localStorage.getItem('math-exercise-llm-config'), null);
     assert.equal(w.sessionStorage.getItem('math-exercise-llm-config'), null);
     // A record that was not migrated stays importable.

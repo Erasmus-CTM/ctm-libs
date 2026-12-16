@@ -1,4 +1,4 @@
-// Bounds and the end of a streamed reply (P01, P02): the size of the answer
+// Bounds and the end of a streamed reply: the size of the answer
 // and of one event line, the idle limit and the deadline, the terminal
 // [DONE], a finish_reason (complete, but read on) and a stream that closes
 // before either.
@@ -33,7 +33,7 @@ test('a stream ends at [DONE]: later data is neither read nor appended',async()=
  assert.equal((await generate(next.client())).text,'A');assert.equal(next.log.reads,2);assert.equal(next.log.cancelled,true);
 });
 test('a finish_reason marks completion, but reading goes on to [DONE] or the end of the stream',async()=>{
- // Content after a finish_reason is kept (P01 of the 19 Nov audit: the first finish_reason cut it off).
+ // Content after a finish_reason is kept (the first finish_reason must not cut it off).
  const more=stream(chunks([delta('A','stop'),delta('B'),delta('C','stop'),'data: [DONE]\n\n',delta('EXTRA AFTER DONE')]));
  assert.equal((await generate(more.client())).text,'ABC');assert.equal(more.log.reads,4);assert.equal(more.log.cancelled,true);
  // A provider that closes without [DONE] after a finish_reason succeeds.
@@ -43,7 +43,7 @@ test('a finish_reason marks completion, but reading goes on to [DONE] or the end
  const long=stream(i=>i?delta('y'.repeat(40000)):delta('A','stop'));
  await assert.rejects(generate(long.client()),e=>e.code==='OUTPUT_LIMIT');assert.equal(long.log.cancelled,true);
  // Silence or keep-alives after a finish_reason end the stream as a success
- // after the grace period, not as an idle timeout (internal audit of 20 Nov).
+ // after the grace period, not as an idle timeout.
  const idle=stream(i=>i?later(5,': keep-alive\n\n'):delta('A','stop'));
  assert.equal((await generate(idle.client({idleMs:60}))).text,'A');assert.equal(idle.log.cancelled,true);
  const silent=stream(i=>i?new Promise(()=>{}):delta('A','stop'));

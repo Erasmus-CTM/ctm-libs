@@ -161,7 +161,7 @@ test('a start that is no longer the published one does not set mainPyodide when 
 const settle = (promise, ms = 200) => Promise.race([promise.then(() => 'resolved', error => error),
   new Promise(resolve => setTimeout(() => resolve('pending'), ms))]);
 
-test('B1: a restart during stage 2 rejects the old whenSetup; calls on the old proxy reject at once; a second restart of it returns the same start', async () => {
+test('a restart during stage 2 rejects the old whenSetup; calls on the old proxy reject at once; a second restart of it returns the same start', async () => {
   // A cell waits for whenSetup before it sends its command; a restart then
   // has no pending call to reject, so the wait itself must end.
   const page = W.pageContext();

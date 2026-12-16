@@ -966,7 +966,7 @@ async function reveals(browser, base, name) {
   await done(session, name);
 }
 
-// B1 of the review: the browser jumps to the fragment while the page still
+// The browser jumps to the fragment while the page still
 // loads (a slow image), and scrolls; the load must still be handled as a new
 // visit, not as a history restore.
 async function slowLoads(browser, base, name) {

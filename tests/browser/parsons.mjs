@@ -203,7 +203,7 @@ async function phoneSuite(name, browser, origin, device) {
   }
 }
 
-// ------------------------------------------------------------------------------------------------ the review's findings
+// ------------------------------------------------------------------------------------------------ regressions
 // A real touch, as the DevTools protocol makes it: down, up, from the coordinates measured before (as a finger does).
 const cdpTap = async (context, page, point, hold = 40) => {
   const client = await context.newCDPSession(page);
@@ -216,7 +216,7 @@ const luminance = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.0392
 
 async function reviewSuite(name, browser, origin, device) {
   if (name === 'chromium') {
-    // B1: a tap places the item that was tapped, whatever the screen did between the finger going down and the click:
+    // A tap places the item that was tapped, whatever the screen did between the finger going down and the click:
     // (a) a phone after the keyboard was used (the help is shown), (b) a touch laptop's first touch, at a wide and at a phone-wide window
     const cases = [
       ['phone after Tab', () => phoneContext(name, browser, device, 360), async page => { await page.keyboard.press('Tab'); await page.waitForTimeout(80); }, true],

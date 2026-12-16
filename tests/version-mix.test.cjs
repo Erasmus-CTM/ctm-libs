@@ -103,7 +103,7 @@ test('the same version and files from two installations renders', {skip}, () => 
   } finally { fs.rmSync(dir, {recursive: true, force: true}); }
 });
 
-test('the same version with different files stops the page (B1)', {skip}, () => {
+test('the same version with different files stops the page', {skip}, () => {
   const dir = project(C.version());
   try {
     const settings = path.join(dir, '_extensions', 'other', 'ctm-libs', 'lua', 'settings.lua');
@@ -114,7 +114,7 @@ test('the same version with different files stops the page (B1)', {skip}, () => 
   } finally { fs.rmSync(dir, {recursive: true, force: true}); }
 });
 
-test('the same version with a different file outside lua/ stops the page (B1)', {skip}, () => {
+test('the same version with a different file outside lua/ stops the page', {skip}, () => {
   for (const file of [['runtime', 'pyodide-worker.js'], ['feedback', 'feedback-core.js'], ['read-settings.ts']]) {
     const dir = project(C.version());
     try {
@@ -126,7 +126,7 @@ test('the same version with a different file outside lua/ stops the page (B1)', 
   }
 });
 
-test('copies that differ only by dotfiles, empty folders or CRLF line endings render (B1)', {skip}, () => {
+test('copies that differ only by dotfiles, empty folders or CRLF line endings render', {skip}, () => {
   const crlf = file => fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/\n/g, '\r\n'));
   const edits = {
     '.DS_Store': other => { fs.writeFileSync(path.join(other, 'lua', '.DS_Store'), 'x'); fs.writeFileSync(path.join(other, '.DS_Store'), 'x'); },

@@ -158,7 +158,7 @@ function variantApproval(): Entry | undefined {
 // format-scoped metadata (format: html:) and its metadata-files (top level or
 // format-scoped, relative to the level's file, each with its own format
 // scope). The merged metadata loses all of these when the page has its own
-// map of the section (M18 of the 30 Oct audit).
+// map of the section.
 const metadataFiles = new Map<string, Record<string, unknown> | null>();
 function metadataFile(file: string): Record<string, unknown> | null {
   if (!metadataFiles.has(file)) {

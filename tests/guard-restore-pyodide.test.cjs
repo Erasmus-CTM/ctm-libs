@@ -35,7 +35,7 @@ test('Pyodide: the guard puts back what ordinary learner code changes', {timeout
   assert.ok(ok >= 35, output.join('\n'));
 });
 
-// The case of the audit's second review: the working folder is "/", and numpy, pandas and matplotlib are imported for
+// The working folder is "/", and numpy, pandas and matplotlib are imported for
 // the first time during a run. The guard must not drop them (a later matplotlib run failed until a reload).
 test('Pyodide: numpy, pandas and matplotlib imported during a run at the root stay usable', {timeout: 600000}, async t => {
   const {loadPyodide} = require('pyodide');

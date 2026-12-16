@@ -118,7 +118,7 @@ test('local preflight rejects missing bundle, wrong versions, missing resources/
   } finally {fs.rmSync(p.dir,{recursive:true,force:true});}
 });
 
-// X-2: ctm-stack may run before ctm-libs' passes (filters: [ctm-stack,
+// ctm-stack may run before ctm-libs' passes (filters: [ctm-stack,
 // ctm-assessment]) or without them (filters: [ctm-stack]); its cards then
 // reach the page without a `.stack-question` block for check(doc) to see.
 // The stop is in ctm.checkers.use("stack"), which every card's setup calls.
@@ -235,7 +235,7 @@ test('an exam build has no AI feedback whatever the profiles and pages say, and 
   } finally {fs.rmSync(p.dir,{recursive:true,force:true});}
 });
 
-// M18: Quarto's merged metadata loses metadata-files and format-scoped
+// Quarto's merged metadata loses metadata-files and format-scoped
 // metadata when the page has its own ctm-assessment map; exam: true there
 // still makes an exam build, at every level.
 test('exam: true in metadata-files or format-scoped metadata survives a page\'s own ctm-assessment map', {skip: !C.hasQuarto}, () => {

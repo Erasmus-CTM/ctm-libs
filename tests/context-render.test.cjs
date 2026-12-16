@@ -1,4 +1,4 @@
-// A5 (P19): explicit context also sends the exercise's own section prose,
+// Explicit context also sends the exercise's own section prose,
 // without context blocks (the listed ones are sent on their own, the others
 // belong to other exercises); the 1500-character cap counts that prose only.
 // The section is the innermost heading or tab, in both modes; <details>

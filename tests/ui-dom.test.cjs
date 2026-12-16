@@ -181,7 +181,7 @@ test('ctm-nav: CTMNav.reveal opens an element\'s tabs without changing the addre
   w.close();
 });
 
-// Review B1: what a load restores is the position the history entry had
+// What a load restores is the position the history entry had
 // when the page was loaded, not one saved while the page was still loading
 // (the browser's jump to the fragment scrolls, and scrolling saves).
 function loadNav(hash, before) {
@@ -519,3 +519,24 @@ test('ctm-nav: CTMNav.reveal opens the callouts around an element', async () => 
   w.close();
 });
 
+
+test('the mode follows the author\'s storage-key before the site root, as saved answers do', async () => {
+  const named = SWITCH.replace('<div class="ctm-modes"', '<div data-course="linear-algebra-2027" class="ctm-modes"');
+  let w = await load(named + step('one'));
+  assert.equal(w.CTMReveal.course(), 'linear-algebra-2027');
+  w.document.querySelector('button[data-mode="reading"]').click();
+  const stored = session(w);
+  assert.deepEqual(stored, {'ctm|1|linear-algebra-2027|~mode': 'reading'});
+  w.close();
+  // Another site root with the same storage-key shares the mode; without the key it does not.
+  w = await load(named + step('one'), {url: 'https://example.invalid/preview/index.html', offset: './', session: stored});
+  assert.equal(w.CTMReveal.mode(), 'reading');
+  w.close();
+  w = await load(BODY, {url: 'https://example.invalid/preview/index.html', offset: './', session: stored});
+  assert.equal(w.CTMReveal.mode(), 'lecture');
+  w.close();
+  // A page that has only the saved-answers manifest uses its course name too.
+  w = await load('<script type="application/json" id="ctm-store-manifest">{"course":"manifest-course"}</script>' + BODY);
+  assert.equal(w.CTMReveal.course(), 'manifest-course');
+  w.close();
+});
