@@ -84,7 +84,7 @@ options:
     where: settings
     section: ctm-assessment
     type: json
-    description: Rules for generated question variants. Its only key is approval, which is required by default and can be optional.
+    description: Rules for generated question variants. Its only key is approval, which is required by default (a person must approve), or agent (a person or an AI agent may approve), or optional (no approval).
     example: "variants: {approval: required}"
   - key: exam
     where: settings

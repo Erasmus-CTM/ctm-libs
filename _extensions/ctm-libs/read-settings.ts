@@ -461,8 +461,8 @@ function sectionSettings(section: string) {
     examSwitch(out);
     const approval = variantApproval();
     if (approval) {
-      if (!['required', 'optional'].includes(approval.value as string)) {
-        errors.push('ctm-assessment: variants.approval must be required or optional (' + approval.origin + ')');
+      if (!['required', 'optional', 'agent'].includes(approval.value as string)) {
+        errors.push('ctm-assessment: variants.approval must be required, optional or agent (' + approval.origin + ')');
       } else out['variants.approval'] = approval;
     }
   }

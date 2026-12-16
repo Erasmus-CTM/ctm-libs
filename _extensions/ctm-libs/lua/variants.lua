@@ -12,7 +12,7 @@ return function(ctm)
   function M.approval()
     local value = environment()
     if value == "required" or value == "optional" then return value end
-    return ctm.settings.choice("ctm-assessment", "variants.approval", {"required", "optional"}, {default = "required"})
+    return ctm.settings.choice("ctm-assessment", "variants.approval", {"required", "optional", "agent"}, {default = "required"})
   end
   function M.renderMode(explicit)
     if environment() == "review" then return "review" end

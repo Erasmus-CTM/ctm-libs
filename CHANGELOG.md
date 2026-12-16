@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **A third variants approval level, `agent`.** `ctm-assessment: variants: approval:` now accepts `agent` beside `required` (still the
+  default, where only a person's decisions count) and `optional`. At `agent`, a decision by a person or by an AI agent counts. The
+  setting is read and checked like the other two (a wrong value names all three in its error), and `options.yml` and
+  `docs/student-variants.md` describe it. `agent` takes effect once the component builds use a ctm-checkers with agent support;
+  until then the page setting is accepted but the builds do not yet act on it. Test: `tests/variant-settings-render.test.cjs`.
 - **`AIFeedback.configKey()` and `AIFeedback.capabilityKey()`** return the storage names under which the current page's site keeps its
   AI-feedback settings and its model-capability cache, so tests and integrations do not copy the naming scheme. Documented in
   `docs/api.md`. Test: `tests/feedback-site-settings.test.cjs`.
