@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **`AIFeedback.configKey()` and `AIFeedback.capabilityKey()`** return the storage names under which the current page's site keeps its
+  AI-feedback settings and its model-capability cache, so tests and integrations do not copy the naming scheme. Documented in
+  `docs/api.md`. Test: `tests/feedback-site-settings.test.cjs`.
 - **AI-feedback settings are kept per site.** The settings, the personal API key included, were stored under one fixed name
   (`ai-feedback-config-v1`), so every site on the same browser origin (another course, a preview of this one) read and could change
   them. They are now stored under a name that carries the course name (`ai-feedback-config-v2|<course>`): the author's

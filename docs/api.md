@@ -941,7 +941,17 @@ These are defaults for the settings form; personal keys are never read from
 document metadata. There are no bundled provider presets.
 
 Call `AIFeedback.openSettings()` to open the single shared settings panel.
-The same cogwheel beside every activity opens one dialog. Base URL, model,
+The same cogwheel beside every activity opens one dialog.
+
+`AIFeedback.configKey()` returns the storage name (in `localStorage` or `sessionStorage`, as the settings'
+`storage` says) under which the current page's site keeps its settings, and `AIFeedback.capabilityKey()` the name of
+its model-capability cache. Use them when a test or an integration has to seed or read the settings of a loaded
+page. The names are `ai-feedback-config-v2|<course>` and `ai-feedback-capabilities-v2|<course>`, where `<course>`
+is the URL-encoded course name: the author's `ctm-assessment: storage-key`, else the site's root path (the
+folder `<meta name="quarto:offset">` points to, with a trailing slash), else the page's folder. Code that must
+seed the settings before the page's scripts run (a browser test's init script) can build the name the same way,
+or set the record after the page has loaded, since the settings are read each time they are used.
+Base URL, model,
 key and mode are kept in the browser tab (sessionStorage) by default; with
 `storage: local`, or "Remember on this device" in the dialog, they are kept in
 localStorage. Either way the record belongs to one site: its name carries the course name

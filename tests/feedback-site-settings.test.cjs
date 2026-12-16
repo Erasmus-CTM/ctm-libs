@@ -163,3 +163,17 @@ test('a page that has only the saved-answers manifest uses its course name too',
     assert.deepEqual(keys(w), ['ai-feedback-config-v2|manifest-course']);
   } finally { w.close(); }
 });
+
+test('configKey() and capabilityKey() name where the current page keeps its settings', () => {
+  const w = origin();
+  try {
+    w.go('/course-a/week1/page.html', '../');
+    assert.equal(w.AIFeedback.configKey(), 'ai-feedback-config-v2|' + encodeURIComponent('/course-a/'));
+    assert.equal(w.AIFeedback.capabilityKey(), 'ai-feedback-capabilities-v2|' + encodeURIComponent('/course-a/'));
+    w.__aiFeedbackConfig = {storageKey: 'linear-algebra-2027'};
+    assert.equal(w.AIFeedback.configKey(), 'ai-feedback-config-v2|linear-algebra-2027');
+    // Seeding the record under that name is what the page then uses.
+    w.localStorage.setItem(w.AIFeedback.configKey(), JSON.stringify({mode: 'api', apiKey: 'sk-SEEDED'}));
+    assert.equal(w.AIFeedback.loadConfig().apiKey, 'sk-SEEDED');
+  } finally { w.close(); }
+});
