@@ -331,3 +331,19 @@ test('markdown-lint: true names raw HTML with a Markdown form, and tabsets witho
   assert.match(lint, /markdown-lint: pages\/page\.qmd \(or a file it includes\) has tabsets, but Quarto drops the ids of their tab headings: list ctm-assessment's tab-ids\.lua first in _quarto\.yml/);
   assert.equal(lint.match(/markdown-lint/g).length, 6, 'one warning per kind, none for clean.qmd: ' + lint);
 }, 'ctm-assessment:\n  markdown-lint: true\nfilters:\n  - path: tab-ids.lua\n    at: pre-ast\n  - ctm-libs\n'));
+
+test('the switch carries the author\'s storage-key as its course name', {skip}, () => withProject({
+  'a.qmd': front() + '::: {.reading-step}\nStep.\n:::\n',
+}, dir => {
+  const r = C.render(dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(documentOf(C.html(dir, 'a.qmd')).querySelector('.ctm-modes').getAttribute('data-course'), 'linear-algebra-2027');
+}, 'ctm-assessment:\n  storage-key: linear-algebra-2027\n'));
+
+test('without a storage-key the switch has no course name', {skip}, () => withProject({
+  'a.qmd': front() + '::: {.reading-step}\nStep.\n:::\n',
+}, dir => {
+  const r = C.render(dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(documentOf(C.html(dir, 'a.qmd')).querySelector('.ctm-modes').hasAttribute('data-course'), false);
+}));

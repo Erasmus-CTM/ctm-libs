@@ -7,14 +7,17 @@
   them. They are now stored under a name that carries the course name (`ai-feedback-config-v2|<course>`): the author's
   `ctm-assessment: storage-key` when there is one (the name the saved answers use), else the site's root path (the one
   `<meta name="quarto:offset">` points to, or the page's folder for a single file). The cache of what a model supports is kept the
-  same way (`ai-feedback-capabilities-v2|<course>`). All pages of one site share the settings; another site never uses them.
-  Browser storage belongs to the whole origin, so any page there can still read it; only a separate domain keeps it apart.
+  same way (`ai-feedback-capabilities-v2|<course>`). All pages of one site share the settings; another site never uses them. Sites with the same `storage-key` (such as a preview built from the same source) share the
+  settings, as they share saved answers. Browser storage belongs to the whole origin, so any page there can still read it; only a separate domain keeps it apart.
   **Migration:** the old record under `ai-feedback-config-v1` is not used any more, because it cannot be told which site saved it.
   The settings dialog offers it as one more explicit import (like the two older ones), so a learner can bring the key over in one
-  click; otherwise the learner enters the settings once more. Until the learner saves the dialog the old record stays unused on
-  the device. Saving removes it (from the tab and from the device), and an older ctm-libs on the same origin, which still uses
-  that record, then finds none: that course's learner enters the key there again. Saved answers, the reading/lecture mode and
-  the other stored values were already kept per site (`ctm|1|<course>|...`) and are unchanged. Tests:
+  click; otherwise the learner enters the settings once more. Until the learner imports it the old record stays unused on
+  the device. Importing it and saving the dialog removes it (from the tab and from the device); an older ctm-libs on the same
+  origin, which still uses that record, then finds none, and that course's learner enters the key there again. A save that did
+  not import it leaves the record, so another site on the new version can still offer the import. The import button's label is
+  translated (English, German, Bokmål, Nynorsk, Spanish). Saved answers and the other stored values were already kept per site
+  (`ctm|1|<course>|...`) and are unchanged. The reading/lecture switch now takes its course name from `storage-key` too, as the
+  saved answers do (it used the site root only); the switch carries it as `data-course`. Tests:
   `tests/feedback-site-settings.test.cjs`; `tests/feedback-storage-default.test.cjs` and `tests/dom.test.cjs` use the new name.
 - **The install command that error messages print uses the `.zip`.** `quarto add .../ctm-assessment.tar.gz` fails on Windows (Quarto unpacks
   every downloaded archive as a ZIP there), so the messages of `ctm.checkers` and the AI feedback template now print `quarto add

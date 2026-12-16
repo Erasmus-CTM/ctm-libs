@@ -44,3 +44,15 @@ for (const withResolver of [true, false]) {
     } finally { w.close(); }
   });
 }
+
+test('the import button for the record of an earlier version is in the page language', () => {
+  const labels = {en: 'ai-feedback (earlier version)', de: 'ai-feedback (frühere Version)', nb: 'ai-feedback (tidligere versjon)', nn: 'ai-feedback (tidlegare versjon)', es: 'ai-feedback (versión anterior)'};
+  for (const [lang, label] of Object.entries(labels)) {
+    const w = page(lang);
+    try {
+      w.localStorage.setItem('ai-feedback-config-v1', JSON.stringify({mode: 'api', apiKey: 'k'}));
+      const buttons = [...w.AIFeedback.buildSettings().querySelectorAll('button')].map(b => b.textContent);
+      assert.ok(buttons.some(text => text.endsWith(label)), lang + ': ' + buttons.join(' | '));
+    } finally { w.close(); }
+  }
+});

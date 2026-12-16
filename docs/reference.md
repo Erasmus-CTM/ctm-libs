@@ -119,8 +119,8 @@ the settings and before AI feedback's preparation (`lua/ui.lua`).
 - **The switch** ("Forelesning" / "Gå i dybden"; en "Explore" / "Go
   deeper") is rendered hidden and shown by its script: lecture closes every
   reading step, reading opens them all, for the browser tab and per course
-  (`sessionStorage` `ctm|1|<course>|~mode`, the course being the site's root
-  path). Loading the page announces nothing; switching does. Printing opens
+  (`sessionStorage` `ctm|1|<course>|~mode`, the course being the `storage-key` when set,
+  else the site's root path). Loading the page announces nothing; switching does. Printing opens
   the reading steps and hides the switch. `ctm-assessment: modes: false`
   leaves it out.
 - **Links into tabs and reveals** (`tab-links`, on by default, on pages with

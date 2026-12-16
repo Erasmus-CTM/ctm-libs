@@ -75,7 +75,7 @@ test('a page without a site root uses its own folder', () => {
   } finally { w.close(); }
 });
 
-test('the record under the old fixed name is not read, and saving removes it', () => {
+test('the record under the old fixed name is not read, and a save that did not import it leaves it', () => {
   const w = origin();
   try {
     w.go('/course-a/index.html', './');
@@ -85,9 +85,11 @@ test('the record under the old fixed name is not read, and saving removes it', (
     assert.equal(w.AIFeedback.loadConfig().storage, 'session');
     assert.notEqual(w.localStorage.getItem(OLD), null, 'reading changes nothing');
     save(w, 'sk-NEW', 'session');
-    assert.equal(w.localStorage.getItem(OLD), null);
-    assert.equal(w.sessionStorage.getItem(OLD), null);
+    assert.notEqual(w.localStorage.getItem(OLD), null, 'a save that did not import it leaves it for other sites');
+    assert.notEqual(w.sessionStorage.getItem(OLD), null);
     assert.equal(w.AIFeedback.loadConfig().apiKey, 'sk-NEW');
+    w.go('/course-b/index.html', './');
+    assert.ok([...w.AIFeedback.buildSettings().querySelectorAll('button')].some(b => /earlier version/.test(b.textContent)), 'another site can still import it');
   } finally { w.close(); }
 });
 
