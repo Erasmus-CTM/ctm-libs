@@ -27,11 +27,13 @@ test('required default and explicit environment overrides keep review separate f
   '_quarto.yml':'project:\n  type: default\nfilters: [ctm-libs, probe]\n',
   'page.qmd':probe,
 },dir=>{
-  for(const [env,approval,mode] of [['','required','publish'],['optional','optional','publish'],['required','required','publish'],['review','required','review']]) {
+  for(const [env,approval,mode] of [['','required','publish'],['optional','optional','publish'],['agent','agent','publish'],['required','required','publish'],['review','required','review']]) {
     const r=C.render(dir,['page.qmd'],{CTM_VARIANTS:env});assert.equal(r.status,0,r.stderr);
     const p=C.probes(C.html(dir,'page.qmd')).approval;assert.equal(p.approval,approval);assert.equal(p.mode,mode);
   }
-  const bad=C.render(dir,['page.qmd'],{CTM_VARIANTS:'open'});assert.notEqual(bad.status,0);assert.match(bad.stderr,/CTM_VARIANTS must be required, optional or review/);
+  const bad=C.render(dir,['page.qmd'],{CTM_VARIANTS:'open'});assert.notEqual(bad.status,0);assert.match(bad.stderr,/CTM_VARIANTS must be required, optional, agent or review/);
+  C.write(dir,{'_quarto.yml':'project:\n  type: default\nfilters: [ctm-libs, probe]\nctm-assessment:\n  variants:\n    approval: agent\n'});
+  const ag=C.render(dir,['page.qmd'],{CTM_VARIANTS:''});assert.equal(ag.status,0,ag.stderr);assert.equal(C.probes(C.html(dir,'page.qmd')).approval.approval,'agent');
   C.write(dir,{'_quarto.yml':'project:\n  type: default\nfilters: [ctm-libs, probe]\nctm-assessment:\n  variants:\n    approval: open\n'});
-  const schema=C.render(dir,['page.qmd'],{CTM_VARIANTS:''});assert.notEqual(schema.status,0);assert.match(schema.stderr,/variants.approval must be required or optional/);
+  const schema=C.render(dir,['page.qmd'],{CTM_VARIANTS:''});assert.notEqual(schema.status,0);assert.match(schema.stderr,/variants.approval must be required, optional or agent/);
 }));
