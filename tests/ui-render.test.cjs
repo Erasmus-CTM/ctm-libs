@@ -60,7 +60,7 @@ test('reveals: four kinds, closed, with default titles in English, German, Bokm√
   assert.deepEqual(warnings(r.stderr), [], 'a .details without a title is no error and, without markdown-lint, no warning');
 }));
 
-// B2: Pandoc's sections would swallow a raw </details>; the inner Div keeps a
+// Pandoc's sections would swallow a raw </details>; the inner Div keeps a
 // heading's section inside the block and what follows it in place.
 test('a heading inside a reveal stays inside it, and what follows stays in main', {skip}, () => withProject({
   'page.qmd': front('lang: nb\n') + '## Section\n\nBefore.\n\n::: {.reading-step title="G√• i dybden: skaler"}\nDeep text.\n\n'

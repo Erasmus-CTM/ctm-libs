@@ -301,7 +301,7 @@ async function stallScenario() {
 
 async function restartScenario() {
   // A restart during stage 2 runs both stages again and rejects pending
-  // calls. B1: a second restart while the new stage 2 runs (Stop on a cell
+  // calls. A second restart while the new stage 2 runs (Stop on a cell
   // that waits for it) rejects that start's whenSetup and the calls on its
   // proxy at once, and the third start works.
   await withPage('h', async page => {
@@ -328,7 +328,7 @@ async function restartScenario() {
     cdn.state.rate = 0;
     assert.deepEqual(result, {pending: 'Restarted by the test.', during: 'pending', oldSetup: 'restarted: Stopped during stage 2.',
       oldCall: 'restarted: Stopped during stage 2.', setup: 'ok', fresh: true, published: true, value: 42});
-    report.push('restart: during stage 2, both stages again, the pending call rejected; a second restart during the new stage 2 ends its whenSetup and calls at once (B1)');
+    report.push('restart: during stage 2, both stages again, the pending call rejected; a second restart during the new stage 2 ends its whenSetup and calls at once');
   }, {persistent: false});
 }
 

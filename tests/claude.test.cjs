@@ -88,7 +88,7 @@ test('Other providers still use chat/completions', async () => {
   assert.equal(r.calls[0].headers.get('authorization'), 'Bearer test-only');
 });
 
-// Bounds of a Claude reply (P01/P02), with a stream we control.
+// Bounds of a Claude reply, with a stream we control.
 const ev = (event, data) => 'event: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n';
 const start = ev('message_start', { type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'c', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } });
 const blockStart = ev('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } });

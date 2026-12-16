@@ -464,7 +464,7 @@ const pointer = (p, node, type, pointerType, extra = {}) => { const e = new p.wi
 const helpHidden = p => p.host.querySelector('.ctm-parsons-help').classList.contains('ctm-parsons-help-hidden');
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-test('B1: nothing on the screen changes between a pointer going down and the click that ends the touch (the help, the hints, the buttons)', async () => {
+test('nothing on the screen changes between a pointer going down and the click that ends the touch (the help, the hints, the buttons)', async () => {
   // a phone, after the keyboard was used: the help is shown; a tap must not take it away before the click is aimed
   const a = page({columns: 2}, {coarse: true});
   try {

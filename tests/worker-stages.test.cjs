@@ -286,7 +286,7 @@ test('m2: an HTTP error ends stage 2 with the package and the status only; the U
 // S-a: on a virtual clock (W.fakeClock), so the times below are exact.
 test('S-a: commands that never leave the quiet time postpone an install by the ceiling, no more; installs stay a ceiling apart', async () => {
   // A command every 10 ms against a 60 ms quiet time: without the ceiling no
-  // install would start while they go on (the review's probe).
+  // install would start while they go on.
   const QUIET = 60, CEILING = 250, clock = W.fakeClock();
   const installs = [];
   const s = stages({clock, timing: {installQuiet: QUIET, installCeiling: CEILING}, pyodide: (ctx, fake, events) => ({

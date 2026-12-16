@@ -181,7 +181,7 @@ test('ctm-nav: CTMNav.reveal opens an element\'s tabs without changing the addre
   w.close();
 });
 
-// Review B1: what a load restores is the position the history entry had
+// What a load restores is the position the history entry had
 // when the page was loaded, not one saved while the page was still loading
 // (the browser's jump to the fragment scrolls, and scrolling saves).
 function loadNav(hash, before) {

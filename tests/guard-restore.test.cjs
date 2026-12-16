@@ -1,4 +1,4 @@
-// The interpreter state the runtime's guard puts back after a run of learner code (audit part 2, F12): the
+// The interpreter state the runtime's guard puts back after a run of learner code: the
 // attributes of CTM's own modules, math/cmath, random, warnings, numpy, matplotlib, sympy printing, the files of
 // the working folder, the learner's own modules, sys.argv, os.environ and more. The guard is Python in
 // runtime/pyodide-runtime.js (GUARD_PY); tests/guard_restore.py runs it with CPython, one test per effect.
