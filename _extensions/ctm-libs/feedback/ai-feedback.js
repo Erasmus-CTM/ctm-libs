@@ -3,7 +3,27 @@
   'use strict';
   const F = root.AIFeedback;
   if (!F || F.attach) return;
-  const CONFIG_KEY = 'ai-feedback-config-v1';
+  // Settings are kept per site, never under one fixed name: a page on the same origin that
+  // belongs to another site (another course, a preview of this one) has another site root
+  // and so another key. All pages of one site share one key.
+  const CONFIG_KEY_PREFIX = 'ai-feedback-config-v2|';
+  const CAPABILITY_KEY_PREFIX = 'ai-feedback-capabilities-v2|';
+  // The fixed name earlier versions used for every site. It is never read; saving the
+  // settings removes it.
+  const OLD_CONFIG_KEY = 'ai-feedback-config-v1';
+  // The site a page belongs to: the site's root path (website pages carry
+  // <meta name="quarto:offset">), else the page's folder (a single file).
+  function siteRoot() {
+    const doc = root.document, here = root.location?.href;
+    let path;
+    try {
+      const meta = doc?.querySelector('meta[name="quarto:offset"]');
+      path = new URL(meta ? meta.getAttribute('content') || './' : './', here).pathname;
+    } catch { path = (root.location?.pathname || '/').replace(/[^/]*$/, ''); }
+    return path.endsWith('/') ? path : path + '/';
+  }
+  const configKey = () => CONFIG_KEY_PREFIX + encodeURIComponent(siteRoot());
+  const capabilityKey = () => CAPABILITY_KEY_PREFIX + encodeURIComponent(siteRoot());
   // The Anthropic SDK (anthropic-sdk.js, next to this file) is loaded only when a learner
   // uses Claude; feedback-core.js asks for it through AIFeedback.loadAnthropic.
   const vendorURL = root.document?.currentScript?.src ? new URL('anthropic-sdk.js', root.document.currentScript.src).href : '';
@@ -43,22 +63,24 @@
   function errorText(error, L) { return L[ERROR_TEXT[error?.code]] || error?.message || String(error); }
   function button(text) { const el = node('button', text, 'ai-feedback-button'); el.type = 'button'; return el; }
   function store(kind) { try { return root[kind === 'local' ? 'localStorage' : 'sessionStorage']; } catch { return null; } }
-  let memoryConfig = null;
+  // The copy kept for this page when storage is unavailable; it belongs to one site's key.
+  let memoryConfig = null, memoryKey = '';
   // The API key lives in the browser tab (sessionStorage) unless the author or the
   // learner chooses 'local' (author: `ai-feedback: storage: local`; learner: "Remember
-  // on this device"). A record that an earlier version saved in localStorage is still
-  // read first, so no saved key is lost; its `storage` shows 'local' in the settings,
-  // and saving the settings with another choice removes that copy (saveConfig).
+  // on this device"). A local record is read first; its `storage` shows 'local' in the
+  // settings, and saving the settings with another choice removes that copy (saveConfig).
+  // Only this site's record is read.
   function loadConfig() {
     for (const kind of ['local', 'session']) {
-      try { const saved = JSON.parse(store(kind)?.getItem(CONFIG_KEY) || 'null'); if (saved) return { generatorModel: root.__aiFeedbackConfig?.generatorModel || '', ...saved, storage: kind }; } catch {}
+      try { const saved = JSON.parse(store(kind)?.getItem(configKey()) || 'null'); if (saved) return { generatorModel: root.__aiFeedbackConfig?.generatorModel || '', ...saved, storage: kind }; } catch {}
     }
-    if (memoryConfig) return { ...memoryConfig };
+    if (memoryConfig && memoryKey === configKey()) return { ...memoryConfig };
     return { mode: root.__aiFeedbackConfig?.mode || 'copy', storage: root.__aiFeedbackConfig?.storage || 'session', baseUrl: root.__aiFeedbackConfig?.baseUrl || '', model: root.__aiFeedbackConfig?.model || '', generatorModel: root.__aiFeedbackConfig?.generatorModel || '', apiKey: '' };
   }
   function saveConfig(config) {
-    memoryConfig = { ...config };
-    try { store(config.storage)?.setItem(CONFIG_KEY, JSON.stringify(config)); store(config.storage === 'local' ? 'session' : 'local')?.removeItem(CONFIG_KEY); } catch {}
+    memoryConfig = { ...config }; memoryKey = configKey();
+    try { store(config.storage)?.setItem(configKey(), JSON.stringify(config)); store(config.storage === 'local' ? 'session' : 'local')?.removeItem(configKey()); } catch {}
+    for (const kind of ['local', 'session']) { try { store(kind)?.removeItem(OLD_CONFIG_KEY); } catch {} }
     if (root.document) root.document.dispatchEvent(new CustomEvent('ai-feedback:settings-change'));
   }
   // Suggestions for the API base URL (feedback-core.js posts to <base>/chat/completions,
@@ -251,12 +273,12 @@
     return settings;
   }
   document.addEventListener('ctm:settings-open', () => { buildSettings().populate?.(loadConfig()); });
-  function getClient() { return F.createClient(loadConfig(), { storage: store(loadConfig().storage) }); }
+  function getClient() { return F.createClient(loadConfig(), { storage: store(loadConfig().storage), cacheKey: capabilityKey() }); }
   function getGenerationClient() {
     const cfg = loadConfig();
     if (cfg.mode !== 'api') throw new F.FeedbackError('CONFIGURATION', 'Choose Direct API in Feedback settings.');
     if (!cfg.generatorModel && !F.modelPolicy(cfg.model).slow) throw new F.FeedbackError('CONFIGURATION', 'Choose a reasoning model for generating problems in Feedback settings.');
-    return F.createClient({...cfg, model: cfg.generatorModel || cfg.model}, {storage: store(cfg.storage)});
+    return F.createClient({...cfg, model: cfg.generatorModel || cfg.model}, {storage: store(cfg.storage), cacheKey: capabilityKey()});
   }
   function signature(request) { return JSON.stringify(request); }
   function attach(options) {
@@ -358,7 +380,7 @@
           if (controller.signal.aborted || disposed || revision !== currentRevision) throw new F.FeedbackError('ABORTED', L.cancelled);
           const config = loadConfig();
           if (feedbackSettingsChanged(originalFeedback, config)) { requestFreshFeedback(); return; }
-          const client = options.client || F.createClient(config, {storage: store(config.storage)});
+          const client = options.client || F.createClient(config, {storage: store(config.storage), cacheKey: capabilityKey()});
           const reply = await client.request(request, {...options.requestOptions, signal: controller.signal});
           if (controller.signal.aborted || disposed || revision !== currentRevision) throw new F.FeedbackError('ABORTED', L.cancelled);
           const after = await collect(originalFeedback.level);

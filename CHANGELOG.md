@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **AI-feedback settings are kept per site.** The settings, the personal API key included, were stored under one fixed name
+  (`ai-feedback-config-v1`), so every site on the same browser origin (another course, a preview of this one) read and could change
+  them. They are now stored under a name that carries the site's root path (`ai-feedback-config-v2|<root path>`; the root is the
+  one `<meta name="quarto:offset">` points to, or the page's folder for a single file), the cache of what a model supports likewise
+  (`ai-feedback-capabilities-v2|<root path>`). All pages of one site share the settings; another site never reads them.
+  **Migration:** the old record under `ai-feedback-config-v1` is not read any more, because it cannot be told which site saved it.
+  A learner who saved settings or a key earlier enters them once more. Saving the settings dialog removes the old record (from
+  the tab and from the device). Saved answers, the reading/lecture mode and the other stored values were already kept per site
+  (`ctm|1|<course>|...`) and are unchanged. Tests: `tests/feedback-site-settings.test.cjs`; `tests/feedback-storage-default.test.cjs`
+  and `tests/dom.test.cjs` use the new name.
 - **The install command that error messages print uses the `.zip`.** `quarto add .../ctm-assessment.tar.gz` fails on Windows (Quarto unpacks
   every downloaded archive as a ZIP there), so the messages of `ctm.checkers` and the AI feedback template now print `quarto add
   https://erasmus-ctm.github.io/ctm-assessment/ctm-assessment.zip`, the same files. Test: `tests/checkers-render.test.cjs`.
@@ -81,7 +91,7 @@
   count; nothing reaches micropip or PyPI. `matplotlib_inline` is read as the lock's `matplotlib-inline`.
   `CTMWorker.page({pagePackages: false})` opts out. Tests: `tests/python-preload.test.cjs`,
   `tests/python-preload-runtime.test.cjs`, `tests/worker-stages.test.cjs`, `tests/browser/worker.mjs pagepackages`.
-- **AI-feedback settings are kept for the tab by default** (`feedback/ai-feedback.js`; audit part 2, F13). Without
+- **AI-feedback settings are kept for the tab by default** (`feedback/ai-feedback.js`). Without
   `ai-feedback: storage:` (and without an integration's own default) the settings, the personal API key included, go to
   `sessionStorage`, no longer to `localStorage`. Keeping them on the device is an explicit choice: `storage: local`, or
   "Remember on this device" in the settings dialog. A configuration that an earlier version saved in `localStorage` is
@@ -89,8 +99,8 @@
   tab" moves it to the tab and removes the stored copy. The migration is passive: an existing key stays in `localStorage`,
   and is still used, until the learner saves the dialog again; nothing moves or deletes it automatically (a shared machine
   keeps it until someone saves with "This tab" or clears the site's data). Tests: `tests/feedback-storage-default.test.cjs`.
-- **The guard puts back more of what ordinary learner code changes** (`runtime/pyodide-runtime.js` `_ctm_guard`; audit part 2,
-  F12; about 5.5 ms per run with numpy, sympy, matplotlib and pandas loaded, about 2 ms without, and about 30 ms once per page for the
+- **The guard puts back more of what ordinary learner code changes** (`runtime/pyodide-runtime.js` `_ctm_guard`;
+  about 5.5 ms per run with numpy, sympy, matplotlib and pandas loaded, about 2 ms without, and about 30 ms once per page for the
   install; 0.5 ms around a checker call). After a run
   of learner code (`snapshot(True)`), each item on its own, it restores: the attributes of CTM's own modules (`_ctm_*`,
   `ctm_checkers*`) and of `math` and `cmath`; `random`'s stream (a run starts from a fresh seed, see below); the warning filters; `sys.argv`, `sys.tracebacklimit`,
@@ -122,7 +132,7 @@
     `TypeError`; each item of `snapshot(True)` is fault-tolerant on its own, and `FAILED` names the ones that failed.
   Tests: `tests/guard-restore.test.cjs` and `tests/guard_restore.py` (CPython), `tests/guard-restore-pyodide.test.cjs`
   (Pyodide), one test per effect.
-- **Docs: the checkers share the interpreter with learner code** (audit part 2, F12). The comments of
+- **Docs: the checkers share the interpreter with learner code**. The comments of
   `runtime/pyodide-runtime.js` and `docs/api.md` no longer suggest that the guard or the call text keeps a determined
   learner from patching the checkers: learner code that runs in the same interpreter (py-exercise, a pyodide-interaktiv
   cell) can rebind the checker modules' attributes, so a verdict from such a page is a self-check, not evidence.
@@ -178,9 +188,9 @@
 - A streamed reply that is complete (a `finish_reason`) and then goes quiet
   ends as a success after a short grace period (2 s), instead of an idle
   timeout: a provider that keeps the connection open after finishing no longer
-  turns a finished answer into an error (internal audit of 20 Nov).
+  turns a finished answer into an error.
 - Two ctm-libs installations on one page stop it also when they carry the
-  same version with different files (B1 of the 30 Oct audit): the guard
+  same version with different files: the guard
   compares a digest of each installation's files, not only the version,
   because the version alone stayed 0.9.0 across many changes. The digest
   covers every file (`feedback/`, `runtime/`, `ui/`, `locales/`,
@@ -196,19 +206,19 @@
   that AI feedback needs an internet connection. `exam: true` and
   `ai-feedback: enabled: false` also count in `metadata-files` and
   `format: html:` metadata at any level when the page has its own map of the
-  section, which Quarto's merged metadata then drops (M18).
+  section, which Quarto's merged metadata then drops.
 - A local build of a page with STACK questions (`.stack-question` blocks) stops
   and names the page: they need the online build, because Maxima and SymPy are
   not in the offline bundle. The JSXGraph-board stop names the page too.
   The STACK stop is in `ctm.checkers.use("stack")`, which every STACK card
   calls, so it also holds with `filters: [ctm-stack]` or `[ctm-stack,
   ctm-assessment]`, where ctm-stack converts the blocks before ctm-libs' pass
-  or the pass never runs (X-2). The jsxgraph filter does not use ctm-libs:
+  or the pass never runs. The jsxgraph filter does not use ctm-libs:
   its stop still needs ctm-libs' pass to run first.
 - Streamed replies (generation, solving) are bounded. A stream ends at
   `[DONE]`, without reading or appending what follows. A `finish_reason`
   marks the reply complete, but reading goes on to `[DONE]` or the end of the
-  stream, so content after it is kept (P01: the first `finish_reason` had cut
+  stream, so content after it is kept (the first `finish_reason` used to cut
   `[A,stop][B][C,stop]` to "A"). One that closes before either fails as
   `STREAM_INCOMPLETE` instead of showing a clipped reply as complete. Answer text over 100,000 characters (streamed or
   not) and an event line over 1 MiB fail as `OUTPUT_LIMIT` before they are
@@ -217,8 +227,8 @@
   after twice the budget (600 s for generation). Each limit cancels the reader.
   The feedback interface shows these failures and timeouts in the learner's
   language.
-- The Claude (Anthropic SDK) stream has the bounds of the other streams
-  (P01/P02): it ends after the time budget without a stream event (the SDK
+- The Claude (Anthropic SDK) stream has the bounds of the other streams:
+  it ends after the time budget without a stream event (the SDK
   drops keep-alive `ping` events, so a provider that sends only those times
   out) and after twice the budget in all; answer text over 100,000 characters
   fails as `OUTPUT_LIMIT` while it streams; a reply that closes before its

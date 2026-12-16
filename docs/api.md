@@ -943,11 +943,14 @@ document metadata. There are no bundled provider presets.
 Call `AIFeedback.openSettings()` to open the single shared settings panel.
 The same cogwheel beside every activity opens one dialog. Base URL, model,
 key and mode are kept in the browser tab (sessionStorage) by default; with
-`storage: local`, or "Remember on this device" in the dialog, they are shared
-across all pages on the same browser origin through one localStorage record. A record that an
-earlier version saved there is still read and used: the migration is passive, nothing moves or deletes
-it until the learner saves the dialog again (with "This tab" the stored copy is removed). Separate
-domains cannot share browser storage. Legacy configurations are offered as
+`storage: local`, or "Remember on this device" in the dialog, they are kept in
+localStorage. Either way the record belongs to one site: its name carries the site's root path
+(`ai-feedback-config-v2|<root path>`), so all pages of a site share it, and another site on the same
+browser origin (another course, a preview of this one) has its own and never reads it. The same holds for
+the cache of what a model supports (`ai-feedback-capabilities-v2|<root path>`). A page without a site root
+(a single HTML file) uses its own folder. Earlier versions kept one record under the fixed name
+`ai-feedback-config-v1` for every site; it is no longer read (the learner enters the settings once more),
+and saving the dialog removes it. Separate domains cannot share browser storage. Legacy configurations are offered as
 explicit import choices, never silently combined. Supported initial UI languages: English, German, Norwegian Bokmål
 and Spanish; explanation languages remain unrestricted.
 
