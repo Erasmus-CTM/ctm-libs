@@ -24,7 +24,7 @@ and never gives them “Variant 0”.
 
 `ctm.variants.approval()` reads `ctm-assessment: variants: approval:` as a nested
 leaf across settings levels (default `required`; `agent` also counts an AI agent's decisions; explicit `optional` warns in
-the native gate). `CTM_VARIANTS=required|optional` overrides that leaf.
+the native gate). `CTM_VARIANTS=required|optional|agent` overrides that leaf.
 `CTM_VARIANTS=review` selects review rendering while preserving the separate
 approval policy. `ctm.variants.renderMode(explicit)` validates `preview`,
 `review` or `publish`; absent an explicit mode it conservatively uses `publish`.
