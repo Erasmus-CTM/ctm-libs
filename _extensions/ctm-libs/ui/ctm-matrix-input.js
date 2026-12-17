@@ -7,7 +7,9 @@
   function factory(options) {
     options = options || {};
     var exerciseId = options.idPrefix || 'matrix', vars = options.vars || '';
-    var L = Object.assign({}, defaults, options.labels || {});
+    var L = Object.assign({}, defaults);
+    // A label given as undefined (a missing translation) keeps the English text.
+    Object.keys(options.labels || {}).forEach(function (key) { if (options.labels[key] !== undefined && options.labels[key] !== null) L[key] = options.labels[key]; });
     var zero = options.zeroDimensions || 'reject';
     if (zero !== 'reject' && zero !== 'canonical') throw new Error('matrix-input: invalid zeroDimensions policy');
     function validateSpec(spec) {

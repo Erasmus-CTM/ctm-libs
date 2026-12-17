@@ -159,3 +159,13 @@ test('the status is shown when mount() is given an element around the editor, as
     assert.equal(host.querySelectorAll('.math-mat-legend, .math-mat-marker').length, 0);
   } finally { dom.window.close(); }
 });
+
+test('a label given as undefined keeps the English text', () => {
+  const {dom, wrap, editor} = page(2, 2, {statusCorrect: undefined, matrixColumn: undefined, statusDependent: 'abhängig'});
+  try {
+    editor.setState({columns: ['correct', 'dependent']});
+    const ids = cell(wrap, 1, 1).getAttribute('aria-describedby');
+    assert.equal(text(wrap, ids), 'Column 1: correct');
+    assert.equal(text(wrap, cell(wrap, 1, 2).getAttribute('aria-describedby')), 'Column 2: abhängig');
+  } finally { dom.window.close(); }
+});
