@@ -204,9 +204,13 @@
 .math-mat.math-mat-row-status { grid-template-columns: repeat(var(--cols), minmax(2.8em, auto)) auto; }
 .math-mat-legend {
   margin-top: .3em;
+  padding: 0 .3em;
+  border-radius: .3em;
   font-size: .8em;
   text-align: center;
-  color: var(--bs-secondary-color, #495057);
+  /* Fixed together, like the markers, so it reads in the light and the dark theme. */
+  background: #ffffff;
+  color: #212529;
 }
 .math-mat-status-text {
   position: absolute;
