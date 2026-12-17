@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- Maths and STACK share the translated **Try another version** action below the question.
+
 - Standalone filters on the same page now keep one complete list of exercises. Reloading preserves saved answers for exercises added by later filters.
 - A notebook beside a STACK card can share downloaded Python files with the card while retaining its own interpreter.
 
