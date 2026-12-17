@@ -20,7 +20,7 @@ options:
     section: ctm-assessment
     also-in: [math-exercise, py-exercise, stack, pyodide]
     type: string
-    description: Language of buttons and messages, for example en, de or nb. Without it the page's own language is used.
+    description: Language of buttons and messages, such as en, de or nb. Without it, the page's language is used. A form such as de-CH uses de, nn uses nb where Nynorsk is missing, and other languages without a translation use English.
     example: "lang: nb"
   - key: save
     where: settings
@@ -177,28 +177,28 @@ options:
   - key: policy
     where: settings
     section: ai-feedback
-    type: string
-    description: Name of the feedback policy to use. The nearest setting wins.
+    type: json
+    description: The feedback policy to use. Give one policy name, or a mapping from component (such as math-exercise) to policy name, with default for the rest. The nearest setting wins.
     example: "policy: gentle-coach"
   - key: generation-policy
     where: settings
     section: ai-feedback
-    type: string
-    description: Name of the policy that guides similar problems. It is chosen independently of policy.
+    type: json
+    description: The policy that guides similar problems. It takes a policy name or a mapping, as policy does. It is chosen independently of policy.
     example: "generation-policy: practice-sets"
   - key: project-policy
     where: settings
     section: ai-feedback
-    type: string
+    type: json
     deprecated: Use policy.
-    description: Old name of policy. It still works and gives a warning.
+    description: Old name of policy, with the same values (a name or a mapping). It still works and gives a warning.
     example: "project-policy: gentle-coach"
   - key: page-policy
     where: settings
     section: ai-feedback
-    type: string
+    type: json
     deprecated: Use policy.
-    description: Old name of policy for one page. It still works and gives a warning.
+    description: Old name of policy for one page, with the same values (a name or a mapping). It still works and gives a warning.
     example: "page-policy: gentle-coach"
   - key: page-policy-files
     where: settings

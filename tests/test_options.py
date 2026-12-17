@@ -77,6 +77,15 @@ class Options(unittest.TestCase):
         self.assertIs(by_key[('ctm-assessment', 'tab-links')]['default'], True)
         self.assertIs(by_key[('ctm-assessment', 'markdown-lint')]['default'], False)
 
+    def test_the_policy_selections_accept_a_name_or_a_mapping(self):
+        # read-settings.ts takes a policy name or a mapping from component to policy name; a type of
+        # `string` would tell authors that a mapping is wrong.
+        by_key = {o['key']: o for o in self.data['options'] if o.get('section') == 'ai-feedback'}
+        for key in ('policy', 'generation-policy', 'project-policy', 'page-policy'):
+            self.assertEqual(by_key[key]['type'], 'json', key)
+        for key in ('policy', 'generation-policy'):
+            self.assertIn('mapping', by_key[key]['description'], key)
+
 
 if __name__ == '__main__':
     unittest.main()
