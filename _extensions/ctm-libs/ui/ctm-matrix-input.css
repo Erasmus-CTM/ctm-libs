@@ -202,7 +202,12 @@
 .math-mat-marker:empty { visibility: hidden; }
 .math-mat-marker-overall { grid-column: 1 / -1; }
 .math-mat.math-mat-row-status { grid-template-columns: repeat(var(--cols), minmax(2.8em, auto)) auto; }
-.math-mat-marker[data-status="dependent"] { text-decoration: underline double; }
+.math-mat-legend {
+  margin-top: .3em;
+  font-size: .8em;
+  text-align: center;
+  color: var(--bs-secondary-color, #495057);
+}
 .math-mat-status-text {
   position: absolute;
   width: 1px;

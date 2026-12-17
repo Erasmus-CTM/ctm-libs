@@ -20,7 +20,7 @@ options:
     section: ctm-assessment
     also-in: [math-exercise, py-exercise, stack, pyodide]
     type: string
-    description: Language of buttons and messages, for example en, de or nb. Without it, the page's own language is used, or English if there is none. A language with no translation uses the nearest one that has it.
+    description: Language of buttons and messages, for example en, de or nb. Without it, the page's own language is used. A regional form such as de-CH uses de, nn uses nb, and a language without a translation uses English.
     example: "lang: nb"
   - key: save
     where: settings

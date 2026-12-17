@@ -48,14 +48,50 @@ test('row statuses get markers in an extra column', () => {
   } finally { dom.window.close(); }
 });
 
-test('a whole-matrix status gets one marker and a description', () => {
+test('a whole-matrix status alone has hidden text but no visible marker', () => {
   const {dom, wrap, editor} = page(2, 2);
   try {
     editor.setState({status: 'partial'});
-    const markers = wrap.querySelectorAll('.math-mat-marker');
-    assert.equal(markers.length, 1);
-    assert.equal(markers[0].textContent, '\u25D0');
+    assert.equal(wrap.querySelectorAll('.math-mat-marker').length, 0);
+    assert.equal(wrap.querySelectorAll('.math-mat-legend').length, 0);
     assert.equal(text(wrap, cell(wrap, 2, 1).getAttribute('aria-describedby')), 'partly correct');
+    editor.setState({status: 'incorrect', columns: ['correct', 'incorrect']});
+    const overall = wrap.querySelectorAll('.math-mat-marker-overall');
+    assert.equal(overall.length, 1);
+    assert.equal(overall[0].textContent, '\u2717');
+  } finally { dom.window.close(); }
+});
+
+test('a legend names the symbols in use and goes away with them', () => {
+  const {dom, wrap, editor} = page(1, 3);
+  try {
+    editor.setState({columns: ['correct', 'dependent', 'dependent']});
+    const legend = wrap.querySelector('.math-mat-legend');
+    assert.equal(legend.textContent, '\u2713 correct \u00B7 \u2248 depends on the others');
+    assert.equal(legend.getAttribute('aria-hidden'), 'true');
+    editor.setState({});
+    assert.equal(wrap.querySelectorAll('.math-mat-legend').length, 0);
+  } finally { dom.window.close(); }
+});
+
+test('a silent resize after row statuses leaves no marker, class, legend or hidden text', () => {
+  const {dom, wrap, editor} = page(2, 2);
+  try {
+    editor.setState({rows: ['correct', 'dependent']});
+    editor.resize(2, 3, true);
+    assert.equal(wrap.querySelectorAll('.math-mat-marker').length, 0);
+    assert.equal(wrap.querySelectorAll('.math-mat-legend').length, 0);
+    assert.ok(!wrap.querySelector('.math-mat').classList.contains('math-mat-row-status'));
+    assert.equal(wrap.querySelector('.math-mat-status-text').children.length, 0);
+    assert.ok([...wrap.querySelectorAll('input')].every(i => !i.hasAttribute('aria-describedby')));
+  } finally { dom.window.close(); }
+});
+
+test('cell texts keep the translated column word as written', () => {
+  const {dom, wrap, editor} = page(1, 2, {matrixCellStatus: 'Zeile {row}, Spalte {column}', statusCorrect: 'richtig'});
+  try {
+    editor.setState({cells: [['correct', '']]});
+    assert.equal(text(wrap, cell(wrap, 1, 1).getAttribute('aria-describedby')), 'Zeile 1, Spalte 1: richtig');
   } finally { dom.window.close(); }
 });
 

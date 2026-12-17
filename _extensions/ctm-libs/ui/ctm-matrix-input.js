@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   function escHtml(value) { return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
-  var defaults = { matrixAddRow: 'Add row', matrixRemoveRow: 'Remove row', matrixAddColumn: 'Add column', matrixRemoveColumn: 'Remove column', matrixRows: 'Rows', matrixColumns: 'Columns', emptyMatrix: 'Empty matrix', matrixSizeControls: 'Matrix size controls', matrixRow: 'Row', matrixColumn: 'Column', statusCorrect: 'correct', statusDependent: 'depends on the others', statusPartial: 'partly correct', statusIncorrect: 'not correct', statusInvalid: 'not a valid entry', statusError: 'could not be checked' };
+  var defaults = { matrixAddRow: 'Add row', matrixRemoveRow: 'Remove row', matrixAddColumn: 'Add column', matrixRemoveColumn: 'Remove column', matrixRows: 'Rows', matrixColumns: 'Columns', emptyMatrix: 'Empty matrix', matrixSizeControls: 'Matrix size controls', matrixRow: 'Row', matrixColumn: 'Column', matrixCellStatus: 'Row {row}, column {column}', statusCorrect: 'correct', statusDependent: 'depends on the others', statusPartial: 'partly correct', statusIncorrect: 'not correct', statusInvalid: 'not a valid entry', statusError: 'could not be checked' };
   function factory(options) {
     options = options || {};
     var exerciseId = options.idPrefix || 'matrix', vars = options.vars || '';
@@ -223,10 +223,26 @@
         }
         var overallId = null;
         if (hasStatus([state.status]) && !hasRows && !hasCols && !state.cells) {
+          // Only the hidden text: the exercise's own feedback already says the verdict in words.
+          overallId = describe(base + 'all', statusText(state.status));
+        }
+        var shown = [];
+        function note(status) { if (markers[status] && shown.indexOf(status) < 0) shown.push(status); }
+        (hasRows ? state.rows : []).forEach(note);
+        (hasCols ? state.columns : []).forEach(note);
+        if ((hasRows || hasCols) && hasStatus([state.status])) {
           var overall = marker(state.status, '');
           overallId = describe(base + 'all', statusText(state.status));
           overall.classList.add('math-mat-marker-overall');
           matrix.appendChild(overall);
+          note(state.status);
+        }
+        if (shown.length) {
+          var legend = matrix.ownerDocument.createElement('span');
+          legend.className = 'math-mat-legend';
+          legend.setAttribute('aria-hidden', 'true');
+          legend.textContent = shown.map(function (status) { return markers[status].symbol + ' ' + statusText(status); }).join(' \u00B7 ');
+          wrap.insertBefore(legend, controls);
         }
         matrix.querySelectorAll('input').forEach(function (input) {
           Object.keys(classes).forEach(function (key) { input.classList.remove(classes[key]); });
@@ -239,7 +255,7 @@
           var ids = [];
           if (cellStatus && hasStatus([cellStatus])) {
             ids.push(describe(base + 'cell-' + (row + 1) + '-' + (col + 1),
-              L.matrixRow + ' ' + (row + 1) + ', ' + L.matrixColumn.toLowerCase() + ' ' + (col + 1) + ': ' + statusText(cellStatus)));
+              L.matrixCellStatus.replace('{row}', row + 1).replace('{column}', col + 1) + ': ' + statusText(cellStatus)));
           } else {
             if (axisIds.columns[col]) ids.push(axisIds.columns[col]);
             if (axisIds.rows[row]) ids.push(axisIds.rows[row]);
@@ -266,6 +282,7 @@
       }
       function clearMarkers() {
         Array.prototype.forEach.call(matrix.querySelectorAll('.math-mat-marker'), function (node) { node.remove(); });
+        Array.prototype.forEach.call(wrap.querySelectorAll('.math-mat-legend'), function (node) { node.remove(); });
         matrix.classList.remove('math-mat-row-status');
         statusText_.textContent = '';
         Array.prototype.forEach.call(matrix.querySelectorAll('input[data-status-described]'), function (input) {
@@ -290,6 +307,7 @@
       function notify(kind) { setState(); if (options.onChange) options.onChange({kind:kind, value:read()}); }
     function resize(rows,cols, silent) {
         alive();
+        clearMarkers();
         var canonical=zero==='canonical' && (rows===0 || cols===0);
         ['rows','cols'].forEach(function (key) {
           var n=key==='rows'?rows:cols, axis=spec[key];
