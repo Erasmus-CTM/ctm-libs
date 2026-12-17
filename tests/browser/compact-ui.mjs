@@ -105,6 +105,21 @@ try {
  await touch.goto(`http://127.0.0.1:${server.address().port}/`);
  await touch.locator('.ctm-questions-toggle').click();
  assert.equal(await touch.locator('.ctm-question-tile').first().evaluate(el=>el.getBoundingClientRect().width),44);
+ await touch.addStyleTag({path:path.join(root,"ui/ctm-matrix-input.css")});
+ for(const width of [128,237,640]) {
+   const sizes=await touch.evaluate(width=>{
+     const question=document.createElement("div");
+     question.style.width=width+"px";
+     question.innerHTML='<input class="math-input math-input-small"><input class="math-input math-input-medium"><textarea class="math-input math-input-large"></textarea>';
+     document.body.append(question);
+     const result=[question.scrollWidth,...Array.from(question.children,el=>el.offsetWidth)];
+     question.remove();
+     return result;
+   },width);
+   assert.equal(sizes[0],width,"answer fields fit a narrow question");
+   assert.equal(sizes[3],width);
+   if(width===640)assert.ok(sizes[1]<sizes[2] && sizes[2]<width);
+ }
  await touch.close();
  assert.deepEqual(errors,[]);
  console.log('Passed: shared settings, export focus, proportional credit, mobile navigation, forced colors, dark settings, accessibility and print.');
