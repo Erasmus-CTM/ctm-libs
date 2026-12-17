@@ -242,7 +242,9 @@
           legend.className = 'math-mat-legend';
           legend.setAttribute('aria-hidden', 'true');
           legend.textContent = shown.map(function (status) { return markers[status].symbol + ' ' + statusText(status); }).join(' \u00B7 ');
-          wrap.insertBefore(legend, controls);
+          // The element given to mount() may hold the editor deeper down (the STACK card mounts on its own span around it), so the legend goes next to the controls, in whatever parent they have.
+          var anchor = controls || matrix;
+          anchor.parentNode.insertBefore(legend, controls ? anchor : anchor.nextSibling);
         }
         matrix.querySelectorAll('input').forEach(function (input) {
           Object.keys(classes).forEach(function (key) { input.classList.remove(classes[key]); });

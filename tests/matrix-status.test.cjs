@@ -142,3 +142,20 @@ test('the texts can be translated through labels, and an unknown status is still
     assert.throws(() => editor.setState({columns: ['purple']}), /invalid presentation status/);
   } finally { dom.window.close(); }
 });
+
+test('the status is shown when mount() is given an element around the editor, as the STACK card does', () => {
+  const dom = new JSDOM('<body><span class="host"></span></body>', {runScripts: 'outside-only'});
+  try {
+    dom.window.eval(source);
+    const renderer = dom.window.MatrixInput.create({});
+    const host = dom.window.document.querySelector('.host');
+    host.innerHTML = renderer.renderHTML({name: 'B', rows: axis(3), cols: axis(3)}).html;
+    const editor = renderer.mount(host);
+    editor.setState({columns: ['correct', 'dependent', 'correct'], status: 'incorrect'});
+    assert.deepEqual([...host.querySelectorAll('.math-mat-marker')].map(m => m.textContent).slice(0, 3), ['\u2713', '\u2248', '\u2713']);
+    assert.equal(host.querySelectorAll('.math-mat-legend').length, 1);
+    assert.ok(host.querySelector('.math-input-dependent'));
+    editor.setState({status: 'empty'});
+    assert.equal(host.querySelectorAll('.math-mat-legend, .math-mat-marker').length, 0);
+  } finally { dom.window.close(); }
+});

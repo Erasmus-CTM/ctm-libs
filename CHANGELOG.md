@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The matrix status markers also work when the matrix is mounted inside another element.** The STACK card mounts the matrix on a span around it, and showing a check result there failed (the card stayed without a result). The legend is now placed next to the size controls wherever they are. Test: `tests/matrix-status.test.cjs`.
 - **A text for an exercise that cannot check an answer.** `errNotCheckable` in the `math-exercise` catalogue (English, German, Bokmål): "This exercise cannot check answers at this precision. Please tell your teacher." math-exercise shows it when the checker reports that the teacher's key cannot be read to the decimal places or figures asked for, so the student is not told to correct a correct input. Test: `scripts/check-locales.py`.
 - **A matrix shows the status of each column and row without colour.** After a check, the shared matrix input puts a symbol under each
   column (or beside each row) whose status is known: a tick for correct, a cross for not correct, `≈` for dependent, a half circle for
