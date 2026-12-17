@@ -12,7 +12,7 @@
 - **The settings table lists `policy` and `generation-policy` as a policy name or a mapping.** `options.yml` said `string`, but
   `read-settings.ts` also accepts a mapping from component (such as `math-exercise`) to policy name, with `default` for the rest. The type is
   now `json` for `policy`, `generation-policy` and the two old spellings, and the descriptions say so. The description of `lang` also says
-  what happens without it (the page's language; a regional form such as de-CH uses de, nn uses nb, and a language without a translation uses English). Test: `tests/test_options.py`.
+  what happens without it (the page's language; a regional form such as de-CH uses de, nn uses nb where there is no Nynorsk text, and a language without a translation uses English). Test: `tests/test_options.py`.
 - **Two short texts for announcing a check in math-exercise.** `resSummary` ("2 of 3 correct") and `resNotChecked` ("The answer could not be checked.") in the `math-exercise` catalogue (English, German, Bokmål). math-exercise speaks one such short result per check in a polite live region. Test: `scripts/check-locales.py`.
 - **The READMEs link to the new documentation site, and a stale statement is fixed** (documentation only, no change to the code). The README and docs/README point to the new documentation (draft). `docs/api.md` names the `.zip` install command, which is the one the error message prints.
 - **A third variants approval level, `agent`.** `ctm-assessment: variants: approval:` now accepts `agent` beside `required` (still the
