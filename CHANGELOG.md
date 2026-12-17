@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A matrix cell is named "A, row 1, column 2", from one template, and the new matrix texts are translated.** The cell's accessible name used to read "A, Rows 1, Columns 2", built from the two size-control words. `MatrixInput` now takes one optional label, `matrixCell` (`{name}, row {row}, column {column}`; a text or a catalogue message), and the `math-exercise` and `ctm-stack` catalogues use the same key. In `math-exercise` it replaces `dynamicMatCell`, which stays as an alias of it.
+  The nine texts of the status markers (`matrixRow`, `matrixColumn`, `matrixCellStatus`, `statusCorrect`, `statusDependent`, `statusPartial`, `statusIncorrect`, `statusInvalid`, `statusError`) are now in the `math-exercise` catalogue (English, German, Bokmål) and the `ctm-stack` catalogue (all six languages). The `matrixCell` text of `ctm-stack` no longer says "Rows" and "Columns" in English. A caller that passed only `matrixRows` and `matrixColumns` to get a translated cell name must now pass `matrixCell`.
+  The tooltip of the py-exercise "Run checks" button names Ctrl+Enter (Cmd+Enter on a Mac) beside Shift+Enter, in English, German and Bokmål. Tests: `tests/matrix-labels.test.cjs`, `tests/locale.test.cjs`, `scripts/check-locales.py`.
 - **A matrix shows the status of each column and row without colour.** After a check, the shared matrix input puts a symbol under each
   column (or beside each row) whose status is known: a tick for correct, a cross for not correct, `≈` for dependent, a half circle for
   partly correct and `!` for an entry that cannot be read. A small legend under the matrix names the symbols in use, and a marker for the whole matrix appears only next to row or column markers. Each cell also points to a text description through `aria-describedby`, for

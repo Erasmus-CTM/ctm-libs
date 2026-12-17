@@ -34,4 +34,6 @@ each column (or beside each row) with a known status: `✓` correct, `✗` not c
 could not be checked. The symbol has a `title`; for assistive technology, each cell's `aria-describedby` points to a visually hidden
 text such as "Column 2: depends on the others". A small legend under the matrix names the symbols in use. A marker for the whole matrix appears only together with row or column markers. Clearing the state, editing or resizing (also a silent resize) removes the markers and the legend. The texts come from
 the optional labels `matrixRow`, `matrixColumn`, `matrixCellStatus` (a template such as `Row {row}, column {column}`), `statusCorrect`, `statusDependent`, `statusPartial`, `statusIncorrect`,
-`statusInvalid` and `statusError` (English when missing). A cell's `aria-label` ("A, Rows 1, Columns 2") is unchanged.
+`statusInvalid` and `statusError` (English when missing). A cell's `aria-label` is built from one template, the optional label `matrixCell` (English `{name}, row {row}, column {column}`, for example "A, row 1, column 2"). It may be
+a text with those placeholders or a message of the catalogue (a function of name, row and column); `math-exercise` and `ctm-stack` use the same key, `matrixCell`, in their catalogues.
+(`matrixRows` and `matrixColumns` name the size controls only.)

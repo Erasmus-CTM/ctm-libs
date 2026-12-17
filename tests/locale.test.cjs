@@ -36,6 +36,10 @@ for (const [namespace, languages] of [['math-exercise', ['en', 'de', 'nb']], ['p
           if ((namespace === 'math-exercise' && key === 'errStopped') || (namespace === 'py-exercise' && key === 'stopped')) {
             expected = {en:'Stopped.',de:'Abgebrochen.',nb:'Avbrutt.'}[lang];
           }
+          // The Run checks tooltip also names Ctrl+Enter (Cmd+Enter on a Mac), the shortcut that py-exercise added.
+          if (namespace === 'py-exercise' && key === 'btnCheckTitle') expected = {
+            en: 'Run checks (Shift+Enter or Ctrl+Enter; Cmd+Enter on a Mac)',
+            de: 'Code prüfen (Shift+Enter oder Strg+Enter; Cmd+Enter auf dem Mac)'}[lang];
           // Keep the historical golden unchanged; input examples are plain CAS syntax.
           if (namespace === 'math-exercise' && key === 'legend') expected[0][1] =
             'x^2 ' + {en:'or',de:'oder',nb:'eller'}[lang] + ' x**2';
