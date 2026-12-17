@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A text for an exercise that cannot check an answer.** `errNotCheckable` in the `math-exercise` catalogue (English, German, Bokmål): "This exercise cannot check answers at this precision. Please tell your teacher." math-exercise shows it when the checker reports that the teacher's key cannot be read to the decimal places or figures asked for, so the student is not told to correct a correct input. Test: `scripts/check-locales.py`.
 - **A matrix shows the status of each column and row without colour.** After a check, the shared matrix input puts a symbol under each
   column (or beside each row) whose status is known: a tick for correct, a cross for not correct, `≈` for dependent, a half circle for
   partly correct and `!` for an entry that cannot be read. A small legend under the matrix names the symbols in use, and a marker for the whole matrix appears only next to row or column markers. Each cell also points to a text description through `aria-describedby`, for
