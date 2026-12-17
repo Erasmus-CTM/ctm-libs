@@ -4,7 +4,7 @@
 
 - **Two messages for an answer that is refused because it is not defined where the correct answer is, or the other way round** (`resDomainGap` and `resDomainExtra` in the math-exercise catalogue, en, de and nb). They name the point:
   "Your answer is not defined at x = 1, but the correct answer is." math-exercise shows them for its `check-domain` option. Test: `tests/domain-feedback-texts.test.cjs`.
-
+- **Two short texts for announcing a check in math-exercise.** `resSummary` ("2 of 3 correct") and `resNotChecked` ("The answer could not be checked.") in the `math-exercise` catalogue (English, German, Bokmål). math-exercise speaks one such short result per check in a polite live region. Test: `scripts/check-locales.py`.
 - **The READMEs link to the new documentation site, and a stale statement is fixed** (documentation only, no change to the code). The README and docs/README point to the new documentation (draft). `docs/api.md` names the `.zip` install command, which is the one the error message prints.
 - **A third variants approval level, `agent`.** `ctm-assessment: variants: approval:` now accepts `agent` beside `required` (still the
   default, where only a person's decisions count) and `optional`. At `agent`, a decision by a person or by an AI agent counts. The
