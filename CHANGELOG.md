@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The matrix status markers also work when the matrix is mounted inside another element.** The STACK card mounts the matrix on a span around it, and showing a check result there failed (the card stayed without a result). The legend is now placed next to the size controls wherever they are. A label passed as `undefined` (a missing translation) no longer replaces the English text. Tests: `tests/matrix-status.test.cjs`.
 - **Two messages for an answer that is refused because it is not defined where the correct answer is, or the other way round** (`resDomainGap` and `resDomainExtra` in the math-exercise catalogue, en, de and nb). They name the point:
   "Your answer is not defined at x = 1, but the correct answer is." math-exercise shows them for its `check-domain` option. Test: `tests/domain-feedback-texts.test.cjs`.
 - **A text for an exercise that cannot check an answer.** `errNotCheckable` in the `math-exercise` catalogue (English, German, Bokmål): "This exercise cannot check answers at this precision. Please tell your teacher." math-exercise shows it when the checker reports that the teacher's key cannot be read to the decimal places or figures asked for, so the student is not told to correct a correct input. Test: `scripts/check-locales.py`.

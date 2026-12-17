@@ -7,7 +7,9 @@
   function factory(options) {
     options = options || {};
     var exerciseId = options.idPrefix || 'matrix', vars = options.vars || '';
-    var L = Object.assign({}, defaults, options.labels || {});
+    var L = Object.assign({}, defaults);
+    // A label given as undefined (a missing translation) keeps the English text.
+    Object.keys(options.labels || {}).forEach(function (key) { if (options.labels[key] !== undefined && options.labels[key] !== null) L[key] = options.labels[key]; });
     var zero = options.zeroDimensions || 'reject';
     if (zero !== 'reject' && zero !== 'canonical') throw new Error('matrix-input: invalid zeroDimensions policy');
     function validateSpec(spec) {
@@ -242,7 +244,9 @@
           legend.className = 'math-mat-legend';
           legend.setAttribute('aria-hidden', 'true');
           legend.textContent = shown.map(function (status) { return markers[status].symbol + ' ' + statusText(status); }).join(' \u00B7 ');
-          wrap.insertBefore(legend, controls);
+          // The element given to mount() may hold the editor deeper down (the STACK card mounts on its own span around it), so the legend goes next to the controls, in whatever parent they have.
+          var anchor = controls || matrix;
+          anchor.parentNode.insertBefore(legend, controls ? anchor : anchor.nextSibling);
         }
         matrix.querySelectorAll('input').forEach(function (input) {
           Object.keys(classes).forEach(function (key) { input.classList.remove(classes[key]); });
