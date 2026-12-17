@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A text for an exercise that cannot check an answer.** `errNotCheckable` in the `math-exercise` catalogue (English, German, Bokmål): "This exercise cannot check answers at this precision. Please tell your teacher." math-exercise shows it when the checker reports that the teacher's key cannot be read to the decimal places or figures asked for, so the student is not told to correct a correct input. Test: `scripts/check-locales.py`.
 - **Two short texts for announcing a check in math-exercise.** `resSummary` ("2 of 3 correct") and `resNotChecked` ("The answer could not be checked.") in the `math-exercise` catalogue (English, German, Bokmål). math-exercise speaks one such short result per check in a polite live region. Test: `scripts/check-locales.py`.
 - **The READMEs link to the new documentation site, and a stale statement is fixed** (documentation only, no change to the code). The README and docs/README point to the new documentation (draft). `docs/api.md` names the `.zip` install command, which is the one the error message prints.
 - **A third variants approval level, `agent`.** `ctm-assessment: variants: approval:` now accepts `agent` beside `required` (still the
