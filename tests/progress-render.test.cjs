@@ -137,3 +137,22 @@ test('end cleanup preserves registered component counts, source order, quiz and 
   assert.deepEqual(manifest.quizzes.map(q=>q.id),['q']);
   assert.deepEqual(C.probes(html).scope.map(a=>a['data-ctm-runtime-id']),['ctm-block-2','ctm-block-3','ctm-block-4']);
 });
+test('successive standalone filters leave one complete list of saved answers', {skip}, () => {
+  const {result,html}=render('',`
+    local page = pandoc.Pandoc({})
+    for _, id in ipairs({"first","later"}) do
+      ctm.store.exercise({id=id, component="math-exercise", source="0123456789abcdef"})
+      page = ctm.store.finalize(page)
+    end
+    local manifests, bars, both = 0, 0, false
+    for _, block in ipairs(page.blocks) do
+      if block.text:find("ctm-store-manifest",1,true) then
+        manifests = manifests + 1
+        both = block.text:find('"first"',1,true) ~= nil and block.text:find('"later"',1,true) ~= nil
+      elseif block.text:find("ctm-save-bar",1,true) then bars = bars + 1 end
+    end
+    return {manifests=manifests,bars=bars,both=both}
+  `);
+  assert.equal(result.status,0,result.stderr);
+  assert.deepEqual(C.probes(html).scope,{manifests:1,bars:1,both:true});
+});

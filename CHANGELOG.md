@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- Standalone filters on the same page now keep one complete list of exercises. Reloading preserves saved answers for exercises added by later filters.
+
 
 - The notebook no longer downloads packages needed only by separate Python or maths exercises. Shared imports and notebook imports still load normally.
 
