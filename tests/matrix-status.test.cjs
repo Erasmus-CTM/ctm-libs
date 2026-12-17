@@ -1,0 +1,108 @@
+// A matrix shows each column's or row's status with a symbol and text, not by colour alone.
+const test = require('node:test'), assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path');
+const {JSDOM} = require('jsdom');
+const C = require('./helpers/ctm-libs.cjs');
+const source = fs.readFileSync(path.join(C.library, 'ui/ctm-matrix-input.js'), 'utf8');
+const axis = (n) => ({auto: true, initial: n, min: 1, max: 5});
+
+function page(rows, cols, labels = {}) {
+  const dom = new JSDOM('<body></body>', {runScripts: 'outside-only'});
+  dom.window.eval(source);
+  const renderer = dom.window.MatrixInput.create({labels});
+  dom.window.document.body.innerHTML = renderer.renderHTML({name: 'B', rows: axis(rows), cols: axis(cols)}).html;
+  const wrap = dom.window.document.body.firstElementChild;
+  return {dom, wrap, editor: renderer.mount(wrap)};
+}
+const text = (wrap, id) => wrap.ownerDocument.getElementById(id).textContent;
+const cell = (wrap, r, c) => wrap.querySelector('[data-matrix-row="' + r + '"][data-matrix-column="' + c + '"]');
+
+test('column statuses get a symbol, a title and a text description', () => {
+  const {dom, wrap, editor} = page(3, 4);
+  try {
+    editor.setState({columns: ['correct', 'dependent', 'correct', 'dependent']});
+    const markers = [...wrap.querySelectorAll('.math-mat-marker')];
+    assert.deepEqual(markers.map(m => m.textContent), ['\u2713', '\u2248', '\u2713', '\u2248']);
+    assert.ok(markers.every(m => m.getAttribute('aria-hidden') === 'true'));
+    assert.equal(markers[1].getAttribute('title'), 'Column 2: depends on the others');
+    const ids = cell(wrap, 3, 2).getAttribute('aria-describedby');
+    assert.equal(text(wrap, ids), 'Column 2: depends on the others');
+    assert.equal(text(wrap, cell(wrap, 1, 3).getAttribute('aria-describedby')), 'Column 3: correct');
+    // The colour classes stay as an extra signal.
+    assert.ok(cell(wrap, 1, 2).classList.contains('math-input-dependent'));
+    assert.ok(cell(wrap, 1, 1).classList.contains('math-input-ok'));
+  } finally { dom.window.close(); }
+});
+
+test('row statuses get markers in an extra column', () => {
+  const {dom, wrap, editor} = page(2, 2);
+  try {
+    editor.setState({rows: ['incorrect', 'correct']});
+    assert.ok(wrap.querySelector('.math-mat').classList.contains('math-mat-row-status'));
+    const markers = [...wrap.querySelectorAll('.math-mat-marker')];
+    assert.deepEqual(markers.map(m => m.textContent), ['\u2717', '\u2713']);
+    // A row's marker follows that row's last cell.
+    assert.equal(cell(wrap, 1, 2).nextElementSibling, markers[0]);
+    assert.equal(text(wrap, cell(wrap, 1, 1).getAttribute('aria-describedby')), 'Row 1: not correct');
+    assert.equal(text(wrap, cell(wrap, 2, 2).getAttribute('aria-describedby')), 'Row 2: correct');
+  } finally { dom.window.close(); }
+});
+
+test('a whole-matrix status gets one marker and a description', () => {
+  const {dom, wrap, editor} = page(2, 2);
+  try {
+    editor.setState({status: 'partial'});
+    const markers = wrap.querySelectorAll('.math-mat-marker');
+    assert.equal(markers.length, 1);
+    assert.equal(markers[0].textContent, '\u25D0');
+    assert.equal(text(wrap, cell(wrap, 2, 1).getAttribute('aria-describedby')), 'partly correct');
+  } finally { dom.window.close(); }
+});
+
+test('invalid status keeps aria-invalid and also has text', () => {
+  const {dom, wrap, editor} = page(1, 2);
+  try {
+    editor.setState({columns: ['invalid', 'correct']});
+    assert.equal(cell(wrap, 1, 1).getAttribute('aria-invalid'), 'true');
+    assert.equal(cell(wrap, 1, 2).getAttribute('aria-invalid'), null);
+    assert.equal(text(wrap, cell(wrap, 1, 1).getAttribute('aria-describedby')), 'Column 1: not a valid entry');
+  } finally { dom.window.close(); }
+});
+
+test('clearing the state, editing or resizing removes markers and descriptions', () => {
+  const {dom, wrap, editor} = page(2, 2);
+  try {
+    editor.setState({columns: ['dependent', 'correct']});
+    editor.setState({});
+    assert.equal(wrap.querySelectorAll('.math-mat-marker').length, 0);
+    assert.equal(wrap.querySelector('.math-mat-status-text').children.length, 0);
+    assert.ok(!cell(wrap, 1, 1).hasAttribute('aria-describedby'));
+    editor.setState({columns: ['dependent', 'correct']});
+    editor.resize(2, 3);
+    assert.equal(wrap.querySelectorAll('.math-mat-marker').length, 0);
+    assert.ok([...wrap.querySelectorAll('input')].every(i => !i.hasAttribute('aria-describedby')));
+    editor.setState({columns: ['dependent', 'correct']});
+    wrap.querySelector('input').dispatchEvent(new dom.window.Event('input', {bubbles: true}));
+    assert.equal(wrap.querySelectorAll('.math-mat-marker').length, 0);
+  } finally { dom.window.close(); }
+});
+
+test('empty statuses leave a blank slot, so the markers stay under their columns', () => {
+  const {dom, wrap, editor} = page(1, 3);
+  try {
+    editor.setState({columns: ['', 'dependent', 'empty']});
+    const markers = [...wrap.querySelectorAll('.math-mat-marker')];
+    assert.equal(markers.length, 3);
+    assert.deepEqual(markers.map(m => m.textContent), ['', '\u2248', '']);
+    assert.ok(!cell(wrap, 1, 1).hasAttribute('aria-describedby'));
+  } finally { dom.window.close(); }
+});
+
+test('the texts can be translated through labels, and an unknown status is still rejected', () => {
+  const {dom, wrap, editor} = page(1, 2, {matrixColumn: 'Kolonne', statusDependent: 'avhenger av de andre'});
+  try {
+    editor.setState({columns: ['dependent', 'correct']});
+    assert.equal(text(wrap, cell(wrap, 1, 1).getAttribute('aria-describedby')), 'Kolonne 1: avhenger av de andre');
+    assert.throws(() => editor.setState({columns: ['purple']}), /invalid presentation status/);
+  } finally { dom.window.close(); }
+});
