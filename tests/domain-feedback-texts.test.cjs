@@ -5,7 +5,7 @@ const C = require('./helpers/ctm-libs.cjs');
 
 const locales = path.join(C.library, 'locales');
 const context = vm.createContext({console});
-for (const file of ['ctm-locale.js', 'math-exercise.js']) vm.runInContext(fs.readFileSync(path.join(locales, file), 'utf8'), context, {filename: file});
+for (const file of ['ctm-locale.js', 'common.js', 'math-exercise.js']) vm.runInContext(fs.readFileSync(path.join(locales, file), 'utf8'), context, {filename: file});
 const table = lang => context.CTMLocales.table('math-exercise', lang);
 
 test('the domain texts name the point in en, de and nb', () => {
