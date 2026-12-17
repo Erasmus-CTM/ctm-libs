@@ -5,6 +5,7 @@
   function escHtml(value) { return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   var defaults = { matrixAddRow: 'Add row', matrixRemoveRow: 'Remove row', matrixAddColumn: 'Add column', matrixRemoveColumn: 'Remove column', matrixRows: 'Rows', matrixColumns: 'Columns', emptyMatrix: 'Empty matrix', matrixSizeControls: 'Matrix size controls', matrixRow: 'Row', matrixColumn: 'Column', matrixCell: '{name}, row {row}, column {column}', matrixCellStatus: 'Row {row}, column {column}', statusCorrect: 'correct', statusDependent: 'depends on the others', statusPartial: 'partly correct', statusIncorrect: 'not correct', statusInvalid: 'not a valid entry', statusError: 'could not be checked' };
   // A label that is a text with {name} placeholders, or a function of positional arguments (the catalogue's compiled messages).
+  // A function label gets its arguments in the order of the names given here (name, row, column), so a catalogue entry must list its $args in that order.
   function fillLabel(label, names, values) {
     if (typeof label === 'function') return String(label.apply(null, values));
     return String(label).replace(/\{([A-Za-z_][\w-]*)\}/g, function (match, name) {
