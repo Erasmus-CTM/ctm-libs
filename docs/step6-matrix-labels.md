@@ -26,3 +26,12 @@ There is no verdict, input transport, layout or default interaction change. The
 `matrix-labels.test.cjs` fixtures exercise authored and legacy labels, resizing,
 translation and markup injection rejection. The component's existing matrix,
 storage and transport tests run against this shared source.
+
+## Status markers
+
+`editor.setState({status, rows, columns, cells})` colours the cells and also marks the status without colour. A symbol appears under
+each column (or beside each row) with a known status: `✓` correct, `✗` not correct, `≈` dependent, `◐` partly correct, `!` invalid or
+could not be checked. The symbol has a `title`; for assistive technology, each cell's `aria-describedby` points to a visually hidden
+text such as "Column 2: depends on the others". A small legend under the matrix names the symbols in use. A marker for the whole matrix appears only together with row or column markers. Clearing the state, editing or resizing (also a silent resize) removes the markers and the legend. The texts come from
+the optional labels `matrixRow`, `matrixColumn`, `matrixCellStatus` (a template such as `Row {row}, column {column}`), `statusCorrect`, `statusDependent`, `statusPartial`, `statusIncorrect`,
+`statusInvalid` and `statusError` (English when missing). A cell's `aria-label` ("A, Rows 1, Columns 2") is unchanged.

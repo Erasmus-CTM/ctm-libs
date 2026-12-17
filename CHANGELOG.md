@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **A matrix shows the status of each column and row without colour.** After a check, the shared matrix input puts a symbol under each
+  column (or beside each row) whose status is known: a tick for correct, a cross for not correct, `≈` for dependent, a half circle for
+  partly correct and `!` for an entry that cannot be read. A small legend under the matrix names the symbols in use, and a marker for the whole matrix appears only next to row or column markers. Each cell also points to a text description through `aria-describedby`, for
+  example "Column 2: depends on the others", kept in a visually hidden element. The colours stay as an extra signal; the symbols have their
+  own light background and dark text, so they read the same in the light and the dark theme. New optional labels (`matrixRow`,
+  `matrixColumn`, `matrixCellStatus`, `statusCorrect`, `statusDependent`, `statusPartial`, `statusIncorrect`, `statusInvalid`, `statusError`) translate the texts;
+  without them the English text is used. Tests: `tests/matrix-status.test.cjs`.
+- **The settings table lists `policy` and `generation-policy` as a policy name or a mapping.** `options.yml` said `string`, but
+  `read-settings.ts` also accepts a mapping from component (such as `math-exercise`) to policy name, with `default` for the rest. The type is
+  now `json` for `policy`, `generation-policy` and the two old spellings, and the descriptions say so. The description of `lang` also says
+  what happens without it (the page's language; a regional form such as de-CH uses de, nn uses nb where there is no Nynorsk text, and a language without a translation uses English). Test: `tests/test_options.py`.
 - **Two short texts for announcing a check in math-exercise.** `resSummary` ("2 of 3 correct") and `resNotChecked` ("The answer could not be checked.") in the `math-exercise` catalogue (English, German, Bokmål). math-exercise speaks one such short result per check in a polite live region. Test: `scripts/check-locales.py`.
 - **The READMEs link to the new documentation site, and a stale statement is fixed** (documentation only, no change to the code). The README and docs/README point to the new documentation (draft). `docs/api.md` names the `.zip` install command, which is the one the error message prints.
 - **A third variants approval level, `agent`.** `ctm-assessment: variants: approval:` now accepts `agent` beside `required` (still the
