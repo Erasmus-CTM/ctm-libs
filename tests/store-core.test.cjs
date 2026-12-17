@@ -271,9 +271,36 @@ function checkStore(source, assert) {
   ok(auxiliary.events.length>editEvents,'auxiliary flush does not swallow a pending ordinary answer-edit notification');
   ok(!JSON.parse(auxiliary.local[auxiliary.store.key('ex')]).result,'ordinary edits still invalidate credit');
 
+  function revision(id, previous) {
+    return setup({exercises:[{runtimeId:'ex',id:'ex',grader:id}]},previous);
+  }
+  var old=revision('first'), original=old.register();
+  original.result({status:'correct',score:1});
+  var same=revision('first',old.local).register().restore();
+  ok(!same.outdated && same.record.result.score===1,'same grader restores credit');
+  var newer=revision('second',old.local), handle=newer.register(), restored=handle.restore();
+  ok(restored.state==='restored' && restored.outdated && newer.writes[0].value.code==='answer','new grader keeps input and labels previous result');
+  ok(newer.events.some(function(e){return e.type==='ctm:store-restore' && e.detail.outdated;}),'progress excludes historical grade');
+  handle.flush({notify:false});
+  ok(handle.restore().outdated,'flush cannot promote the old result');
+  handle.result({status:'wrong',score:0});
+  ok(!handle.restore().outdated && JSON.parse(newer.local[key]).result.grader==='second','recheck replaces revision');
+  var legacy=revision('second'), picked={n:1,id:'same',hash:'original'};
+  legacy.local[key]=JSON.stringify(record({variant:picked,result:{status:'correct',score:1}}));
+  var choice=legacy.register({variant:function(){return picked;}});
+  choice.choice({variant:picked,seen:[1]});
+  var saved=choice.restore();
+  ok(saved.outdated && saved.variant.n===1 && legacy.writes[0].value.code==='old','legacy variant keeps choice and input without current credit');
+  var practice=revision('first'), parent=practice.register({component:'math-exercise'});
+  practice.input({generated:[{inputs:{fields:{1:'4'}},result:{score:1,status:'correct'}}]});
+  parent.flush({notify:false});
+  ok(parent.restore().record.inputs.generated[0].result.score===1,'practice alone retains a current grade');
+  var after=revision('second',practice.local);
+  var child=after.register({component:'math-exercise'}).restore().record.inputs.generated[0];
+  ok(!child.result && child.inputs.fields[1]==='4','practice restores work without a stale verdict');
   return count;
 }
 test('shared store contracts and durable quota recovery',()=>{
  const source=['ctm-layout.js','ctm-store.js'].map(name=>fs.readFileSync(path.join(__dirname,'../_extensions/ctm-libs/ui',name),'utf8')).join('\n');
- assert.equal(checkStore(source,assert.ok),90);
+ assert.equal(checkStore(source,assert.ok),98);
 });

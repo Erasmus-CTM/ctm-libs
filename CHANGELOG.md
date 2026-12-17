@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A saved mark from an earlier grader is shown as outdated.** Students keep their answers and selected variants. Check again to count the mark towards progress. Practice cards keep their answers and drop the old verdict. The page compares installed code, so even a change to a shared message can require a new check.
 - **A matrix cell is named "A, row 1, column 2", from one template, and the new matrix texts are translated.** The cell's accessible name used to read "A, Rows 1, Columns 2", built from the two size-control words. `MatrixInput` now takes one optional label, `matrixCell` (`{name}, row {row}, column {column}`; a text or a catalogue message), and the `math-exercise` and `ctm-stack` catalogues use the same key. In `math-exercise` it replaces `dynamicMatCell`, which stays as an alias of it.
   The nine texts of the status markers (`matrixRow`, `matrixColumn`, `matrixCellStatus`, `statusCorrect`, `statusDependent`, `statusPartial`, `statusIncorrect`, `statusInvalid`, `statusError`) are now in the `math-exercise` catalogue (English, German, Bokmål) and the `ctm-stack` catalogue (all six languages). The `matrixCell` text of `ctm-stack` no longer says "Rows" and "Columns" in English. A caller that passed only `matrixRows` and `matrixColumns` to get a translated cell name must now pass `matrixCell`.
   The tooltip of the py-exercise "Run checks" button names Ctrl+Enter (Cmd+Enter on a Mac) beside Shift+Enter, in English, German and Bokmål. Tests: `tests/matrix-labels.test.cjs`, `tests/locale.test.cjs`, `scripts/check-locales.py`.
