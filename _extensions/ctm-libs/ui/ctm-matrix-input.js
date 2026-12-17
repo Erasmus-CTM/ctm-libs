@@ -3,7 +3,15 @@
 (function (root) {
   'use strict';
   function escHtml(value) { return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
-  var defaults = { matrixAddRow: 'Add row', matrixRemoveRow: 'Remove row', matrixAddColumn: 'Add column', matrixRemoveColumn: 'Remove column', matrixRows: 'Rows', matrixColumns: 'Columns', emptyMatrix: 'Empty matrix', matrixSizeControls: 'Matrix size controls', matrixRow: 'Row', matrixColumn: 'Column', matrixCellStatus: 'Row {row}, column {column}', statusCorrect: 'correct', statusDependent: 'depends on the others', statusPartial: 'partly correct', statusIncorrect: 'not correct', statusInvalid: 'not a valid entry', statusError: 'could not be checked' };
+  var defaults = { matrixAddRow: 'Add row', matrixRemoveRow: 'Remove row', matrixAddColumn: 'Add column', matrixRemoveColumn: 'Remove column', matrixRows: 'Rows', matrixColumns: 'Columns', emptyMatrix: 'Empty matrix', matrixSizeControls: 'Matrix size controls', matrixRow: 'Row', matrixColumn: 'Column', matrixCell: '{name}, row {row}, column {column}', matrixCellStatus: 'Row {row}, column {column}', statusCorrect: 'correct', statusDependent: 'depends on the others', statusPartial: 'partly correct', statusIncorrect: 'not correct', statusInvalid: 'not a valid entry', statusError: 'could not be checked' };
+  // A label that is a text with {name} placeholders, or a function of positional arguments (the catalogue's compiled messages).
+  // A function label gets its arguments in the order of the names given here (name, row, column), so a catalogue entry must list its $args in that order.
+  function fillLabel(label, names, values) {
+    if (typeof label === 'function') return String(label.apply(null, values));
+    return String(label).replace(/\{([A-Za-z_][\w-]*)\}/g, function (match, name) {
+      var at = names.indexOf(name); return at < 0 ? match : String(values[at]);
+    });
+  }
   function factory(options) {
     options = options || {};
     var exerciseId = options.idPrefix || 'matrix', vars = options.vars || '';
@@ -36,7 +44,7 @@
           + ' data-dynamic-matrix-name="' + escHtml(spec.name) + '"'
           + ' data-matrix-row="' + row + '" data-matrix-column="' + column + '"'
           + ' data-structural-label="' + escHtml(label) + '"'
-          + ' aria-label="' + escHtml((spec.label || spec.name) + ', ' + L.matrixRows + ' ' + row + ', ' + L.matrixColumns + ' ' + column) + '"'
+          + ' aria-label="' + escHtml(fillLabel(L.matrixCell, ['name', 'row', 'column'], [spec.label || spec.name, row, column])) + '"'
           + ' autocomplete="off" autocorrect="off" spellcheck="false"'
           + ' class="math-input math-mat-cell">',
     };
@@ -259,7 +267,7 @@
           var ids = [];
           if (cellStatus && hasStatus([cellStatus])) {
             ids.push(describe(base + 'cell-' + (row + 1) + '-' + (col + 1),
-              L.matrixCellStatus.replace('{row}', row + 1).replace('{column}', col + 1) + ': ' + statusText(cellStatus)));
+              fillLabel(L.matrixCellStatus, ['row', 'column'], [row + 1, col + 1]) + ': ' + statusText(cellStatus)));
           } else {
             if (axisIds.columns[col]) ids.push(axisIds.columns[col]);
             if (axisIds.rows[row]) ids.push(axisIds.rows[row]);
