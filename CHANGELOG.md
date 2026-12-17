@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The notebook no longer downloads packages needed only by separate Python or maths exercises. Shared imports and notebook imports still load normally.
+
 - **Repeated exercise checks reuse the downloaded Python files on the same page.** Graders still start with independent Python state. A notebook beside the exercises can use the same immutable files. A failed download can be retried. Sites with a Content Security Policy need to allow blob workers and module scripts for this mode.
 - **A saved mark from an earlier grader is shown as outdated.** Students keep their answers and selected variants. Check again to count the mark towards progress. Practice cards keep their answers and drop the old verdict. The page compares installed code, so even a change to a shared message can require a new check.
 - **A matrix cell is named "A, row 1, column 2", from one template, and the new matrix texts are translated.** The cell's accessible name used to read "A, Rows 1, Columns 2", built from the two size-control words. `MatrixInput` now takes one optional label, `matrixCell` (`{name}, row {row}, column {column}`; a text or a catalogue message), and the `math-exercise` and `ctm-stack` catalogues use the same key. In `math-exercise` it replaces `dynamicMatCell`, which stays as an alias of it.
