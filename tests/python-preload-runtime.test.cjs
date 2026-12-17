@@ -92,3 +92,13 @@ test('a worker asked for while the page is still parsed waits for the list, and 
   early.CTMWorker.page(OPTIONS);
   assert.deepEqual(JSON.parse(JSON.stringify(sent(early))), {optional: ['numpy', 'sympy', 'Pillow']}, 'a list already in the document needs no wait');
 });
+
+test('the notebook does not preload private exercise imports, but keeps shared ones', () => {
+  const list = {packages:['numpy', 'scipy', 'matplotlib', 'pandas', 'sympy'], groups:{
+    'pyodide-interaktiv':['numpy'], 'py-exercise-1':['NumPy','scipy','matplotlib'],
+    'math-exercise-two':['pandas','sympy'], other:['Pandas']
+  }};
+  const page = W.pageContext({document:documentWith(JSON.stringify(list))});
+  page.CTMWorker.page({...OPTIONS, pagePackages:'pyodide-interaktiv'});
+  assert.deepEqual(JSON.parse(JSON.stringify(sent(page))), {optional:['numpy'], late:['pandas']});
+});

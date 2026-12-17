@@ -1147,7 +1147,7 @@ self.onmessage = function(event) {
   // What the page's list adds to `background`. With pagePackages = "<group>"
   // (a component that has Run buttons), the packages that component's own code
   // needs (the list's groups) are `optional`: stage 2, which its Run waits for.
-  // All the others are `late`: loaded after stage 2, in the background, which no
+  // Other groups except private exercise imports are `late`: loaded after stage 2, in the background, which no
   // ready signal waits for; a Check or Run that needs one shares its download.
   // Without a group (pagePackages true: the components that only have Checks,
   // on a page without a component that names one) the whole list is stage 2,
@@ -1159,7 +1159,19 @@ self.onmessage = function(event) {
     if (typeof mode !== 'string') return all.length ? {...background, optional: [...(background.optional || []), ...all]} : background;
     const own = new Set(data.groups && typeof data.groups === 'object' ? namesIn(data.groups[mode]).map(canonicalName) : []);
     const optional = all.filter(name => own.has(canonicalName(name)));
-    const late = all.filter(name => !own.has(canonicalName(name)));
+    // Graded exercises install their own imports. Avoid starting a
+    // large download in the notebook for a later exercise alone.
+    const privateNames = new Set(), otherNames = new Set();
+    if (mode === "pyodide-interaktiv") {
+      for (const [group, packages] of Object.entries(data.groups || {})) {
+        const target = /^(py|math)-exercise-/.test(group) ? privateNames : otherNames;
+        for (const name of namesIn(packages)) target.add(canonicalName(name));
+      }
+    }
+    const late = all.filter(name => {
+      const key = canonicalName(name);
+      return !own.has(key) && (!privateNames.has(key) || otherNames.has(key));
+    });
     return {...background, ...(optional.length ? {optional: [...(background.optional || []), ...optional]} : {}), ...(late.length ? {late} : {})};
   }
 
