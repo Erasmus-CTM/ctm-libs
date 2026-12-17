@@ -152,7 +152,7 @@ return function(ctm)
     local json = quarto.json.encode(manifest):gsub("<", "\\u003c"):gsub(">", "\\u003e"):gsub("&", "\\u0026")
     local blocks = pandoc.Blocks({})
     for _, block in ipairs(doc.blocks) do
-      if not (block.t == "RawBlock" and block.text:find("<!--ctm%-save%-generated-->")) then blocks:insert(block) end
+      if not (block.t == "RawBlock" and block.text:find("<!--ctm-save-generated-->", 1, true)) then blocks:insert(block) end
     end
     local position = 1
     if blocks[1] and blocks[1].t == "RawBlock" and blocks[1].text:find('class="ctm%-modes"') then position = 2 end

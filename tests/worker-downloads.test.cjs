@@ -60,3 +60,16 @@ test('a transient HTML response is evicted and native dependencies use the lock'
   assert.ok((await file(next, 'pyodide.asm.wasm')).blob);
   for (const item of packages) assert.ok((await file(next, item.file_name)).blob);
 });
+
+test('a notebook beside a STACK card can share files without a maths or Python exercise', async () => {
+  const page = W.pageContext();
+  Object.assign(page, {AbortController, fetch, document: {
+    querySelector: selectors => selectors.split(', ').includes('.ctm-stack') ? {} : null
+  }});
+  const getting = page.CTMWorker.start({indexURL:base, page:true, publish:false, pluginURLs:['https://course.example/plugin.js']});
+  const notebook = page.workers.at(-1);
+  assert.equal(notebook.posted[0].config.shareFiles, true);
+  notebook.reply({type:'result', id:notebook.posted[0].id, value:true});
+  await getting;
+  assert.notEqual(await start(page), notebook);
+});

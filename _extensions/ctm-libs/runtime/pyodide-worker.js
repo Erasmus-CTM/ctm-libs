@@ -1103,10 +1103,10 @@ self.onmessage = function(event) {
       options = {...options, indexURL: root.CTMAssets.url("pyodide"), assetsMode: "local"};
     }
     // A notebook beside exercises joins the same download, while
-    // standalone notebooks and STACK keep their usual loading strategy.
+    // a standalone notebook keeps its usual loading strategy.
     const grader = options.page === false && options.publish === false;
     const mixed = options.page && options.pluginURLs?.length &&
-      root.document?.querySelector?.(".py-exercise-cell, .math-exercise-cell");
+      root.document?.querySelector?.(".py-exercise-cell, .math-exercise-cell, .ctm-stack");
     const shareFiles = !!(grader || mixed) && typeof root.fetch === "function" && !options.workerURL;
     const started = bootPyodideWorker({...options, shareFiles});
     if (options.publish) publish(started);
