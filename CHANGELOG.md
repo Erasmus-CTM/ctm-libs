@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The READMEs link to the new documentation site, and a stale statement is fixed** (documentation only, no change to the code). The README and docs/README point to the new documentation (draft). `docs/api.md` names the `.zip` install command, which is the one the error message prints.
 - **A third variants approval level, `agent`.** `ctm-assessment: variants: approval:` now accepts `agent` beside `required` (still the
   default, where only a person's decisions count) and `optional`. At `agent`, a decision by a person or by an AI agent counts. The
   setting is read and checked like the other two (a wrong value names all three in its error), and `options.yml` and

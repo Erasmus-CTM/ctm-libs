@@ -1,5 +1,7 @@
 # ctm-libs: the internal library of CTM Assessment
 
+New documentation (draft): [https://erasmus-ctm.github.io/ctm-assessment/docs/](https://erasmus-ctm.github.io/ctm-assessment/docs/)
+
 ctm-libs holds what the components of [CTM Assessment](https://github.com/Erasmus-CTM/ctm-assessment)
 share: their settings, their languages, the Python runtime of the page, the
 page's interface and AI feedback (formerly the ai-feedback extension). It is bundled with CTM

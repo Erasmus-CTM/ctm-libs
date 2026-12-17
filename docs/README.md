@@ -1,5 +1,7 @@
 # ctm-libs documentation
 
+New documentation (draft): [https://erasmus-ctm.github.io/ctm-assessment/docs/](https://erasmus-ctm.github.io/ctm-assessment/docs/)
+
 ctm-libs is the internal library of CTM Assessment. Course authors install
 CTM Assessment; these pages are its library's own documentation.
 
