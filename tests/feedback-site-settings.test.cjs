@@ -85,7 +85,7 @@ test('a page without a site root uses its own folder', () => {
   } finally { w.close(); }
 });
 
-test('the record under the old fixed name is not read, and a save that did not import it leaves it', () => {
+test('site settings ignore and preserve the old fixed record', () => {
   const w = origin();
   try {
     w.go('/course-a/index.html', './');
@@ -95,11 +95,11 @@ test('the record under the old fixed name is not read, and a save that did not i
     assert.equal(w.AIFeedback.loadConfig().storage, 'session');
     assert.notEqual(w.localStorage.getItem(OLD), null, 'reading changes nothing');
     save(w, 'sk-NEW', 'session');
-    assert.notEqual(w.localStorage.getItem(OLD), null, 'a save that did not import it leaves it for other sites');
+    assert.notEqual(w.localStorage.getItem(OLD), null, 'saving keeps the old record untouched');
     assert.notEqual(w.sessionStorage.getItem(OLD), null);
     assert.equal(activeKey(w), 'sk-NEW');
     w.go('/course-b/index.html', './');
-    assert.ok([...w.AIFeedback.buildSettings().querySelectorAll('button')].some(b => /earlier version/.test(b.textContent)), 'another site can still import it');
+    assert.equal(activeKey(w), '', 'the other site has no key');
   } finally { w.close(); }
 });
 
@@ -126,24 +126,6 @@ test('the capability cache is kept per site too', () => {
     const record = site => Object.values(JSON.parse(w.localStorage.getItem('ai-feedback-capabilities-v2|' + encodeURIComponent(site)))).map(r => r.value);
     assert.deepEqual(record('/course-a/'), ['unsupported'], 'site A\'s record is not overwritten by site B');
     assert.deepEqual(record('/course-b/'), ['supported']);
-  } finally { w.close(); }
-});
-
-test('the old record is offered as an explicit import; saving brings the key over and removes it', () => {
-  const w = origin();
-  try {
-    w.go('/course-a/index.html', './');
-    w.localStorage.setItem(OLD, JSON.stringify({mode: 'api', baseUrl: 'https://p.invalid/v1', model: 'm', apiKey: 'sk-OLD', storage: 'local'}));
-    const dialog = w.AIFeedback.buildSettings();
-    const buttons = [...dialog.querySelectorAll('button')];
-    const importOld = buttons.find(b => /earlier version/.test(b.textContent));
-    assert.ok(importOld, 'an import button for the old record');
-    assert.equal(activeKey(w), '', 'nothing is used before the learner chooses');
-    importOld.click();
-    buttons.find(b => b.textContent === 'Save settings').click();
-    assert.equal(activeKey(w), 'sk-OLD');
-    assert.equal(w.localStorage.getItem(OLD), null);
-    assert.deepEqual(keys(w), ['ai-feedback-config-v2|' + encodeURIComponent('/course-a/')]);
   } finally { w.close(); }
 });
 
