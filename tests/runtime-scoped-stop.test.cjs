@@ -173,3 +173,14 @@ test('whenSlow and canStop use the requested runtime rather than the published o
   await clock.advance(1000); assert.equal(calls, 1);
   cancel();
 });
+
+test('a settled call with unfinished notebook work must restart before Stop succeeds', async () => {
+  const {p, R} = page();
+  p.crossOriginIsolated = true;
+  const states = [];
+  p.CustomEvent = CustomEvent;
+  p.addEventListener('ctm-python-stop-state', e => states.push(e.detail.state));
+  const py = {interruptBuffer: [0], interrupt() {}, whenIdle: async () => {}, restart: () => 'new'};
+  assert.equal(await R.stop('stop', {runtime: py, canResume: () => false}), 'new');
+  assert.deepEqual(states, ['stopping', 'restarting']);
+});

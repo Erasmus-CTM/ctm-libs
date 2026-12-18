@@ -1557,7 +1557,7 @@ self.onmessage = function(event) {
       if (event.detail?.proxy !== pageProxy) return;
       const state = event.detail.state;
       const message = state === 'restarting' ? text.pythonRestarting : state === 'stopped' ? text.stopped : text.pythonStopping;
-      if (message) { status(message); options.onStatus?.(message); }
+      if (message) { status(message); options.onStatus?.(message, {stopState: state}); }
     });
     function follow(started, restarted) {
       // A replacement that fails before Ready has no usable proxy. Never

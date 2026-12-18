@@ -58,7 +58,7 @@ test('pyodide-interaktiv: every text of 1.8 is reproduced byte for byte (no and 
   for (const [lang, old] of Object.entries(pyodideGolden.js)) {
     const table = L.table('pyodide-interaktiv', lang);
     // The catalogue adds noscript (from qpyodide.lua) and stage 2's two texts (D2).
-    assert.deepEqual(Object.keys(table).filter(key => !(key in old)).sort(), ['noscript', 'setupFailed', 'setupRetry'], lang);
+    assert.deepEqual(Object.keys(table).filter(key => !(key in old)).sort(), ['noscript', 'plotRestart', 'setupFailed', 'setupRetry'], lang);
     for (const [key, value] of Object.entries(old)) {
       if (value && value.$calls) {
         assert.equal(typeof table[key], 'function', lang + '.' + key);
