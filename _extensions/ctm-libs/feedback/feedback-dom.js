@@ -234,7 +234,9 @@
             !(parent === el || (parent.matches('.math-exercise-body') && parent.parentElement === el))) return true;
       }
       if (sharedNote) {
-        if (el.matches('pre')) return true;
+        // Interactive controls can contain live validation, reordered steps or scores.
+        if (el.matches('pre, .math-equiv, .math-parsons, .math-mat, .math-dynamic-matrix-wrap, ' +
+            '.math-input, [data-equiv-name], [data-parsons-name], [aria-live], [role="status"], [role="alert"]')) return true;
         // Opening a reveal never makes its notes available to outside activities.
         const reveal = el.matches('details, .ctm-reveal, .callout-collapse') ||
           (el.matches('.callout') && el.querySelector(':scope > .callout-collapse'));
