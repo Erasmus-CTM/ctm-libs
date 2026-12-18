@@ -163,6 +163,49 @@ test('real activity keeps typed text on first and replacement uploads and unlock
   } finally {f.close();}
 });
 
+test('changing or removing an image retires the copied prompt and download, preserving ordinary hint progress', async () => {
+  const f = activityFixture({corrections:false});
+  try {
+    f.F.saveConfig({...f.settings, mode:'copy'});
+    f.input.value = 'Keep my draft.';
+    await f.uploadPage('first.png');
+    await f.feedback();
+    assert.equal(f.output.querySelector('a[download]').href, png);
+    assert.match(f.output.textContent, /first\.png/);
+    await f.uploadPage('second.png');
+    assert.equal(f.output.childElementCount, 0);
+    await f.feedback();
+    assert.equal(f.hint(), 'Hint 2');
+    assert.match(f.output.textContent, /second\.png/);
+    assert.doesNotMatch(f.output.textContent, /first\.png/);
+    [...f.el.querySelectorAll('button')].find(b => b.textContent === 'Remove images').click();
+    assert.equal(f.output.childElementCount, 0);
+    assert.equal(f.el.querySelector('img, a[download]'), null);
+    assert.equal(f.input.value, 'Keep my draft.');
+    await f.feedback();
+    assert.equal(f.hint(), 'Hint 3');
+    assert.doesNotMatch(f.output.textContent, /second\.png/);
+    assert.equal(f.requests.length, 0);
+  } finally { f.close(); }
+});
+
+test('removing an image cancels its pending reply even with corrections off', async () => {
+  const f = activityFixture({corrections:false});
+  try {
+    await f.uploadPage();
+    let finish, signal;
+    f.respond((_, options) => { signal = options.signal; return new Promise(resolve => { finish = resolve; }); });
+    f.button.click();
+    await until(() => !!finish, 'feedback not requested');
+    [...f.el.querySelectorAll('button')].find(b => b.textContent === 'Remove images').click();
+    assert.equal(signal.aborted, true);
+    finish({text:'Late reply', format:'markdown'});
+    await f.idle();
+    assert.equal(f.output.textContent, '');
+    assert.equal(f.storedHint(), null);
+  } finally { f.close(); }
+});
+
 for (const [name,extra,withImage] of [
   ['text only',{},false],['source image',{imageRole:'source'},true],['without image upload',{imageUpload:false},false]
 ]) test('real activity does not lock or offer corrections for '+name,async () => {

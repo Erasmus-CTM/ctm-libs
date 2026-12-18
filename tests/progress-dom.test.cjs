@@ -283,3 +283,20 @@ test('current-question indication follows exercise focus independently of credit
   assert.equal(buttons(quiz())[1].style.getPropertyValue('--ctm-credit'),'75%');
   w.close();
 });
+
+test('pinch zoom alone keeps the question picker available and a keyboard still hides it', async () => {
+  const {w} = await load({configure(_, w) {
+    w.innerWidth = 320;
+    w.innerHeight = 640;
+    w.visualViewport = Object.assign(new w.EventTarget(), {height: 320, scale: 2});
+  }});
+  const picker = w.document.querySelector('.ctm-questions-toggle');
+  assert.equal(picker.hidden, false);
+  assert.equal(picker.classList.contains('ctm-keyboard-open'), false);
+  for (const [scale,height,hidden] of [[2,175,true],[2,320,false],[1,350,true],[1,640,false]]) {
+    Object.assign(w.visualViewport, {scale,height});
+    w.visualViewport.dispatchEvent(new w.Event('resize'));
+    assert.equal(picker.classList.contains('ctm-keyboard-open'), hidden);
+  }
+  w.close();
+});

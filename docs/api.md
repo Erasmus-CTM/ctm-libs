@@ -938,15 +938,20 @@ escalates. The adapter returns `request()`, `reset()`, `cancel()` and `dispose()
 
 Institutions can set `ai-feedback: base-url:` and `model:` in project YAML.
 These are defaults for the settings form; personal keys are never read from
-document metadata. There are no bundled provider presets.
+document metadata. The URL menu offers provider presets.
 
 Call `AIFeedback.openSettings()` to open the single shared settings panel.
 The same cogwheel beside every activity opens one dialog.
+Use `AIFeedback.loadConfig()` for preferences. It reports `hasApiKey` and
+never returns the saved key. Use `AIFeedback.getClient()` for requests.
+The shared feedback module retrieves the key for the selected API address
+and checks for changes before retrying. Changing the API address requires
+entering the new provider's key. **Forget saved key** removes the stored
+key. It cannot retract a request that has already reached the provider.
 
 `AIFeedback.configKey()` returns the storage name (in `localStorage` or `sessionStorage`, as the settings'
 `storage` says) under which the current page's site keeps its settings, and `AIFeedback.capabilityKey()` the name of
-its model-capability cache. Use them when a test or an integration has to seed or read the settings of a loaded
-page. The names are `ai-feedback-config-v2|<course>` and `ai-feedback-capabilities-v2|<course>`, where `<course>`
+its model-capability cache. Use synthetic settings for browser tests. The names are `ai-feedback-config-v2|<course>` and `ai-feedback-capabilities-v2|<course>`, where `<course>`
 is the URL-encoded course name: the author's `ctm-assessment: storage-key`, else the site's root path (the
 folder `<meta name="quarto:offset">` points to, with a trailing slash), else the page's folder. Code that must
 seed the settings before the page's scripts run (a browser test's init script) can build the name the same way,
@@ -1003,8 +1008,11 @@ section prose is collected at render time, capped at 1,500 Unicode characters
 without splitting blocks. The section is the innermost heading or tab (a tab
 of a tabset starts one, as a heading does). The content of `<details>` blocks
 and collapsed callouts (solutions, reading steps, hints) is not sent as
-section prose; blocks an exercise lists explicitly are still sent, and an
-exercise inside such a block gets its text. Explicit references share a
+section prose outside the box. For explicit notes, pass the exercise element
+as the second argument to `contextMaterials(options, activity)`. Notes in a
+reveal are available only inside that reveal. The reader skips code blocks,
+nested reveals and ignored or hidden material. Notes on other tabs remain
+available by name. Explicit references share a
 6,000-character budget; since 0.9.0 they are followed by the section's own
 prose, without context blocks (the listed ones are sent on their own, the
 others belong to other exercises), under the same 1,500-character cap.

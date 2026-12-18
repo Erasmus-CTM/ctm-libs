@@ -118,7 +118,7 @@ test('copy-mode attachment needs no API call and advances hints only after displ
 test('saved credentials stay out of prompts and legacy configs require explicit migration', () => {
   const { F, w } = page();
   w.localStorage.setItem('math-exercise-llm-config', JSON.stringify({ baseUrl: 'https://old.invalid', apiKey: 'secret' }));
-  assert.equal(F.loadConfig().apiKey, '');
+  assert.equal(F.loadConfig().hasApiKey, false);
   F.buildSettings(); assert.match(w.document.body.textContent, /math-exercise/);
   assert.doesNotMatch(F.buildPrompt(fixtures.writing), /secret/); w.close();
 });
@@ -357,5 +357,53 @@ test('saving settings without migrating keeps the legacy records importable', ()
     const dialog = F.buildSettings();
     [...dialog.querySelectorAll('button')].find(b => b.textContent === 'Save settings').click();
     assert.notEqual(w.localStorage.getItem('math-exercise-llm-config'), null);
+  } finally { w.close(); }
+});
+
+test('shared notes leave out code blocks and reveals even after opening them', () => {
+  const {w, F} = page('<div class="ai-context" id="note">Keep <code>x</code>'
+    + '<details class="ctm-reveal solution"><summary>Solution</summary>Answer</details>'
+    + '<details open>Earlier answer</details><pre><code>print(42)</code></pre>'
+    + '<div class="callout"><div class="callout-collapse collapse">Hidden answer</div></div></div>');
+  try {
+    for (const open of [false, true]) {
+      w.document.querySelector('details').open = open;
+      assert.equal(F.collectExplicitContexts('note')[0].content, 'Keep x');
+    }
+  } finally { w.close(); }
+});
+
+test('named notes respect hidden and ignored ancestors, including inside inactive tabs', () => {
+  const {w, F} = page('<style>.tab-pane:not(.active) { display: none }</style>'
+    + '<div class="tab-pane" role="tabpanel"><div id="public" class="ai-context">Shared rule</div>'
+    + '<div class="ai-feedback-ignore"><div id="ignored" class="ai-context">Ignore me</div></div></div>'
+    + '<div hidden><div id="hidden" class="ai-context">Answer</div></div>'
+    + '<div aria-hidden="true"><div id="aria" class="ai-feedback-context">Answer</div></div>'
+    + '<div style="display:none"><div id="css" class="math-exercise-context">Answer</div></div>'
+    + '<div class="cell-output-display"><div id="output" class="ai-context">Result</div></div>');
+  try {
+    for (const active of [false, true]) {
+      w.document.querySelector('.tab-pane').classList.toggle('active', active);
+      const notes = F.collectExplicitContexts('ignored,public,hidden,aria,css,output');
+      assert.equal(notes.length, 1);
+      assert.equal(notes[0].content, 'Shared rule');
+    }
+  } finally { w.close(); }
+});
+
+test('a shared note inside a reveal belongs only to activities inside the same reveal', () => {
+  const {w, F} = page('<details class="ctm-reveal solution"><div id="rule" class="ai-context">Rule</div>'
+    + '<div id="inside"></div><details open><div id="next" class="ai-context">More</div></details></details>'
+    + '<div class="callout"><div class="callout-collapse collapse show"><div id="answer" class="ai-context">Answer</div></div></div>'
+    + '<div id="outside"></div>');
+  try {
+    const context = {mode: 'explicit', refs: 'rule,next,answer', text: 'Ordinary prose'};
+    for (const open of [false, true]) {
+      w.document.querySelector('details').open = open;
+      const texts = id => Array.from(F.contextMaterials(context, w.document.getElementById(id)), item => item.text);
+      assert.deepEqual(texts('inside'), ['Rule', 'Ordinary prose']);
+      assert.deepEqual(texts('outside'), ['Ordinary prose']);
+      assert.equal(F.collectExplicitContexts('rule').length, 0);
+    }
   } finally { w.close(); }
 });

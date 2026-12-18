@@ -82,6 +82,9 @@ test('the size warning stays until every large answer is saved or cleared',async
  }
  one.edit('');
  assert.equal(status.textContent,'');
+ // The raw browser clear also invalidated the second editor's last save.
+ assert.equal(summary.textContent,catalogue.nb.unsavedDraft);
+ two.edit('short');
  assert.equal(summary.textContent,catalogue.nb.savedLocal);
  one.edit(tooLarge);
  assert.equal(summary.textContent,catalogue.nb.recordTooLarge);
@@ -137,5 +140,77 @@ test('AI feedback comes first; model fields offer fetched models; a component ge
  assert.deepEqual([...menuOf(gen).querySelectorAll('.ai-feedback-preset')].map(o=>o.dataset.value),['openai/gpt-6.2','openai/gpt-6.2-mini']);
  url.value='https://api.cerebras.ai/v1';url.dispatchEvent(new w.Event('input'));
  assert.equal(modelToggle.hidden,true,'a different provider clears the fetched models');
+ w.close();
+});
+
+test('the summary only acknowledges saves when every live answer has been saved',async()=>{
+ const w=await page(),d=w.document,store=w.CTMStore,summary=d.querySelector('.ctm-save-summary');
+ function editor(id,save=true){
+  const element=d.createElement('div');d.body.append(element);
+  let answer='';
+  const h=store.register({component:'code',id,save,element,read:()=>answer?{answer}:null,write(){},clear(){answer='';}});
+  return {element,edit(value){answer=value;h.changed();h.flush();},change(value){answer=value;h.changed();}};
+ }
+ const first=editor('one'),second=editor('two'),excluded=editor('excluded',false);
+ first.edit('38');
+ w.dispatchEvent(new w.StorageEvent('storage',{key:store.key('one'),newValue:'{"answer":"42"}'}));
+ second.edit('12');
+ assert.equal(summary.textContent,catalogue.en.unsavedDraft);
+ assert.equal(first.element.querySelector('[role=status]').textContent,catalogue.en.unsavedDraft);
+ first.edit('39');
+ assert.equal(summary.textContent,catalogue.en.savedLocal);
+ store.setEnabled(false);first.change('private');store.setEnabled(true);
+ w.dispatchEvent(new w.Event('pagehide'));
+ assert.equal(w.localStorage.getItem(store.key('one')),null);
+ assert.equal(summary.textContent,catalogue.en.unsavedDraft);
+ second.edit('13');
+ assert.equal(summary.textContent,catalogue.en.unsavedDraft);
+ first.edit('public');
+ assert.equal(summary.textContent,catalogue.en.savedLocal);
+ excluded.edit('notes');second.edit('20');
+ assert.equal(summary.textContent,catalogue.en.unsavedDraft);
+ assert.equal(excluded.element.textContent,catalogue.en.unsavedDraft);
+ assert.equal(w.localStorage.getItem(store.key('excluded')),null);
+ store.clearPage();
+ assert.equal(excluded.element.textContent,'');
+ assert.notEqual(summary.textContent,catalogue.en.unsavedDraft);
+ w.close();
+});
+
+test('page and course resets retire visible exports and their download controls',async()=>{
+ const w=await page(),d=w.document;
+ w.eval(fs.readFileSync(path.join(C.library,'ui/ctm-export.js'),'utf8'));
+ w.CTMStore.register({component:'code',id:'ex',read:()=>null,write(){},
+  exportItem:()=>({title:'example',parts:[{kind:'answer',text:'old draft'}]})});
+ for(const action of ['clearPage','clearCourse']){
+  w.CTMExport.open();
+  assert.match(d.querySelector('#ctm-export-view textarea').value,/old draft/);
+  d.dispatchEvent(new w.CustomEvent('ctm:store-clear',{detail:{course:'different'}}));
+  assert.ok(d.getElementById('ctm-export-view'));
+  w.CTMStore[action]();
+  assert.equal(d.getElementById('ctm-export-view'),null);
+ }
+ w.close();
+});
+
+test('a successful write after quota failure distinguishes remaining drafts and full recovery',async()=>{
+ const w=await page(),d=w.document,store=w.CTMStore,summary=d.querySelector('.ctm-save-summary');
+ const original=w.Storage.prototype.setItem;
+ let full=true;
+ w.Storage.prototype.setItem=function(key,value){
+  if(full)throw new w.DOMException('Full','QuotaExceededError');
+  return original.call(this,key,value);
+ };
+ const editor=id=>store.register({component:'code',id,read:()=>({answer:id}),write(){}});
+ const first=editor('one'),second=editor('two');
+ assert.equal(first.flush(),false);
+ assert.equal(summary.textContent,catalogue.en.storageUnavailable);
+ full=false;
+ assert.equal(second.flush(),true);
+ assert.equal(summary.textContent,catalogue.en.unsavedDraft);
+ assert.equal(d.querySelector('.ctm-save-status').textContent,'');
+ assert.equal(w.localStorage.getItem(store.key('one')),null);
+ assert.equal(first.flush(),true);
+ assert.equal(summary.textContent,catalogue.en.savedLocal);
  w.close();
 });

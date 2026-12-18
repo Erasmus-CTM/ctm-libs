@@ -53,7 +53,8 @@ test('a site\'s own local configuration is read, key included, and replaced when
   const w = page(win => win.localStorage.setItem(KEY, JSON.stringify({mode: 'api', baseUrl: 'https://p.invalid/v1', apiKey: 'sk-EARLIER', model: 'm', storage: 'local'})));
   try {
     const config = w.AIFeedback.loadConfig();
-    assert.equal(config.apiKey, 'sk-EARLIER');
+    assert.equal(config.hasApiKey, true);
+    assert.equal('apiKey' in config, false);
     assert.equal(config.storage, 'local');
     const dialog = w.AIFeedback.buildSettings();
     assert.equal(storageSelect(dialog).value, 'local', 'the dialog shows what is stored');
