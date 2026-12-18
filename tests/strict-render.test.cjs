@@ -74,3 +74,13 @@ test('strict without the last filter stops with a clear message instead of missi
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /strict: true needs the ctm-assessment filter/);
 }));
+
+test('maths settings accept shared keys and catch spelling mistakes on the page', {skip}, () => withProject({
+  '_quarto.yml': project('ctm-assessment:\n  strict: true\nmath-exercise:\n  lang: en\n  save: answers\n  stop-after: 10\n  feedback: false\n'),
+  'page.qmd': page('math-exercise:\n  feedbak: false\n'),
+}, dir => {
+  const r = C.render(dir);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /math-exercise: unknown option feedbak/);
+  assert.doesNotMatch(r.stderr, /unknown option (lang|save|stop-after|feedback)\b/);
+}));

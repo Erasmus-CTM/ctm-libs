@@ -11,7 +11,7 @@ CTM settings live in five sections of the Quarto metadata:
 
 | Section | Keys |
 |---|---|
-| `ctm-assessment` | `stop-after` (seconds before a running check offers Stop, default 20), `lang` (the language of every component), `tab-links` (links into tabs and reveals, default true), `modes` (the lecture/reading switch on pages with reading steps, default true), `markdown-lint` (warn about raw HTML that has a Markdown form, default false), `exam` (an [exam build](#exam-builds), default false), `strict` (every warning that a CTM filter raises through `quarto.log.warning` stops the render, default false; unknown keys are reported only under `ai-feedback:` and `ctm-assessment:`) |
+| `ctm-assessment` | `stop-after` (seconds before a running check offers Stop, default 20), `lang` (the language of every component), `tab-links` (links into tabs and reveals, default true), `modes` (the lecture/reading switch on pages with reading steps, default true), `markdown-lint` (warn about raw HTML that has a Markdown form, default false), `exam` (an [exam build](#exam-builds), default false), `strict` (every warning that a CTM filter raises through `quarto.log.warning` stops the render, default false; unknown keys are reported under `ai-feedback:`, `ctm-assessment:` and `math-exercise:`) |
 | `ai-feedback` | `mode` (`copy`, `api`), `storage` (`local`, `session`), `base-url`, `model`, `ui-language`, `feedback-language`, `enabled`, `policy-files`, `policy` |
 | `math-exercise` | `lang`, `feedback` (`auto`, `true`, `false`), `stop-after` |
 | `py-exercise` | `lang`, `feedback`, `stop-after`, `forbidden-imports`, `forbidden-keywords`, `submission`, `submission-key`, `show-test-hints` |

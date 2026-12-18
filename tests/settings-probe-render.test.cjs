@@ -83,7 +83,7 @@ test("Quarto's merged metadata wins where the reader cannot see the page's own v
 }, dir => {
   const r = C.render(dir);
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(C.probes(C.html(dir, 'scoped.qmd')).lang, {value: 'de', origin: 'document metadata'});
+  assert.deepEqual(C.probes(C.html(dir, 'scoped.qmd')).lang, {value: 'de', origin: 'scoped.qmd (format.html)'});
   assert.deepEqual(C.probes(C.html(dir, 'late.qmd')).lang, {value: 'nb', origin: 'document metadata'});
 }));
 
@@ -139,4 +139,74 @@ test('pages without a CTM section never start the reader; values are their defau
   r = C.render(dir, ['section.qmd']);
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /ctm-libs: the settings reader failed/);
+}));
+
+test('metadata-files and format.html supply missing keys when the page has its own sections', {skip}, () => withProject({
+  '_quarto.yml': project(['sub/page.qmd'], `ctm-assessment:
+  stop-after: 17
+metadata-files: [base.yml, course.yml]
+format:
+  html:
+    metadata-files: [html.yml]
+    math-exercise:
+      feedback: false
+    ai-feedback:
+      mode: api
+`),
+  'base.yml': 'ctm-assessment: {stop-after: 19}\npy-exercise: {forbidden-imports: [os, sys]}\n',
+  'course.yml': `ctm-assessment:
+  stop-after: 37
+  variants: {approval: agent}
+ai-feedback:
+  storage: session
+  policy-files: feedback.yml
+  policy: brief
+format:
+  html:
+    stack: {lang: de}
+`,
+  'feedback.yml': 'ai-feedback:\n  policies:\n    brief: {max-words: 80}\n',
+  'html.yml': 'pyodide: {stop-after: 13}\nai-feedback: {model: from-html}\n',
+  'sub/_metadata.yml': 'metadata-files: [chapter.yml]\n',
+  'sub/chapter.yml': 'ai-feedback: {model: chapter}\n',
+  'sub/page.qmd': page(`ctm-assessment:
+  save: none
+  variants: {target: 2}
+math-exercise: {lang: nb}
+py-exercise: {submission: true}
+stack: {save: none}
+pyodide: {lang: de}
+ai-feedback: {storage: local}
+`, get('stop', 'ctm-assessment', 'stop-after'), get('approval', 'ctm-assessment', 'variants.approval'),
+    get('feedback', 'math-exercise', 'feedback'), get('imports', 'py-exercise', 'forbidden-imports'),
+    get('stack', 'stack', 'lang'), get('notebook', 'pyodide', 'stop-after'),
+    get('mode', 'ai-feedback', 'mode'), get('model', 'ai-feedback', 'model'), get('storage', 'ai-feedback', 'storage'),
+    C.probe('policy', 'return ctm.settings.policies().json')),
+}, dir => {
+  const result = C.render(dir);
+  assert.equal(result.status, 0, result.stderr);
+  const p = C.probes(C.html(dir, 'sub/page.qmd'));
+  assert.deepEqual(p.stop, {value: 37, origin: 'course.yml'});
+  assert.deepEqual(p.approval, {value: 'agent', origin: 'course.yml'});
+  assert.deepEqual(p.feedback, {value: false, origin: '_quarto.yml (format.html)'});
+  assert.deepEqual(p.imports, {value: ['os', 'sys'], origin: 'base.yml'});
+  assert.deepEqual(p.stack, {value: 'de', origin: 'course.yml (format.html)'});
+  assert.deepEqual(p.notebook, {value: 13, origin: 'html.yml'});
+  assert.deepEqual(p.mode, {value: 'api', origin: '_quarto.yml (format.html)'});
+  assert.deepEqual(p.model, {value: 'chapter', origin: 'sub/chapter.yml'});
+  assert.deepEqual(p.storage, {value: 'local', origin: 'sub/page.qmd'});
+  assert.equal(JSON.parse(p.policy).projectPolicy, 'brief');
+  assert.equal(JSON.parse(p.policy).layers[0].policies.brief['max-words'], 80);
+}));
+
+test('the credential error for a hidden key names its source without echoing the value', {skip}, () => withProject({
+  '_quarto.yml': project(['page.qmd'], 'metadata-files: [course.yml]\n'),
+  'course.yml': 'format:\n  html:\n    math-exercise: {token: private-test-value}\n',
+  'page.qmd': page('math-exercise: {lang: en}\n', get('lang', 'math-exercise', 'lang')),
+}, dir => {
+  const result = C.render(dir);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /token in course\.yml \(format\.html\) looks like a credential/);
+  // Quarto itself dumps raw metadata before running any filter on a single page.
+  assert.doesNotMatch(result.stderr.split('Error running filter').at(-1), /private-test-value/);
 }));

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Page settings retain project defaults from metadata files and HTML format settings. Feedback on handwritten work can use the question explicitly named by the author.
+- A matrix cell announces its position once and then its result. Unknown names under `math-exercise:` now produce a warning, or an error when strict checks are enabled.
+
 - On pages with Python, **Export my answers** can download a Jupyter notebook with setup cells, lesson text, current code and links to the exercises.
 
 - Stop can restart a notebook when an interrupted cell leaves tasks behind. The package recovery message stays separate from the status of a run.

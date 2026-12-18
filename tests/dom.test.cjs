@@ -391,6 +391,41 @@ test('named notes respect hidden and ignored ancestors, including inside inactiv
   } finally { w.close(); }
 });
 
+test('an explicit maths question shares its prompt without exposing the rest of the exercise', () => {
+  const {w, F} = page('<details open><div class="math-exercise-cell" data-label="a">'
+    + '<div id="a-question" class="math-exercise-question ai-feedback-context">Differentiate '
+    + '<span data-math-exercise-tex="x^2">glyphs</span><input value="draft" data-answer="2*x">'
+    + '<div class="math-equiv">Invalid attempt x=645</div>'
+    + '<div class="math-parsons"><ol><li>Last reordered answer</li></ol></div>'
+    + '<span class="math-mat">Previous score</span><span role="status">Correct</span>'
+    + '<details open>Solution</details></div>'
+    + '<div id="b-question" class="math-exercise-question ai-feedback-context">Other label</div>'
+    + '<div id="private" class="ai-feedback-context">Private note</div>'
+    + '<div class="math-feedback-area">Previous answer</div></div><div id="inside"></div></details>'
+    + '<div id="outside"></div>');
+  try {
+    const refs = 'a-question,b-question,private';
+    const texts = id => Array.from(F.collectExplicitContexts(refs, w.document.getElementById(id)), c => c.content);
+    const cell = w.document.querySelector('.math-exercise-cell');
+    assert.deepEqual(texts('inside'), ['Differentiate \\(x^2\\)']);
+    assert.deepEqual(texts('outside'), []);
+    cell.hidden = true;
+    assert.deepEqual(texts('inside'), []);
+    cell.hidden = false;
+    cell.classList.add('ai-feedback-ignore');
+    assert.deepEqual(texts('inside'), []);
+    cell.classList.remove('ai-feedback-ignore');
+    const body = w.document.createElement('div');
+    body.className = 'math-exercise-body';
+    cell.append(body);
+    body.append(cell.querySelector('#a-question'));
+    body.setAttribute('aria-hidden', 'true');
+    assert.deepEqual(texts('inside'), []);
+    body.setAttribute('aria-hidden', 'false');
+    assert.deepEqual(texts('inside'), ['Differentiate \\(x^2\\)']);
+  } finally { w.close(); }
+});
+
 test('a shared note inside a reveal belongs only to activities inside the same reveal', () => {
   const {w, F} = page('<details class="ctm-reveal solution"><div id="rule" class="ai-context">Rule</div>'
     + '<div id="inside"></div><details open><div id="next" class="ai-context">More</div></details></details>'
