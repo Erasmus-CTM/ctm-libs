@@ -364,13 +364,24 @@
         announce(spoken);
         return true;
       }
-      function write(value) {
+      function write(value, settings) {
         alive();
         var lines = readLines(value, spec.maxLines);
         rows.forEach(function (row) { list.removeChild(row.li); });
         rows = [];
         lines.forEach(function (text) { var row = makeRow(text); rows.push(row); list.appendChild(row.li); });
         renumber();
+        // Restoring a draft replaces any old validation without requesting
+        // another check, announcing an edit or leaving the editor busy.
+        if (settings && settings.silent) {
+          seq++;
+          validated = null;
+          general.textContent = ''; general.removeAttribute('data-stale');
+          wrap.setAttribute('data-state', 'none'); wrap.removeAttribute('aria-busy');
+          if (liveTimer !== null) { win.clearTimeout(liveTimer); liveTimer = null; }
+          live.textContent = '';
+          return;
+        }
         changed('write');
       }
       function setReadonly(flag) {

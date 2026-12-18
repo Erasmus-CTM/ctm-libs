@@ -37,6 +37,24 @@ function press(p, element, key, init = {}) {
 }
 const live = p => p.host.querySelector('.ctm-equiv-live').textContent;
 
+test('restoring rows leaves the editor quiet and discards old checks', async () => {
+  const p = page({lines: ['x=1']});
+  try {
+    p.editor.setValidation({state: 'invalid', messages: ['Old message']});
+    type(p, inputs(p)[0], 'x=2');
+    const seq = p.editor.seq;
+    p.editor.write(['x=3', '', '  x = 4  '], {silent: true});
+    assert.deepEqual(values(p), ['x=3', '', '  x = 4  ']);
+    assert.equal(p.editor.setValidation({seq, state: 'valid'}), false);
+    assert.equal(p.changes.length, 1);
+    assert.equal(p.wrap.hasAttribute('aria-busy'), false);
+    assert.equal(p.wrap.getAttribute('data-state'), 'none');
+    assert.equal(p.host.querySelector('.ctm-equiv-general').textContent, '');
+    await tick();
+    assert.equal(live(p), '');
+  } finally { p.dom.window.close(); }
+});
+
 test('the specification: lines as text or a list, limits and a readable error', () => {
   const p = page({lines: 'x^2=1\n(x-1)(x+1)=0'});
   try {
