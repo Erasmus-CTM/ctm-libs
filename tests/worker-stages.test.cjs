@@ -67,15 +67,30 @@ test('stage 1 is ready before any background download; stage 2 prefetches every 
   assert.deepEqual(s.events, ['install pyodide-http', 'install packaging', 'install micropip', 'install numpy', 'install cycler', 'install matplotlib', 'run PATCH']);
 });
 
+async function verifyQuietTimeAndFinish(s, clock, before) {
+  await clock.advance(TIMING.resumeAfter - 1);
+  assert.equal(s.network.log.length, before, 'no range during the quiet time');
+  await clock.advance(1);
+  assert.ok(s.network.log.length > before, 'prefetch resumes when the quiet time ends');
+  for (let n = 0; !s.setupMessage() && n < 100; n++) {
+    s.network.release();
+    await clock.advance(5);
+  }
+  assert.ok(s.setupMessage()?.ok, 'background setup completes');
+}
+
 test('a download command pauses the prefetch; other commands do not; the prefetch resumes after the quiet time', async () => {
-  const s = stages({net: {hold: true}});
+  const clock = W.fakeClock();
+  const s = stages({clock, net: {hold: true}});
   await s.init();
-  await W.waitFor(() => s.network.held.length === 1, 2000, 'first range');
+  await clock.advance(0);
+  assert.equal(s.network.held.length, 1, 'first range');
   // runPython and setGlobal: no pause.
   await s.w.send({id: 1, type: 'runPython', code: 'x = 1'});
   await s.w.send({id: 2, type: 'setGlobal', name: 'y', value: 2});
   s.network.release();
-  await W.waitFor(() => s.network.held.length === 1, 2000, 'second range');
+  await clock.advance(0);
+  assert.equal(s.network.held.length, 1, 'second range');
   // A check's loadPackage: it runs at once (the range in flight is no Python),
   // and no new range starts until it has ended and the quiet time has passed.
   let checkDone = false;
@@ -85,11 +100,7 @@ test('a download command pauses the prefetch; other commands do not; the prefetc
   await check;
   assert.ok(checkDone);
   assert.ok(s.events.includes('install sympy'));
-  const ended = performance.now();
-  await W.waitFor(() => s.network.log.length > before, 2000, 'prefetch resumes');
-  assert.ok(performance.now() - ended >= 45, 'resumed after the quiet time');
-  for (;;) { if (!s.network.release() && s.setupMessage()) break; await new Promise(r => setTimeout(r, 2)); }
-  assert.equal(s.setupMessage().ok, true);
+  await verifyQuietTimeAndFinish(s, clock, before);
 });
 
 test('installs wait until nothing is queued or running; a command during an install waits for that one install only', async () => {
@@ -205,24 +216,22 @@ test('stage 1 with pyodide: packages: micropip is loaded before its packages, bo
 
 test('S2: loadPackagesFromImports of a package not yet loaded pauses the prefetch until it ends and the quiet time has passed', async () => {
   let finish = null;
-  const s = stages({net: {hold: true}, pyodide: (ctx, fake, events) => ({
+  const clock = W.fakeClock();
+  const s = stages({clock, net: {hold: true}, pyodide: (ctx, fake, events) => ({
     loadPackagesFromImports: () => new Promise(resolve => { finish = () => { events.push('imports loaded'); resolve(); }; }),
   })});
   await s.init();
-  await W.waitFor(() => s.network.held.length === 1, 2000, 'first range');
+  await clock.advance(0);
+  assert.equal(s.network.held.length, 1, 'first range');
   const check = s.w.send({id: 40, type: 'loadPackagesFromImports', code: 'sympy'});
   await W.tick();
   const before = s.network.log.length;
   s.network.release();                      // the range in flight ends
-  await sleep(150);                         // three times the quiet time
+  await clock.advance(150);                         // three times the quiet time
   assert.equal(s.network.log.length, before, 'no new range while the check may download');
   finish();
   await check;
-  const ended = performance.now();
-  await W.waitFor(() => s.network.log.length > before, 2000, 'prefetch resumes');
-  assert.ok(performance.now() - ended >= 45, 'resumed after the quiet time');
-  for (;;) { if (!s.network.release() && s.setupMessage()) break; await sleep(2); }
-  assert.equal(s.setupMessage().ok, true);
+  await verifyQuietTimeAndFinish(s, clock, before);
 });
 
 test('S2: an install never jumps the queue: a command queued behind a running one goes before it', async () => {
