@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- **Forget saved key** removes the Feedback key. When switching API addresses, enter a key for the new service. Activities can request feedback without receiving the key in their settings.
+- Shared notes leave out worked solutions and code blocks. Progress stays accessible when zooming. Saving warnings and export previews follow changes to stored work.
 - The installation guide and the message for older Feedback projects now point to the notebook on `release/1.10`.
 - Maths and STACK share the translated **Try another version** action below the question.
 

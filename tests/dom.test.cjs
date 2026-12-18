@@ -118,7 +118,7 @@ test('copy-mode attachment needs no API call and advances hints only after displ
 test('saved credentials stay out of prompts and legacy configs require explicit migration', () => {
   const { F, w } = page();
   w.localStorage.setItem('math-exercise-llm-config', JSON.stringify({ baseUrl: 'https://old.invalid', apiKey: 'secret' }));
-  assert.equal(F.loadConfig().apiKey, '');
+  assert.equal(F.loadConfig().hasApiKey, false);
   F.buildSettings(); assert.match(w.document.body.textContent, /math-exercise/);
   assert.doesNotMatch(F.buildPrompt(fixtures.writing), /secret/); w.close();
 });
@@ -357,5 +357,18 @@ test('saving settings without migrating keeps the legacy records importable', ()
     const dialog = F.buildSettings();
     [...dialog.querySelectorAll('button')].find(b => b.textContent === 'Save settings').click();
     assert.notEqual(w.localStorage.getItem('math-exercise-llm-config'), null);
+  } finally { w.close(); }
+});
+
+test('shared notes leave out code blocks and reveals even after opening them', () => {
+  const {w, F} = page('<div class="ai-context" id="note">Keep <code>x</code>'
+    + '<details class="ctm-reveal solution"><summary>Solution</summary>Answer</details>'
+    + '<details open>Earlier answer</details><pre><code>print(42)</code></pre>'
+    + '<div class="callout"><div class="callout-collapse collapse">Hidden answer</div></div></div>');
+  try {
+    for (const open of [false, true]) {
+      w.document.querySelector('details').open = open;
+      assert.equal(F.collectExplicitContexts('note')[0].content, 'Keep x');
+    }
   } finally { w.close(); }
 });

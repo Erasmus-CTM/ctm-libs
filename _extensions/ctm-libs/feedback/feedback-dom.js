@@ -216,7 +216,7 @@
     }
   }
 
-  function contextText(root, fieldLabels) {
+  function contextText(root, fieldLabels, sharedNote) {
     if (!root) return '';
     var parts = [];
     var mathItems = new Map();
@@ -259,6 +259,8 @@
       if (node.nodeType !== Node.ELEMENT_NODE) return;
 
       var el = node;
+      // Opening a worked solution must not add it to a shared note.
+      if (sharedNote && (el.matches('pre, details, .ctm-reveal, .callout-collapse') || (el.matches('.callout') && el.querySelector('.callout-collapse')))) return;
       if (el.matches(
         'script, style, noscript, template, button, select, ' +
         '.hidden, .ai-feedback, .feedback-criteria, .feedback-starter, .example-author-notes, .ai-feedback-ignore, [class*="cell-output"], .ai-feedback-activity, .ai-feedback-output, .ai-feedback-settings, .math-exercise-cell, .math-exercise-controls, .math-feedback-area, ' +
@@ -376,7 +378,7 @@
         return;
       }
 
-      var content = contextText(el);
+      var content = contextText(el, null, true);
       if (!content) {
         console.warn('ai-feedback: context "' + id + '" is empty.');
         return;
