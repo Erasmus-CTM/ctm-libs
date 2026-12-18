@@ -715,6 +715,7 @@
     const unlockOriginalResponse = () => { input.readOnly = false; input.hidden = label.hidden = false; };
     const resetSubmission = () => {
       if (data.corrections) handle?.reset();
+      else handle?.cancel({clearOutput: true});
     };
     const lockOriginalResponse = () => {
       if (data.corrections) { input.readOnly = true; input.hidden = label.hidden = !input.value.trim(); }
@@ -745,9 +746,9 @@
     handle = attach({ integration: 'plain-text', corrections: data.corrections, onCorrectionAvailable: lockOriginalResponse, onReset: unlockOriginalResponse, contextRefs: () => data.contextMode === 'none' ? '' : data.contextRefs, policySelection: data.policySelection, id: data.id, button: trigger, output, uiLanguage: data.uiLanguage, getRequest: async () => {
       if (loadingImages) await loadingImages;
       let materials = (data.materials || []).slice();
-      materials.push(...F.contextMaterials({mode:data.contextMode, refs:data.contextRefs, text:data.context}));
+      materials.push(...F.contextMaterials({mode:data.contextMode, refs:data.contextRefs, text:data.context}, el));
       if (data.sourceRef) {
-        const sources = F.collectExplicitContexts(data.sourceRef);
+        const sources = F.collectExplicitContexts(data.sourceRef, el);
         if (!sources.length) throw new Error('The referenced source text is missing or unavailable.');
         materials.push(...sources.map(c => ({ id: c.id, role: 'source', text: c.content, language: data.sourceLanguage || '' })));
       }
