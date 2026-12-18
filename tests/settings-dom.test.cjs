@@ -53,6 +53,39 @@ test('shared settings labels and storage explanations use the selected UI langua
   w.close();
  }
 });
+test('manual code drafts survive unrelated saves and are never written on pagehide', async t => {
+ const w=await page(),d=w.document,summary=d.querySelector('.ctm-save-summary');
+ t.after(()=>w.close());
+ const element=d.createElement('section');d.body.append(element);
+ let code='work',auto=true;
+ const editor=w.CTMStore.register({component:'code',id:'one',element,source:'same',
+   autoSave:()=>auto,read:()=>code ? {code} : null,write() {},
+   exportItem:()=>({parts:[{kind:'code',text:code || 'starter'}]})});
+ const sibling=w.CTMStore.register({component:'math',id:'two',read:()=>({value:'4'}),write() {}});
+ const key=w.CTMStore.key('one');
+ editor.changed();
+ auto=false;
+ w.dispatchEvent(new w.Event('pagehide'));
+ sibling.flush();
+ assert.equal(w.localStorage.getItem(key),null);
+ assert.equal(summary.textContent,catalogue.en.unsavedDraft);
+ assert.equal(element.textContent,catalogue.en.unsavedDraft);
+ assert.equal(w.CTMStore.exportItems({identifyCodeEdits:true})[0].editedCode,true);
+ editor.flush();
+ assert.equal(JSON.parse(w.localStorage.getItem(key)).inputs.code,'work');
+ assert.equal(summary.textContent,catalogue.en.savedLocal);
+ code='new';editor.draft();sibling.flush();
+ assert.equal(summary.textContent,catalogue.en.unsavedDraft);
+ assert.equal(JSON.parse(w.localStorage.getItem(key)).inputs.code,'work');
+ code='work';editor.draft();
+ assert.equal(summary.textContent,catalogue.en.savedLocal);
+ auto=true;code='';editor.changed();editor.cancel(true);sibling.flush();
+ assert.equal(summary.textContent,catalogue.en.unsavedDraft);
+ assert.equal(w.CTMStore.exportItems({identifyCodeEdits:true})[0].editedCode,false);
+ editor.flush();
+ assert.equal(w.localStorage.getItem(key),null);
+ assert.equal(summary.textContent,catalogue.en.savedLocal);
+});
 test('the size warning stays until every large answer is saved or cleared',async()=>{
  const w=await page('nb'),d=w.document,summary=d.querySelector('.ctm-save-summary'),status=d.querySelector('.ctm-save-status');
  function editor(id) {

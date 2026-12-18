@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- If Python cannot download a package, the student can try again without receiving a zero. A retry can replace a broken startup file. Successful checks keep using downloaded files.
+- Feedback excludes nested solutions and ignored terms. A heading inside another named note stays with its note.
+- Exports use the latest edits. Notebook cells in ordinary collapsible tips can be included. Manual code changes remain marked as unsaved until saved.
+
 - Page settings retain project defaults from metadata files and HTML format settings. Feedback on handwritten work can use the question explicitly named by the author.
 - A matrix cell announces its position once and then its result. Unknown names under `math-exercise:` now produce a warning, or an error when strict checks are enabled.
 

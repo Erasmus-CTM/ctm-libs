@@ -35,6 +35,60 @@ const cells = C.probe('cells', [
 const WITHOUT_AI = 'ai-feedback:\n  without-ai: text\n';
 const activities = html => Object.fromEntries([...html.matchAll(/<div id="([^"]+)" class="ai-feedback-activity">[\s\S]*?<script type="application\/json" class="ai-feedback-data">([\s\S]*?)<\/script>/g)].map(m => [m[1], JSON.parse(m[2])]));
 
+test('writing tasks and translation sources keep their text outside nested reveals', {skip}, () => {
+  const dir = C.tempdir('ctm-context-writing-');
+  try {
+    C.installPackage(dir); C.install(dir);
+    C.write(dir, {'page.qmd': [
+      '---', 'title: Writing', 'filters: [ctm-libs]', '---', '',
+      '::: {.ai-feedback #translate profile="translation" context="none"}', '',
+      'Translate these sentences.', '',
+      '::: {.hint title="An extra clue"}', 'Watch the tense.', '',
+      '::: {.solution}', 'The model answer.', ':::', ':::', '',
+      '::: {.feedback-source}', '', 'Hola.', '',
+      '::: {.solution}', 'Hello.', ':::', '', 'Adiós.', ':::', '',
+      '::: {.callout-note collapse="true"}', '## More help', '', 'Another answer.', ':::', '',
+      'Explain your choice.', '',
+      '::: {.feedback-criteria}', 'Check the tense.', ':::', ':::', ''
+    ].join('\n')});
+    const r = C.render(dir, ['page.qmd']);
+    assert.equal(r.status, 0, r.stderr);
+    const html = C.html(dir, 'page.qmd');
+    const data = activities(html).translate;
+    assert.equal(data.task, 'Translate these sentences.\n\nExplain your choice.');
+    assert.match(data.materials[0].text, /^Hola\.\s*Adiós\.$/);
+    assert.deepEqual(data.criteria, ['Check the tense.']);
+    for (const text of ['An extra clue', 'Watch the tense.', 'The model answer.', 'Hello.', 'Another answer.']) {
+      assert.ok(html.includes(text), text + ' remains on the page');
+      assert.ok(!JSON.stringify(data).includes(text), text + ' stays out of feedback');
+    }
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+});
+
+test('explicit references leave out other notes’ headings and ignored definition terms', {skip}, () => {
+  const dir = C.tempdir('ctm-context-headings-');
+  try {
+    C.installPackage(dir); C.install(dir); C.installProbe(dir);
+    C.write(dir, {'page.qmd': [
+      '---', 'title: Notes', 'filters: [ctm-libs, probe]', '---', '',
+      '::: {.ai-context #one}', 'First note.', ':::', '',
+      '::: {.ai-context #two}', '', '### Another heading', '', 'Second note.', ':::', '',
+      'Term $x$ [Teacher note]{.ai-feedback-ignore}', ': Definition.', '',
+      '::: {.ai-feedback #writing context="one"}', 'Write.', ':::', '',
+      '::: {.ai-feedback #automatic}', 'Explain.', ':::', '',
+      '```{.python #cell}', '#| context: one', 'print(1)', '```', '', cells
+    ].join('\n')});
+    const r = C.render(dir, ['page.qmd']);
+    assert.equal(r.status, 0, r.stderr);
+    const html = C.html(dir, 'page.qmd');
+    const data = activities(html);
+    const prose = 'Term \\(x\\)\nDefinition.';
+    assert.equal(data.writing.context, prose);
+    assert.equal(C.probes(html).cells.cell, prose);
+    assert.equal(data.automatic.context, 'Another heading\nSecond note.\n' + prose);
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+});
+
 test('explicit context: context blocks are left out of the section prose, which is kept', {skip}, () => {
   const dir = C.tempdir('ctm-context-');
   try {
