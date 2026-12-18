@@ -300,3 +300,39 @@ test('pinch zoom alone keeps the question picker available and a keyboard still 
   }
   w.close();
 });
+
+test('progress shows the question above a single exercise and focuses its own editor root', async t => {
+  for (const scenario of ['single', 'shared', 'long', 'hidden']) {
+    await t.test(scenario, async () => {
+      const {w,buttons,quiz} = await load();
+      try {
+        const section = w.document.createElement('section');
+        section.innerHTML = '<h4>2. Try a new input</h4><p>Write a function.</p>';
+        const root = w.document.getElementById('b');
+        root.setAttribute('data-ctm-component','py-exercise');
+        root.before(section);
+        section.append(root);
+        if (scenario === 'shared') section.insertAdjacentHTML('beforeend','<div data-ctm-component="math-exercise"></div>');
+        const heading = section.firstElementChild;
+        heading.getClientRects = () => scenario === 'hidden' ? [] : [{}];
+        root.getClientRects = () => [{}];
+        const top = scenario === 'long' ? 2000 : 550;
+        root.getBoundingClientRect = () => ({top});
+        heading.getBoundingClientRect = () => ({top:400});
+        let y;
+        w.scrollTo = (_,value) => { y = value; };
+        w.eval(fs.readFileSync(path.join(C.library, 'ui', 'ctm-nav.js'), 'utf8'));
+        const reveal = w.CTMNav.reveal;
+        let done;
+        w.CTMNav = {reveal: (...args) => (done = reveal(...args))};
+        buttons(quiz())[1].click();
+        await done;
+        assert.equal(y,(scenario === 'single' ? 400 : top) - 16);
+        assert.equal(w.document.activeElement,root);
+        assert.equal(buttons(quiz())[1].getAttribute('aria-current'),'step');
+        await reveal(root);
+        assert.equal(y,top - 16, 'ordinary reveal keeps its original destination');
+      } finally { w.close(); }
+    });
+  }
+});
