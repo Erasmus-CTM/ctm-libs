@@ -431,11 +431,11 @@ const OWN_KEYS: Record<string, 'boolean' | 'string' | 'assets'> = {'tab-links': 
 const show = (value: unknown) => typeof value === 'object' ? JSON.stringify(value) : String(value);
 function sectionSettings(section: string) {
   const out: Record<string, Entry> = {};
-  const known = [...SHARED_KEYS, ...Object.keys(OWN_KEYS), 'variants', 'exam'];
+  const known = section === 'math-exercise' ? [...SHARED_KEYS, 'feedback'] : [...SHARED_KEYS, ...Object.keys(OWN_KEYS), 'variants', 'exam'];
   for (const [key, origin] of keysOf(section)) {
     if (CREDENTIAL.test(key)) continue;
-    if (section === 'ctm-assessment' && !known.includes(key)) {
-      unknown('ctm-assessment', key, origin, known);
+    if ((section === 'ctm-assessment' || section === 'math-exercise') && !known.includes(key)) {
+      unknown(section, key, origin, known);
       continue;
     }
     if (section === 'ctm-assessment' && key === 'exam') continue;

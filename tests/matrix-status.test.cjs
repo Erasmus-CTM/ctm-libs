@@ -87,11 +87,12 @@ test('a silent resize after row statuses leaves no marker, class, legend or hidd
   } finally { dom.window.close(); }
 });
 
-test('cell texts keep the translated column word as written', () => {
-  const {dom, wrap, editor} = page(1, 2, {matrixCellStatus: 'Zeile {row}, Spalte {column}', statusCorrect: 'richtig'});
+test('cell feedback names the result once and leaves coordinates in the accessible name', () => {
+  const {dom, wrap, editor} = page(1, 2, {matrixCell: '{name}, Zeile {row}, Spalte {column}', statusCorrect: 'richtig'});
   try {
     editor.setState({cells: [['correct', '']]});
-    assert.equal(text(wrap, cell(wrap, 1, 1).getAttribute('aria-describedby')), 'Zeile 1, Spalte 1: richtig');
+    assert.equal(text(wrap, cell(wrap, 1, 1).getAttribute('aria-describedby')), 'richtig');
+    assert.equal(cell(wrap, 1, 1).getAttribute('aria-label'), 'B, Zeile 1, Spalte 1');
   } finally { dom.window.close(); }
 });
 
