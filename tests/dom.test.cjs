@@ -115,11 +115,11 @@ test('copy-mode attachment needs no API call and advances hints only after displ
   assert.equal(w.sessionStorage.getItem('ai-feedback-hints-v2|/course|exercise'), '1');
   adapter.dispose(); w.close();
 });
-test('saved credentials stay out of prompts and legacy configs require explicit migration', () => {
+test('saved credentials stay out of prompts and old settings stay out of the dialog', () => {
   const { F, w } = page();
   w.localStorage.setItem('math-exercise-llm-config', JSON.stringify({ baseUrl: 'https://old.invalid', apiKey: 'secret' }));
   assert.equal(F.loadConfig().hasApiKey, false);
-  F.buildSettings(); assert.match(w.document.body.textContent, /math-exercise/);
+  F.buildSettings(); assert.doesNotMatch(w.document.body.textContent, /math-exercise/);
   assert.doesNotMatch(F.buildPrompt(fixtures.writing), /secret/); w.close();
 });
 test('all cogwheels open one shared dialog and saved settings are website-wide', () => {
@@ -329,34 +329,35 @@ test('feedback math without CTM assets keeps the KaTeX release line', async () =
   } finally { w.close(); }
 });
 
-test('a migrated legacy config, API key included, is removed from both storages when the settings are saved', () => {
+test('opening, saving and forgetting never access earlier settings in either storage', () => {
   const {F, w} = page();
-  w.localStorage.setItem('math-exercise-llm-config', JSON.stringify({baseUrl: 'https://old.invalid', apiKey: 'sk-LEGACY-SECRET'}));
-  w.sessionStorage.setItem('math-exercise-llm-config', JSON.stringify({baseUrl: 'https://old.invalid', apiKey: 'sk-LEGACY-SECRET'}));
-  w.localStorage.setItem('qpyodide-feedback-config', JSON.stringify({baseUrl: 'https://other.invalid'}));
+  const names = ['math-exercise-llm-config', 'qpyodide-feedback-config', 'ai-feedback-config-v1'];
+  const old = JSON.stringify({baseUrl: 'https://old.invalid', apiKey: 'INERT-OLD'});
+  const accesses = [];
   try {
+    for (const storage of [w.localStorage, w.sessionStorage]) {
+      for (const name of names) storage.setItem(name, old);
+    }
+    for (const method of ['getItem', 'setItem', 'removeItem']) {
+      const original = w.Storage.prototype[method];
+      w.Storage.prototype[method] = function (name, ...args) {
+        if (names.includes(name)) accesses.push([method, name]);
+        return original.call(this, name, ...args);
+      };
+    }
     const dialog = F.buildSettings();
     const buttons = [...dialog.querySelectorAll('button')];
-    buttons.find(b => /math-exercise/.test(b.textContent)).click();
-    const storage = [...dialog.querySelectorAll('select')].find(s => [...s.options].some(o => o.value === 'session') && [...s.options].some(o => o.value === 'local'));
-    storage.value = 'session';
+    assert.doesNotMatch(dialog.textContent, /Use saved settings from/);
+    assert.equal(F.loadConfig().hasApiKey, false);
     buttons.find(b => b.textContent === 'Save settings').click();
-    assert.equal(JSON.parse(w.sessionStorage.getItem('ai-feedback-config-v2|' + encodeURIComponent('/'))).apiKey, 'sk-LEGACY-SECRET');
-    assert.equal(w.localStorage.getItem('ai-feedback-config-v2|' + encodeURIComponent('/')), null);
-    assert.equal(w.localStorage.getItem('math-exercise-llm-config'), null);
-    assert.equal(w.sessionStorage.getItem('math-exercise-llm-config'), null);
-    // A record that was not migrated stays importable.
-    assert.notEqual(w.localStorage.getItem('qpyodide-feedback-config'), null);
-  } finally { w.close(); }
-});
-
-test('saving settings without migrating keeps the legacy records importable', () => {
-  const {F, w} = page();
-  w.localStorage.setItem('math-exercise-llm-config', JSON.stringify({baseUrl: 'https://old.invalid'}));
-  try {
-    const dialog = F.buildSettings();
-    [...dialog.querySelectorAll('button')].find(b => b.textContent === 'Save settings').click();
-    assert.notEqual(w.localStorage.getItem('math-exercise-llm-config'), null);
+    F.saveConfig({mode: 'api', baseUrl: 'https://current.invalid', apiKey: 'INERT-CURRENT'});
+    F.openSettings();
+    buttons.find(b => b.textContent === 'Forget saved key').click();
+    assert.equal(F.loadConfig().hasApiKey, false);
+    assert.deepEqual(accesses, []);
+    for (const storage of [w.localStorage, w.sessionStorage]) {
+      for (const name of names) assert.equal(storage.getItem(name), old);
+    }
   } finally { w.close(); }
 });
 

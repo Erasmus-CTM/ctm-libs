@@ -967,11 +967,11 @@ source) share it, as they share saved answers. Browser storage belongs to the wh
 origin, so any page there can still read it; only a separate domain keeps it apart. The same holds for
 the cache of what a model supports (`ai-feedback-capabilities-v2|<course>`; `AIFeedback.createClient` uses
 `ai-feedback-capabilities-v1` unless the caller passes another name as `dependencies.cacheKey`). A page without a
-site root (a single HTML file) uses its own folder. Earlier versions kept one record under the fixed name
-`ai-feedback-config-v1` for every site; it is no longer used. The settings dialog offers it as an import, and removes it
-when the learner has imported it and saves. Legacy configurations are offered as
-explicit import choices, never silently combined. Supported initial UI languages: English, German, Norwegian Bokmål
-and Spanish; explanation languages remain unrestricted.
+site root (a single HTML file) uses its own folder. The settings dialog ignores the old shared records
+`ai-feedback-config-v1`, `math-exercise-llm-config` and `qpyodide-feedback-config`.
+It does not read, import or delete them. Enter settings for this site directly.
+The interface supports English, German, Norwegian Bokmål, Norwegian Nynorsk and Spanish.
+Students can request explanations in other languages.
 
 ### Feedback rendering
 

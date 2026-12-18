@@ -99,38 +99,25 @@ test('a key rotation rejects older clients, and Forget rejects retries without r
   assert.doesNotMatch(JSON.stringify(w.localStorage), /INERT/);
 });
 
-test('closing the dialog discards a replacement, and a migrated record cannot be restored by a stale button', t => {
-  const {w, F, key, edit, password, button, save} = fixture(t);
-  w.localStorage.setItem('ai-feedback-config-v1', JSON.stringify(first));
+test('closing the dialog discards a replacement key', t => {
+  const {F, key, edit, password, button, save} = fixture(t);
   F.openSettings();
-  const migrate = button('Use saved settings from ai-feedback (earlier version)');
-  migrate.click();
   edit(password, 'INERT-DRAFT');
   button('Cancel').click();
   assert.equal(key(), '');
-  save();
-  assert.ok(w.localStorage.getItem('ai-feedback-config-v1'), 'cancelled import preserved');
   F.openSettings();
-  migrate.click();
-  save();
-  assert.equal(w.localStorage.getItem('ai-feedback-config-v1'), null);
-  assert.equal(migrate.isConnected, false);
-  F.openSettings();
-  button('Forget saved key').click();
-  migrate.click();
   save();
   assert.equal(F.loadConfig().hasApiKey, false);
 });
 
-test('failed persistence keeps the legacy source and tells the learner when only page memory is available', t => {
-  const {w, F, button, save} = fixture(t);
-  w.localStorage.setItem('ai-feedback-config-v1', JSON.stringify(first));
+test('failed persistence tells the learner when only page memory is available', t => {
+  const {w, F, button, edit, password, save} = fixture(t);
   w.Storage.prototype.setItem = () => { throw new Error('quota'); };
   F.openSettings();
-  button('Use saved settings from ai-feedback (earlier version)').click();
+  edit('#ai-feedback-base-url', first.baseUrl);
+  edit(password, first.apiKey);
   save();
   assert.match(w.document.querySelector('[role=status]').textContent, /page only/);
-  assert.ok(w.localStorage.getItem('ai-feedback-config-v1'));
   assert.equal(F.loadConfig().hasApiKey, true);
   button('Forget saved key').click();
   assert.equal(F.loadConfig().hasApiKey, false);

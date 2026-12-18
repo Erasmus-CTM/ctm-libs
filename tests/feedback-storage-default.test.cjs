@@ -1,6 +1,5 @@
 // The AI-feedback settings, API key included, stay in the browser tab unless the
-// author or the learner chooses to remember them on the device; a configuration
-// that an earlier version saved under the old fixed name is offered as an import.
+// author or the learner chooses to remember them on the device.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const {JSDOM} = require('jsdom');
 const C = require('./helpers/ctm-libs.cjs');

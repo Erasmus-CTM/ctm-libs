@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Feedback settings use the current site’s saved configuration. The dialog no longer reads or offers to import old settings from math-exercise, Pyodide or ai-feedback.
+
 - If Python cannot download a package, the student can try again without receiving a zero. A retry can replace a broken startup file. Successful checks keep using downloaded files.
 - Feedback excludes nested solutions and ignored terms. A heading inside another named note stays with its note.
 - Exports use the latest edits. Notebook cells in ordinary collapsible tips can be included. Manual code changes remain marked as unsaved until saved.

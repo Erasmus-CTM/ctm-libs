@@ -117,11 +117,9 @@ storage limits the settings, key included, to a browser tab, and is the
 default: without `storage:` the default is `session`, unless an integration
 sets its own default (`pyodide: feedback-storage:`). Remembering on the device
 is an explicit choice: `storage: local` of the author, or "Remember on this
-device" in the settings dialog. A configuration that an earlier version saved
-in local storage is still read and keeps working (the dialog shows "Remember on
-this device"); saving the dialog with "This tab" moves it to the tab and
-removes the stored copy. Users can edit settings and explicitly
-import old consumer settings. The chosen provider must allow browser CORS
+device" in the settings dialog. Existing settings saved for this site still work.
+If your settings only exist in an older component, enter them in this site's dialog.
+The dialog leaves old component records untouched. The chosen provider must allow browser CORS
 access; network or VPN requirements remain the institution's responsibility.
 
 Direct requests contain the task, current response, selected context, policy

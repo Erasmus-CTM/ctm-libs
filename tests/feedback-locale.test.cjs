@@ -45,14 +45,15 @@ for (const withResolver of [true, false]) {
   });
 }
 
-test('the import button for the record of an earlier version is in the page language', () => {
-  const labels = {en: 'ai-feedback (earlier version)', de: 'ai-feedback (frühere Version)', nb: 'ai-feedback (tidligere versjon)', nn: 'ai-feedback (tidlegare versjon)', es: 'ai-feedback (versión anterior)'};
-  for (const [lang, label] of Object.entries(labels)) {
-    const w = page(lang);
+test('old settings never add buttons in any supported language', () => {
+  for (const lang of ['en', 'de', 'nb', 'nn', 'es']) {
+    const baseline = page(lang), w = page(lang);
+    const buttons = win => [...win.AIFeedback.buildSettings().querySelectorAll('button')].map(b => b.textContent);
     try {
-      w.localStorage.setItem('ai-feedback-config-v1', JSON.stringify({mode: 'api', apiKey: 'k'}));
-      const buttons = [...w.AIFeedback.buildSettings().querySelectorAll('button')].map(b => b.textContent);
-      assert.ok(buttons.some(text => text.endsWith(label)), lang + ': ' + buttons.join(' | '));
-    } finally { w.close(); }
+      for (const name of ['ai-feedback-config-v1', 'math-exercise-llm-config', 'qpyodide-feedback-config']) {
+        w.localStorage.setItem(name, JSON.stringify({mode: 'api', apiKey: 'INERT'}));
+      }
+      assert.deepEqual(buttons(w), buttons(baseline), lang);
+    } finally { w.close(); baseline.close(); }
   }
 });
