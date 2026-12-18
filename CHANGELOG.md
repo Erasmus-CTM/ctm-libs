@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- The installation guide and the message for older Feedback projects now point to the notebook on `release/1.10`.
 - Maths and STACK share the translated **Try another version** action below the question.
 
 - Standalone filters on the same page now keep one complete list of exercises. Reloading preserves saved answers for exercises added by later filters.
