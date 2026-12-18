@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On pages with Python, **Export my answers** can download a Jupyter notebook with setup cells, lesson text, current code and links to the exercises.
+
 - Stop can restart a notebook when an interrupted cell leaves tasks behind. The package recovery message stays separate from the status of a run.
 - **Forget saved key** removes the Feedback key. When switching API addresses, enter a key for the new service. Activities can request feedback without receiving the key in their settings.
 - Shared notes leave out worked solutions and code blocks. Progress stays accessible when zooming. Saving warnings and export previews follow changes to stored work.
