@@ -32,16 +32,17 @@ function lesson(t, url = 'https://school.example/course/day.html?omitQuery=1#omi
   w.eval(source);
   w.CTMExport.open();
   draft = 'edited = "π"';
-  return {w, async read() {
-    const action = Array.from(d.querySelectorAll('#ctm-export-view button')).find(b => b.textContent.includes('.ipynb'));
+  async function download(label) {
+    const action = Array.from(d.querySelectorAll('#ctm-export-view button')).find(b => b.textContent.includes(label));
     action.click();
     const reader = new w.FileReader();
     return new Promise((resolve, reject) => {
-      reader.onload = () => resolve(JSON.parse(reader.result));
+      reader.onload = () => resolve(reader.result);
       reader.onerror = reject;
       reader.readAsText(blob);
     });
-  }};
+  }
+  return {w, download, read: async () => JSON.parse(await download('.ipynb'))};
 }
 
 test('Jupyter download reads current code, front-loads setup and links to activities without carrying results', async t => {
@@ -62,6 +63,63 @@ test('Jupyter download reads current code, front-loads setup and links to activi
 test('local downloads keep local paths out of shared files', async t => {
   const {read} = lesson(t, 'file:///tmp/class/day.html');
   assert.doesNotMatch(JSON.stringify(await read()), /file:|\/tmp\//);
+});
+
+test('copy and text downloads refresh work edited after opening the panel', async t => {
+  const {w, download} = lesson(t);
+  const preview = w.document.querySelector('#ctm-export-view textarea');
+  assert.match(preview.value, /original/);
+  let copied;
+  w.CTMCopy = {text(value) { copied = value; }};
+  w.document.querySelector('#ctm-export-view button').click();
+  assert.match(copied, /edited = "π"/);
+  assert.equal(preview.value, copied);
+  const unit = w.qpyodideCellContainer.cells[0].units[0];
+  unit.getCode = () => 'third = 3';
+  assert.match(await download('.md'), /third = 3/);
+  unit.getCode = () => 'fourth = 4';
+  assert.match(await download('.html'), /fourth = 4/);
+  assert.match(preview.value, /fourth = 4/);
+});
+
+test('setup uses the same include switches as the editor', async t => {
+  const {w, read} = lesson(t);
+  const cells = w.qpyodideCellContainer.cells;
+  for (const [include, visible] of [[false,false],['false',false],['False',false],['0',false],['',true],['TRUE',true],[1,true]]) {
+    cells.push({options: {context: 'setup', include}, insertionLocation: w.document.getElementById('start'),
+      code: visible ? 'setup_ok()' : 'omitSetup()'});
+  }
+  const sources = (await read()).cells.map(c => c.source);
+  assert.equal(sources.filter(s => s === 'setup_ok()').length, 3);
+  assert.doesNotMatch(sources.join('\n'), /omit/);
+});
+
+test('collapsible tips keep learner edits without including solutions or untouched starters', async t => {
+  const {w, read} = lesson(t), d = w.document;
+  const tip = d.createElement('section');
+  tip.className = 'callout-collapse collapse show';
+  tip.innerHTML = '<p>omitTip</p><div id="notebook"></div><div id="setup"></div>' +
+    '<div class="py-exercise-cell" id="attempt"></div><div class="py-exercise-cell" id="untouched"></div>' +
+    '<div class="solution"><div id="answer"></div></div>';
+  d.querySelector('main').prepend(tip);
+  w.qpyodideCellContainer.cells.push(
+    {options: {context: 'interactive'}, insertionLocation: d.getElementById('notebook'), units: [
+      {code: 'omitStarter()', getCode: () => 'changed()'},
+      {code: 'omitCode()', getCode: () => 'omitCode()'},
+      {code: 'example()', isReadOnly: true, getCode: () => 'omitReadOnly()'}]},
+    {options: {context: 'setup'}, insertionLocation: d.getElementById('setup'), code: 'omitSetup()'},
+    {options: {context: 'interactive'}, insertionLocation: d.getElementById('answer'),
+      units: [{code: 'x', getCode: () => 'omitSolution()'}]});
+  w.CTMStore.exportItems = () => ['attempt', 'untouched'].map(id => ({
+    element: d.getElementById(id), editedCode: id === 'attempt',
+    parts: [{kind: 'code', text: id === 'attempt' ? 'attempt()' : 'omitExercise()'}]
+  }));
+  for (const open of [true,false]) {
+    tip.classList.toggle('show', open);
+    const text = (await read()).cells.map(c => c.source).join('\n');
+    assert.doesNotMatch(text, /omit/);
+    assert.match(text, /changed\(\)[\s\S]*attempt\(\)[\s\S]*Activity/);
+  }
 });
 
 test('exam mode has no notebook action', t => {
