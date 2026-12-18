@@ -337,8 +337,16 @@ async function isolationScenario() {
   await withPage('s', async page => {
     const hook = ['import builtins as _b', 'def _i(prompt="", _o=_b.input):', '    import js', '    js._test_prompt(str(prompt))', '    return _o("")',
       '_b.input = _i', 'del _b, _i'].join('\n');
-    const plugin = 'registerPlugin(api => { self._test_prompt = api.setPrompt; return {stage1: ' + JSON.stringify(hook) + '}; });';
-    const ready = await start(page, {indexURL: index(VERSION), plugin});
+    const plugin = `registerPlugin(api => {
+      self._test_prompt = api.setPrompt;
+      return {stage1: ${JSON.stringify(hook)}, commands: {
+        async tryCell({code}) {
+          try { await api.pyodide().runPythonAsync(code, true); return 'finished'; }
+          catch (err) { return err.interrupted ? 'interrupted' : 'restart'; }
+        }
+      }};
+    });`;
+    const ready = await start(page, {indexURL: index(VERSION), plugin, commands: {tryCell: ['code']}});
     assert.deepEqual([ready.isolated, ready.shared], [true, true]);
     const result = await page.evaluate(async () => {
       const proxy = window.__w.proxy;
@@ -352,6 +360,29 @@ async function isolationScenario() {
       return {answer, prompt: window.__prompt, stopped: /RuntimeError: Python operation interrupted/.test(stopped), after: await proxy.runPythonAsync('2 + 2')};
     });
     assert.deepEqual(result, {answer: 'Ada', prompt: 'Name? ', stopped: true, after: 4});
+    const stops = await page.evaluate(async () => {
+      const proxy = window.__w.proxy;
+      async function stop(body) {
+        const code = 'import asyncio, time\n' + body;
+        const outcome = await proxy.operation(() => proxy.tryCell(code), {onStream(message) {
+          if (message === 'READY') {
+            proxy.cancelOperation();
+            proxy.interrupt();
+          }
+        }});
+        proxy.clearInterrupt();
+        return outcome;
+      }
+      const loop = 'print("READY", flush=True)\nend = time.monotonic()+5\nwhile time.monotonic()<end: pass';
+      const ordinary = await stop(loop);
+      const suspended = await stop('marker = 0\nprint("READY", flush=True)\nawait asyncio.sleep(3)\nmarker = 1');
+      const marker = await proxy.runPythonAsync('marker');
+      const timer = await stop('timer = asyncio.get_running_loop().call_later(10, print, "late")\n' + loop);
+      await proxy.runPythonAsync('timer.cancel()');
+      const task = await stop('child = asyncio.create_task(asyncio.sleep(10))\n' + loop);
+      return {ordinary, suspended, marker, timer, task};
+    });
+    assert.deepEqual(stops, {ordinary: 'interrupted', suspended: 'interrupted', marker: 0, timer: 'restart', task: 'restart'});
     report.push('isolation: coi-serviceworker.js, input() with its prompt, Stop by interrupt');
   });
 }
