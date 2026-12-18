@@ -37,6 +37,39 @@ function press(p, element, key, init = {}) {
 }
 const live = p => p.host.querySelector('.ctm-equiv-live').textContent;
 
+test('restoring rows leaves the editor quiet and discards old checks', async () => {
+  const p = page({lines: ['x=1']});
+  try {
+    p.editor.setValidation({state: 'invalid', messages: ['Old message']});
+    type(p, inputs(p)[0], 'x=2');
+    const seq = p.editor.seq;
+    p.editor.write(['x=3', '', '  x = 4  '], {silent: true});
+    assert.deepEqual(values(p), ['x=3', '', '  x = 4  ']);
+    assert.equal(p.editor.setValidation({seq, state: 'valid'}), false);
+    assert.equal(p.changes.length, 1);
+    assert.equal(p.wrap.hasAttribute('aria-busy'), false);
+    assert.equal(p.wrap.getAttribute('data-state'), 'none');
+    assert.equal(p.host.querySelector('.ctm-equiv-general').textContent, '');
+    await tick();
+    assert.equal(live(p), '');
+  } finally { p.dom.window.close(); }
+});
+
+test('a saved draft can exceed the grading limit and keep trailing blank rows', () => {
+  const p = page(), rows = Array(17).fill('x'.repeat(2000));
+  try {
+    assert.throws(() => p.editor.write(rows), /too long/);
+    p.editor.write(rows, {silent: true});
+    assert.deepEqual(values(p), rows);
+    assert.throws(() => p.editor.write(Array(33).fill(rows[0]), {silent: true}), /too long/);
+    assert.throws(() => p.editor.write(['x'.repeat(2001)], {silent: true}), /a line is too long/);
+    assert.throws(() => p.editor.write(Array(201).fill(''), {silent: true}), /too many lines/);
+    assert.deepEqual(values(p), rows);
+    p.editor.write('x=1\n\n', {silent: true});
+    assert.deepEqual(values(p), ['x=1', '', '']);
+  } finally { p.dom.window.close(); }
+});
+
 test('the specification: lines as text or a list, limits and a readable error', () => {
   const p = page({lines: 'x^2=1\n(x-1)(x+1)=0'});
   try {
@@ -158,6 +191,24 @@ test('several lines pasted into one box become lines; one line is pasted as usua
   } finally { p.dom.window.close(); }
 });
 
+test('an overlong pasted line leaves the existing text intact on either side of the selection', async () => {
+  const p = page({lines: ['abc']});
+  try {
+    const box = inputs(p)[0];
+    box.setSelectionRange(1, 2);
+    for (const text of ['x'.repeat(2000) + '\ny', 'x\n' + 'y'.repeat(2000), 'x'.repeat(1999) + '\n']) {
+      const event = new p.dom.window.Event('paste', {bubbles: true, cancelable: true});
+      event.clipboardData = {getData: () => text};
+      box.dispatchEvent(event);
+      assert.equal(event.defaultPrevented, true);
+      assert.deepEqual(values(p), ['abc']);
+      assert.equal(p.changes.length, 0);
+      await tick();
+      assert.match(live(p), /Nothing was pasted.*2000/);
+    }
+  } finally { p.dom.window.close(); }
+});
+
 test('every edit reports the text and the check that is shown goes stale, then the answer of the host replaces it', async () => {
   const p = page({lines: ['x^2=4', 'x=2 or x=-2']});
   try {
@@ -232,6 +283,11 @@ test('the markers of STACK\'s TeX are replaced by the words of the page\'s langu
   for (const [lang, or, let_] of [['en', 'or', 'Let'], ['de', 'oder', 'Sei'], ['nb', 'eller', 'La'], ['nn', 'eller', 'La']]) {
     const table = dom.window.CTMLocales.table('equiv', lang);
     const labels = E.labelSet(table);
+    assert.match(labels.pasteTooLong(2000), /2000/);
+    if (lang !== 'en') assert.notEqual(labels.pasteTooLong(2000), en.pasteTooLong(2000), lang);
+    const older = {...table};
+    delete older.pasteTooLong;
+    assert.equal(E.labelSet(older).pasteTooLong(2000), en.pasteTooLong(2000));
     assert.equal(E.applyTags('!OR!', labels), or, lang); assert.equal(E.applyTags('!LET!', labels), let_, lang);
     assert.ok(labels.lineLabel(2, 5).includes('2') && labels.lineLabel(2, 5).includes('5'), lang);
     assert.ok(labels.copied(3, 2).includes('3') && labels.copied(3, 2).includes('2'), lang);

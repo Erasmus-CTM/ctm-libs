@@ -39,6 +39,7 @@ test('proof: STACK\'s JSON, with the initial state and the answer after moves', 
     assert.deepEqual(first.available, ['a', 'b', 'c', 'd']);
     assert.match(first.json, /^\[\[\{"used":\[\[\[\]\]\],"available":\["a","b","c","d"\]\},[0-9]+\]\]$/);
     p.editor.write('[[{"used":[[["b","a"]]],"available":["c","d"]},5]]');
+    assert.equal(p.editor.answerText(), 'Step b\nStep a');
     assert.deepEqual(p.editor.read().used, [[['b', 'a']]]);
     assert.equal(p.editor.read().json.replace(/,[0-9]+\]\]$/, ',T]]'), '[[{"used":[[["b","a"]]],"available":["c","d"]},T]]');
     assert.deepEqual(keysIn(p.host.querySelector('.ctm-parsons-used')), ['b', 'a']);
@@ -48,6 +49,7 @@ test('proof: STACK\'s JSON, with the initial state and the answer after moves', 
     assert.deepEqual(p.editor.read().available, ['a', 'c', 'd'].filter(k => k !== 'a').concat(['a']).sort().length ? p.editor.read().available : []);
     assert.deepEqual(new Set(p.editor.read().available), new Set(['a', 'c', 'd']));
     p.editor.reset();
+    assert.equal(p.editor.answerText(), '');
     assert.deepEqual(p.editor.read().used, [[[]]]);
   } finally { p.dom.window.close(); }
 });
@@ -66,6 +68,7 @@ test('group and grid shapes: n x 1 x any, n x m x at most one', () => {
     assert.equal(m.editor.mode, 'grid');
     assert.deepEqual(m.editor.read().used, [[[], []], [[], []]]);
     m.editor.write('[[{"used":[[["a"],[]],[[],["b"]]],"available":["c","d"]},1]]');
+    assert.equal(m.editor.answerText(), 'H1, r1\nStep a\nH2, r2\nStep b');
     assert.deepEqual(m.editor.read().used, [[['a'], []], [[], ['b']]]);
     assert.equal(m.host.querySelectorAll('.ctm-parsons-cell').length, 4);
     assert.throws(() => m.editor.write('[[{"used":[[["a","b"],[]],[[],[]]],"available":["c","d"]},1]]'), /too long/);

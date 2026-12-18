@@ -53,6 +53,44 @@ test('shared settings labels and storage explanations use the selected UI langua
   w.close();
  }
 });
+test('the size warning stays until every large answer is saved or cleared',async()=>{
+ const w=await page('nb'),d=w.document,summary=d.querySelector('.ctm-save-summary'),status=d.querySelector('.ctm-save-status');
+ function editor(id) {
+  const element=d.createElement('div');d.body.append(element);
+  let code='';
+  const handle=w.CTMStore.register({component:'code',id,element,read:()=>code?{code}:null,write(){}});
+  return {element,handle,edit(value){code=value;handle.changed();handle.flush();}};
+ }
+ const one=editor('one'),two=editor('two'),three=editor('three'),tooLarge='ø'.repeat(33000);
+ one.edit('original');
+ one.edit(tooLarge);one.edit(tooLarge+'x');
+ two.edit(tooLarge);three.edit('ok');
+ assert.equal(summary.textContent,catalogue.nb.recordTooLarge);
+ assert.equal(status.textContent,catalogue.nb.recordTooLarge);
+ assert.equal(one.element.textContent,catalogue.nb.recordTooLarge);
+ assert.equal(JSON.parse(w.localStorage.getItem(w.CTMStore.key('one'))).inputs.code,'original');
+ two.edit('short');
+ assert.equal(two.element.textContent,'');
+ assert.equal(summary.textContent,catalogue.nb.recordTooLarge);
+ // A storage event invalidates history, but the open editor still holds
+ // the large answer. Only an explicit reset also removes the draft.
+ for(const [key,newValue] of [[w.CTMStore.key('one'),'{}'],[w.CTMStore.key('one'),null],[null,null]]) {
+  w.dispatchEvent(new w.StorageEvent('storage',{key,newValue}));
+  three.edit('ok');
+  assert.equal(one.element.textContent,catalogue.nb.recordTooLarge);
+  assert.equal(summary.textContent,catalogue.nb.recordTooLarge);
+ }
+ one.edit('');
+ assert.equal(status.textContent,'');
+ assert.equal(summary.textContent,catalogue.nb.savedLocal);
+ one.edit(tooLarge);
+ assert.equal(summary.textContent,catalogue.nb.recordTooLarge);
+ one.handle.clear();
+ assert.equal(one.element.textContent,'');
+ assert.equal(status.textContent,'');
+ assert.notEqual(summary.textContent,catalogue.nb.recordTooLarge);
+ w.close();
+});
 test('AI feedback comes first; model fields offer fetched models; a component gear replaces the toolbar gear, so a page shows one; the base URL field offers free providers and explains how to get a key',async()=>{
  const w=await page(),d=w.document;
  w.AIFeedback.buildSettings();
