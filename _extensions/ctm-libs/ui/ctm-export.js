@@ -254,7 +254,7 @@
     area.focus();area.select();area.addEventListener('focus',refresh);return data;
   }
   window.CTMExport={version:1,open:open,serialize:serialize};
-  // The preview and its download handlers hold a snapshot of the old work.
+  // Close the preview immediately after deleting the work it displays.
   document.addEventListener('ctm:store-clear',function(event) {
     var scope=event.detail || {}, store=window.CTMStore;
     if(store && ((scope.course && scope.course!==store.course) || (scope.page && scope.page!==store.page)))return;
