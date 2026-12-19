@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Jupyter downloads keep lesson tables and printed examples alongside the explanations. Printed examples remain reading material when students run the notebook.
+- Jupyter downloads keep lesson tables and printed examples alongside the explanations. Printed examples remain reading material when students run the notebook. Tables distinguish absolute values from norms and keep data under the correct headings when cells span several rows or columns.
 
 - Feedback settings use the current site’s saved configuration. The dialog no longer reads or offers to import old settings from math-exercise, Pyodide or ai-feedback.
 

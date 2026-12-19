@@ -103,7 +103,14 @@
       const latex = node.querySelector('mjx-math[data-latex], [data-mml-node="math"][data-latex]');
       const value = (item?.math || latex?.getAttribute('data-latex') || (tex || node).textContent).trim().replace(/^\\[(\[]|\\[)\]]$/g, '');
       const delimiter = node.matches('.display') ? '$$' : '$';
-      return delimiter + value + delimiter;
+      // In a Markdown table, escaping a literal bar as \| would turn
+      // absolute value into a norm in TeX. Keep TeX line breaks intact.
+      const body = node.closest('td,th') ? value.replace(/\\\\|\\\||\|/g, (token, index) => {
+        if (token === '\\\\') return token;
+        const bar = token === '|' ? '\\vert' : '\\Vert';
+        return /[a-z]/i.test(value.charAt(index + token.length)) ? bar + ' ' : bar;
+      }) : value;
+      return delimiter + body + delimiter;
     }
     const content = Array.from(node.childNodes, prose).join('');
     if (node.matches('strong,b')) return '**' + content + '**';
@@ -131,11 +138,27 @@
 
   function lessonTable(table) {
     const rows = [];
-    let hasHeadings = false;
+    let hasHeadings = false, group, occupied;
     for (const row of table.rows) {
-      if (omit(row) || omit(row.parentElement)) continue;
-      const cells = Array.from(row.cells, cell => prose(cell).trim()
-        .replace(/\s*\n\s*/g, ' ').replace(/(?<!\\)\|/g, '\\|'));
+      // Markdown has no merged cells. Keep empty positions under the
+      // original headings, including when a span ends at the row group.
+      if (row.parentElement !== group) {
+        group = row.parentElement;
+        occupied = [];
+      }
+      const hidden = omit(row) || omit(group);
+      const cells = [];
+      let column = 0;
+      for (const cell of row.cells) {
+        while (occupied[column] > row.sectionRowIndex) column++;
+        cells[column] = hidden ? '' : prose(cell).trim()
+          .replace(/\s*\n\s*/g, ' ').replace(/(?<!\\)\|/g, '\\|');
+        for (let i = 0; i < cell.colSpan; i++) {
+          occupied[column++] = cell.rowSpan ? row.sectionRowIndex + cell.rowSpan : Infinity;
+        }
+      }
+      if (hidden) continue;
+      cells.length = Math.max(column, occupied.length);
       if (cells.some(Boolean)) {
         if (!rows.length) hasHeadings = Array.from(row.cells).every(cell => cell.tagName === 'TH');
         rows.push(cells);

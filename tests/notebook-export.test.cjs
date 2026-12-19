@@ -152,3 +152,30 @@ test('lesson tables and static examples keep their position without becoming exe
   assert.equal(text.split('def compare').length, 2);
   assert.ok(book.cells.filter(c => c.cell_type === 'code').every(c => !/compare|done/.test(c.source)));
 });
+
+test('table math distinguishes absolute values, norms and conditional probabilities', async t => {
+  const {w, read} = lesson(t);
+  w.MathJax = undefined;
+  w.document.querySelector('main').insertAdjacentHTML('beforeend',
+    '<p><span class="math">|x|</span></p><table><tr>' +
+    '<td><span class="math">|x|</span></td><td><span class="math">\\|x\\|</span></td>' +
+    '<td><span class="math">P(A|B)</span></td><td><span class="math">\\left|y\\right|</span></td>' +
+    '</tr></table>');
+  const text = (await read()).cells.map(c => c.source).join('\n');
+  assert.ok(text.includes('$|x|$'));
+  assert.ok(text.includes('| $\\vert x\\vert$ | $\\Vert x\\Vert$ | $P(A\\vert B)$ | $\\left\\vert y\\right\\vert$ |'));
+});
+
+test('merged cells keep data under the right headings in a notebook', async t => {
+  const {w, read} = lesson(t);
+  w.document.querySelector('main').insertAdjacentHTML('beforeend',
+    '<table><thead><tr><th>Material</th><th>Width</th><th>Height</th></tr></thead>' +
+    '<tbody><tr><td rowspan="2">Steel</td><td>2</td><td>3</td></tr>' +
+    '<tr><td>4</td><td>5</td></tr><tr><td colspan="2">Total</td><td>8</td></tr>' +
+    '<tr><td rowspan="0">Wood</td><td>6</td><td>7</td></tr>' +
+    '<tr><td>8</td><td>9</td></tr></tbody>' +
+    '<tbody><tr><td>Glass</td><td>1</td><td>2</td></tr></tbody></table>');
+  const text = (await read()).cells.map(c => c.source).join('\n');
+  assert.ok(text.includes('| Steel | 2 | 3 |\n|  | 4 | 5 |\n| Total |  | 8 |'));
+  assert.ok(text.includes('| Wood | 6 | 7 |\n|  | 8 | 9 |\n| Glass | 1 | 2 |'));
+});
