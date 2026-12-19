@@ -179,3 +179,15 @@ test('merged cells keep data under the right headings in a notebook', async t =>
   assert.ok(text.includes('| Steel | 2 | 3 |\n|  | 4 | 5 |\n| Total |  | 8 |'));
   assert.ok(text.includes('| Wood | 6 | 7 |\n|  | 8 | 9 |\n| Glass | 1 | 2 |'));
 });
+
+test('a column rule in a mathematical array survives a surrounding Markdown table', async t => {
+  const {w, read} = lesson(t);
+  const array = '\\begin{array}{c|c}1&2\\\\3&4\\end{array}';
+  w.MathJax = undefined;
+  const table = w.document.createElement('table');
+  table.innerHTML = '<tr><td>Steps</td><td><span class="math"></span></td></tr>';
+  table.querySelector('.math').textContent = array;
+  w.document.querySelector('main').append(table);
+  const text = (await read()).cells.map(c => c.source).join('\n');
+  assert.ok(text.includes('| Steps | (1) |\n\n(1) $' + array + '$'));
+});

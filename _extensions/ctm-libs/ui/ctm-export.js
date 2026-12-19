@@ -88,7 +88,7 @@
   function omit(node) {
     return node.nodeType !== 1 || node.matches(omittedText) || node.style.display === 'none';
   }
-  function prose(node) {
+  function prose(node, formulas) {
     if (node.nodeType === 3) return markdownText(node.data.replace(/\s+/g, ' '));
     if (omit(node)) return '';
     if (node.matches('br')) return '  \n';
@@ -105,14 +105,22 @@
       const delimiter = node.matches('.display') ? '$$' : '$';
       // In a Markdown table, escaping a literal bar as \| would turn
       // absolute value into a norm in TeX. Keep TeX line breaks intact.
-      const body = node.closest('td,th') ? value.replace(/\\\\|\\\||\|/g, (token, index) => {
+      if (!formulas || !value.includes('|')) return delimiter + value + delimiter;
+      // In an array specification a bar is a column rule. Keep the TeX
+      // intact just below the table, with a matching number in the cell.
+      if (/\\(?:begin\s*\{array\}|text\b|verb\b)/.test(value)) {
+        const number = formulas.length + 1;
+        formulas.push('(' + number + ') ' + delimiter + value + delimiter);
+        return '(' + number + ')';
+      }
+      const body = value.replace(/\\\\|\\\||\|/g, (token, index) => {
         if (token === '\\\\') return token;
         const bar = token === '|' ? '\\vert' : '\\Vert';
         return /[a-z]/i.test(value.charAt(index + token.length)) ? bar + ' ' : bar;
-      }) : value;
+      });
       return delimiter + body + delimiter;
     }
-    const content = Array.from(node.childNodes, prose).join('');
+    const content = Array.from(node.childNodes, child => prose(child, formulas)).join('');
     if (node.matches('strong,b')) return '**' + content + '**';
     if (node.matches('em,i')) return '*' + content + '*';
     return content;
@@ -137,7 +145,7 @@
   }
 
   function lessonTable(table) {
-    const rows = [];
+    const rows = [], formulas = [];
     let hasHeadings = false, group, occupied;
     for (const row of table.rows) {
       // Markdown has no merged cells. Keep empty positions under the
@@ -151,7 +159,7 @@
       let column = 0;
       for (const cell of row.cells) {
         while (occupied[column] > row.sectionRowIndex) column++;
-        cells[column] = hidden ? '' : prose(cell).trim()
+        cells[column] = hidden ? '' : prose(cell, formulas).trim()
           .replace(/\s*\n\s*/g, ' ').replace(/(?<!\\)\|/g, '\\|');
         for (let i = 0; i < cell.colSpan; i++) {
           occupied[column++] = cell.rowSpan ? row.sectionRowIndex + cell.rowSpan : Infinity;
@@ -170,7 +178,8 @@
     const line = values => '| ' + Array.from({length: width}, (_, i) => values[i] || '').join(' | ') + ' |';
     const caption = table.caption && prose(table.caption).trim();
     return (caption ? caption + '\n\n' : '') +
-      [line(header), line(Array(width).fill('---')), ...rows.map(line)].join('\n');
+      [line(header), line(Array(width).fill('---')), ...rows.map(line)].join('\n') +
+      (formulas.length ? '\n\n' + formulas.join('\n\n') : '');
   }
 
   function notebook(t) {
