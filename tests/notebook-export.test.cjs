@@ -128,3 +128,27 @@ test('exam mode has no notebook action', t => {
   w.CTMExport.open();
   assert.doesNotMatch(w.document.querySelector('#ctm-export-view').textContent, /ipynb/);
 });
+
+test('lesson tables and static examples keep their position without becoming executable', async t => {
+  const {w, read} = lesson(t);
+  const main = w.document.querySelector('main');
+  main.insertAdjacentHTML('beforeend',
+    '<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python">' +
+    '<span><a aria-hidden="true">omitLine</a>def <span>compare</span>(x):</span>\n' +
+    '<span>    return x &lt; 2  # ```</span></code></pre><button>omitCopy</button></div>' +
+    '<table><caption>Grid</caption><thead><tr><th>Location</th><th>Formula</th></tr></thead>' +
+    '<tbody><tr><td>Top | left</td><td><span class="math inline">x</span></td></tr>' +
+    '<tr hidden><td>omitRow</td></tr></tbody></table>' +
+    '<ol><li>Look<table><tr><td>First</td><td>Second</td></tr></table><pre><code>done()</code></pre></li></ol>' +
+    '<div class="cell-output"><pre><code>omitOutput</code></pre></div>' +
+    '<div class="callout-collapse"><table><tr><td>omitAnswer</td></tr></table><pre><code>omitTip</code></pre></div>' +
+    '<div class="solution"><div class="sourceCode"><pre><code>omitSolution</code></pre></div></div>');
+  const book = await read();
+  const text = book.cells.map(c => c.source).join('\n');
+  assert.doesNotMatch(text, /omit/);
+  assert.ok(text.includes('````python\ndef compare(x):\n    return x < 2  # ```\n````'));
+  assert.ok(text.includes('Grid\n\n| Location | Formula |\n| --- | --- |\n| Top \\| left | $x^2$ |'));
+  assert.match(text, /compare[\s\S]*Grid[\s\S]*Look[\s\S]*First \| Second[\s\S]*done\(\)/);
+  assert.equal(text.split('def compare').length, 2);
+  assert.ok(book.cells.filter(c => c.cell_type === 'code').every(c => !/compare|done/.test(c.source)));
+});
