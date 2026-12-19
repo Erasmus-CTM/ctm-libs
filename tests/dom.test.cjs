@@ -308,25 +308,62 @@ test('policy summary uses the same runtime defaults and per-step limits as feedb
 });
 
 test('feedback math loads the page\'s pinned KaTeX through CTMAssets, local in an offline build', async () => {
-  const {F, w} = page('<div class="body"><span class="ai-feedback-math" data-tex="x^2"></span></div>');
+  const {F, w} = page('<div class="body"><span class="ai-feedback-math" data-tex="x^2">$x^2$</span></div>');
   const requested = [];
+  w.CTM_ASSETS = {v: 1, mode: 'local'};
   w.CTMAssets = {url: (name, file) => { requested.push([name, file]); return 'https://example.invalid/_ctm-assets/npm/katex@0.16.47/' + file; }};
   try {
     await F.typesetFeedback(w.document.querySelector('.body')).catch(() => {});  // jsdom cannot import the module
-    assert.deepEqual(requested, [['katex', '']]);
+    assert.deepEqual(requested, [['katex', 'dist/katex.mjs'], ['katex', 'dist/katex.min.css']]);
     const sheets = [...w.document.querySelectorAll('link[rel="stylesheet"]')].map(link => link.href);
     assert.deepEqual(sheets, ['https://example.invalid/_ctm-assets/npm/katex@0.16.47/dist/katex.min.css']);
     assert.doesNotMatch(w.document.documentElement.outerHTML, /jsdelivr/);
   } finally { w.close(); }
 });
 
-test('feedback math without CTM assets keeps the KaTeX release line', async () => {
-  const {F, w} = page('<div class="body"><span class="ai-feedback-math" data-tex="x^2"></span></div>');
+test('feedback math rejects CDN assets before resolving a remote module or stylesheet', async () => {
+  const {F, w} = page('<div class="body"><span class="ai-feedback-math" data-tex="x^2">$x^2$</span></div>');
+  let resolved = false;
+  w.CTM_ASSETS = {v: 1, mode: 'cdn'};
+  w.CTMAssets = {url: () => { resolved = true; return 'https://cdn.jsdelivr.net/npm/katex@0.16.47/'; }};
   try {
-    await F.typesetFeedback(w.document.querySelector('.body')).catch(() => {});
-    assert.deepEqual([...w.document.querySelectorAll('link[rel="stylesheet"]')].map(link => link.href),
-      ['https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css']);
+    await assert.rejects(F.typesetFeedback(w.document.querySelector('.body')), /same-origin local assets/);
+    assert.equal(resolved, false);
+    assert.equal(w.document.querySelectorAll('link[rel="stylesheet"]').length, 0);
+    assert.equal(w.document.querySelector('.ai-feedback-math').textContent, '$x^2$');
   } finally { w.close(); }
+});
+
+test('CDN feedback keeps readable TeX when local math typesetting is unavailable', async () => {
+  const {F, w} = page('<button>Feedback</button><div id="out"></div>');
+  w.CTM_ASSETS = {v: 1, mode: 'cdn'};
+  w.CTMAssets = {url: () => { throw new Error('CDN assets must not be resolved'); }};
+  w.console.warn = () => {};
+  const api = F.attach({button: w.document.querySelector('button'), output: w.document.querySelector('#out'),
+    getRequest: () => fixtures.mathematics, client: {request: async () => ({text: '$r^2$', format: 'markdown'})}});
+  try {
+    await api.request();
+    assert.equal(w.document.querySelector('#out .ai-feedback-math').textContent, '$r^2$');
+    assert.equal(w.document.querySelectorAll('link[rel="stylesheet"]').length, 0);
+  } finally { api.dispose(); w.close(); }
+});
+
+test('feedback math rejects missing asset configuration and cross-origin local mappings', async () => {
+  for (const setup of [
+    () => {},
+    w => {
+      w.CTM_ASSETS = {v: 1, mode: 'local'};
+      w.CTMAssets = {url: (name, file) => 'https://cdn.example.invalid/katex/' + file};
+    },
+  ]) {
+    const {F, w} = page('<div class="body"><span class="ai-feedback-math" data-tex="x^2">$x^2$</span></div>');
+    setup(w);
+    try {
+      await assert.rejects(F.typesetFeedback(w.document.querySelector('.body')), /same-origin local assets/);
+      assert.equal(w.document.querySelectorAll('link[rel="stylesheet"]').length, 0);
+      assert.equal(w.document.querySelector('.ai-feedback-math').textContent, '$x^2$');
+    } finally { w.close(); }
+  }
 });
 
 test('opening, saving and forgetting never access earlier settings in either storage', () => {
