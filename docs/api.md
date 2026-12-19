@@ -977,9 +977,11 @@ Students can request explanations in other languages.
 
 Model replies render safe Markdown and inline/display LaTeX (`$...$`, `$$...$$`,
 `\(...\)` and `\[...\]`). Math is typeset after insertion using a lazy-loaded
-KaTeX module, including on pages without initial mathematical content. Code
-spans/blocks and copy prompts stay literal. If the renderer cannot load, readable
-TeX remains in place. `afterRender` runs after shared typesetting.
+KaTeX module from the course's same-origin local asset bundle, including on pages
+without initial mathematical content. CDN builds do not execute a remote module
+in the credential-bearing page; they keep readable TeX in place instead. Code
+spans/blocks and copy prompts stay literal. If the local renderer cannot load,
+readable TeX likewise remains in place. `afterRender` runs after shared typesetting.
 
 ### Quarto authoring
 
