@@ -11,7 +11,7 @@ CTM settings live in six sections of the Quarto metadata:
 
 | Section | Keys |
 |---|---|
-| `ctm-assessment` | `stop-after` (seconds before a running check offers Stop, default 20), `lang` (the language of every component), `save` (`answers`, `none`: whether students' answers stay in their browser after a reload, default `answers`), `tab-links` (links into tabs and reveals, default true), `modes` (the lecture/reading switch on pages with reading steps, default true), `markdown-lint` (warn about raw HTML that has a Markdown form, default false), `progress` (a progress panel on every page, default false; quiz panels appear without it), `storage-key` (the course's name in the browser's storage, default the site's root path), `export` (**Export my answers** in the students' settings, default true), `assets` (`cdn`, `local`: where the browser libraries load from, default `cdn`), `variants` (`approval`: who approves generated question variants, `required` (a person, the default), `agent` (a person or an AI agent) or `optional`; [student variants](student-variants.md)), `exam` (an [exam build](#exam-builds), default false), `strict` (every warning that a CTM filter raises through `quarto.log.warning` stops the render, default false; unknown keys are reported under `ai-feedback:`, `ctm-assessment:` and `math-exercise:`) |
+| `ctm-assessment` | `stop-after` (seconds before a running check offers Stop, default 20), `lang` (the language of every component), `save` (`answers`, `none`: whether students' answers stay in their browser after a reload, default `answers`), `tab-links` (links into tabs and reveals, default true), `modes` (the lecture/reading switch on pages with reading steps, default true), `markdown-lint` (warn about raw HTML that has a Markdown form, default false), `progress` (a progress panel on every page, default false; quiz panels appear without it), `storage-key` (the course's name in the browser's storage, default the site's root path), `export` (**Export my answers** in the students' settings, default true), `assets` (`cdn`, `local`: where the browser libraries load from, default `cdn`), `variants` (`approval`: who approves generated question variants, `required` (a person, the default), `agent` (a person or an AI agent) or `optional`; [student variants](student-variants.md)), `exam` (an [exam build](#exam-builds), default false), `strict` (every warning that a CTM filter raises through `quarto.log.warning` stops the render, default false; unknown keys are reported under `ai-feedback:`, `ctm-assessment:` and `math-exercise:`, and under `py-exercise:`, `stack:` and `pyodide:` with a component version that lists its keys) |
 | `ai-feedback` | `enabled` (false builds [a site without AI feedback](#a-site-without-ai-feedback), default true), `similar` (students can ask for a similar practice problem, default false), `mode` (`copy`, `api`), `storage` (`local`, `session`), `base-url`, `model`, `generator-model` (the model that writes similar problems), `ui-language`, `feedback-language`, `without-ai` (`text`, `self-check`, `drop`: [exercises that only AI feedback can assess](#exercises-that-only-ai-feedback-can-assess) in a build without it), `policy-files`, `policy`, `generation-policy` ([policies](feedback-policies.md)) |
 | `math-exercise` | `lang`, `stop-after`, `save`, `feedback` (`auto`, `true`, `false`) |
 | `py-exercise` | `lang`, `stop-after`, `save`, `feedback`, `forbidden-imports`, `forbidden-keywords`, `submission`, `submission-key`, `show-test-hints` |
@@ -51,9 +51,12 @@ Checks at render time:
   messages never repeat the value. Quarto itself prints a page's metadata
   block, the key included, at the start of every single-file render
   (`quarto render page.qmd`); full project renders do not.
-- Unknown `ai-feedback` and `ctm-assessment` options warn and are ignored.
-  `version` is not an option.
-  `stop-after` and `lang` are shared (a component's own spelling wins);
+- Unknown `ai-feedback`, `ctm-assessment` and `math-exercise` options warn
+  and are ignored. `version` is not an option. Unknown `py-exercise`,
+  `stack` and `pyodide` options warn too, once the component lists the keys
+  it reads ([`ctm.settings.declare`](api.md#ctmsettings)); a component
+  version that does not list them gives no such warning.
+  `stop-after`, `lang` and `save` are shared (a component's own spelling wins);
   `tab-links`, `modes` and `markdown-lint` are `ctm-assessment`'s own and
   take `true` or `false` (another value stops the render).
 - `mode`, `storage` and `base-url` values that cannot be used warn and fall
@@ -63,8 +66,9 @@ Checks at render time:
   that is not a mapping) warn; other wrong values stop the render, naming the
   key and the file. pyodide-interaktiv's on/off options keep the meaning they
   had: true, false, 1 and 0; another value warns once and uses the default.
-- `pyodide` gets no unknown-option warnings (older projects carry options
-  that pyodide-interaktiv no longer reads).
+- Options that older projects still carry under `pyodide:` and that
+  pyodide-interaktiv no longer reads warn only if pyodide-interaktiv leaves
+  them out of its list.
 
 ## Languages
 

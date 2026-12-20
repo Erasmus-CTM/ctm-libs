@@ -118,7 +118,10 @@ end
 -- 3: saved-answer registration, manifest, progress and shared copy.
 -- 4: the page's Python packages (ctm.python: components add their code, the page
 -- worker loads what it imports while the page starts).
-local ctm = {dir = dir, version = manifestVersion(dir), api = 4}
+-- 5: ctm.settings.declare (a component's own settings keys; the others warn),
+-- AIFeedback.errorText, CTMWorker.start's signal, CTMCheckersStack.blobURL and
+-- the math-exercise texts hintEulerE, hintMissingTimes and resForbiddenCall.
+local ctm = {dir = dir, version = manifestVersion(dir), api = 5}
 ctm.fail = fail
 
 -- Absolute path of a file of this installation.

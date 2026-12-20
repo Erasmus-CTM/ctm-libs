@@ -59,6 +59,7 @@ function. `tests/api-level.test.cjs` checks that the last row is `ctm.api`.
 | 2 | [`CTMWorker`](#ctmworker) with `ctm.runtime.worker()` and `ctm.runtime.indexURL()`, the `pyodide` settings section with `ctm.settings.bool`'s `digits`, the `pyodide-interaktiv` catalogue | CTM Assessment 0.11.0 (changelog: "The bootstrap takes options") |
 | 3 | [Saved answers](store.md): `ctm.ui.exercise`, `ctm.progress`, `CTMStore`, the page's manifest, progress and shared copy | CTM Assessment 0.13.0 |
 | 4 | [`ctm.python`](#ctmpython), the page's Python packages; also what came after CTM Assessment 0.13.0 while the level was 3: [`ctm.assets`](#ctmassets), [`ctm.layout`](layout-lifecycle.md), [`ctm.variants`](student-variants.md), [`ctm.matrix`](step6-matrix-labels.md), [`ctm.parsons`](parsons-input.md), [`ctm.equiv`](equiv-input.md) | after CTM Assessment 0.13.0 (changelog: "The page's Python packages load while the page starts") |
+| 5 | [`ctm.settings.declare`](#ctmsettings): a component names its own settings keys and the others warn; [`AIFeedback.errorText`](#prompt-and-transport); [`CTMWorker.start`](#ctmworker)'s `signal`; [`CTMCheckersStack.blobURL`](#the-stack-engine-on-the-page-ctmcheckersstack); the `math-exercise` texts `hintEulerE`, `hintMissingTimes` and `resForbiddenCall` | after CTM Assessment 0.13.0 (changelog: "Unknown keys under `py-exercise:`, `stack:` and `pyodide:` can warn") |
 
 Smaller additions inside a level (an option of a function, a text of a
 catalogue) are named in the [changelog](../CHANGELOG.md); a component that
@@ -100,6 +101,7 @@ ctm.settings.number(section, key, opts)          -- opts.positive (> 0), opts.un
 ctm.settings.choice(section, key, values, opts)  -- one of values; true/false count as "true"/"false"
 ctm.settings.list(section, key, opts)            -- YAML list or comma-separated string -> trimmed strings
 ctm.settings.policies()                          -- {json = "<browser policy configuration>", names = {[name] = true}}
+ctm.settings.declare(section, keys)              -- level 5: the keys the component reads in its own section; returns the unknown ones
 ```
 
 `opts.default` is the value when the key is unset; `opts.shared` falls back
@@ -116,6 +118,29 @@ The reader (`read-settings.ts`, one `quarto run` per page) starts on the
 first value asked for, and only on HTML pages whose metadata has a CTM
 section; without one every value is its default. Its warnings print once;
 its errors stop the render in one message.
+
+Unknown keys. ctm-libs knows the keys of `ai-feedback`, `ctm-assessment` and
+`math-exercise` and warns about any other key there. The components that own
+`py-exercise`, `stack` and `pyodide` name their keys themselves, once per
+page, after `ctm.settings.load(meta)`:
+
+```lua
+ctm.settings.declare("py-exercise", {"feedback", "forbidden-imports", "forbidden-keywords",
+  "show-test-hints", "submission", "submission-key"})
+```
+
+`keys` are the section's own keys, usually the `where: settings` keys of the
+component's `options.yml` for that section; `stop-after`, `lang` and `save`
+are always known. Every other key written under the section, at any level or
+in the merged metadata, then warns once:
+`py-exercise: unknown option feedbak (_quarto.yml) is ignored. Known options: stop-after, lang, save, feedback, ...`.
+Under `ctm-assessment: strict: true` that warning stops the render, like
+every CTM warning. The call returns the unknown keys, sorted. A section whose
+component does not call it is not checked, so options that older projects
+still carry need no change until the component lists them (or keeps
+accepting them by listing them too). It is an HTML-page check; other formats
+return an empty list. Another section name stops the render (ctm-libs
+checks `ai-feedback`, `ctm-assessment` and `math-exercise` itself).
 
 ### ctm.locale
 

@@ -273,7 +273,7 @@ test('local asset preflight and API 3 saved-answer registration retain all store
     fs.writeFileSync(config,fs.readFileSync(config,'utf8').replace(
       'filters: [ctm-libs, probe]','filters: [ctm-libs, probe, _extensions/ctm-libs/ctm-libs-end.lua]'));
     fs.appendFileSync(path.join(p.dir,p.file),'\n~~~{.python #union-cell}\npass\n~~~\n'+C.probe('registered',[
-      'assert(ctm.api == 4)',
+      'assert(ctm.api >= 3)',
       'local out',
       'doc.blocks:walk({CodeBlock=function(b)',
       ' if b.identifier == "union-cell" then out=ctm.ui.exercise{component="py-exercise",id="union-cell",',

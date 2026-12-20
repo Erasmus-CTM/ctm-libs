@@ -13,8 +13,11 @@ import './feedback/feedback-core.js';
 // documentMeta is Quarto's merged metadata of the page, converted by Lua.
 //
 // Output on stdout:
-//   {settings: {<section>: {<key>: {value, origin}}}, policies: "<JSON>",
-//    policyNames: [...], warnings: [...], errors: [...]}
+//   {settings: {<section>: {<key>: {value, origin}}}, keys: {<section>: {<key>: origin}},
+//    policies: "<JSON>", policyNames: [...], warnings: [...], errors: [...]}
+// keys: every key written under a section at any level, with the first place
+// it was found (credential-like keys stop the render instead); lua/settings.lua
+// compares them with the keys a component declares (ctm.settings.declare).
 //
 // Quarto replaces a whole custom metadata mapping when a page defines its own
 // (F-79), so the reader reads every level itself and combines the keys one by
@@ -551,8 +554,12 @@ function localAssets() {
 }
 
 let policyResult = {config: {layers: [], pageLayers: []} as Record<string, unknown>, names: [] as string[]};
+const written: Record<string, Record<string, string>> = {};
 try {
   credentials();
+  for (const section of sections) {
+    written[section] = Object.fromEntries([...keysOf(section)].filter(([key]) => !CREDENTIAL.test(key)));
+  }
   for (const section of sections) settings[section] = section === 'ai-feedback' ? feedbackSettings() : sectionSettings(section);
   if (sections.includes('ai-feedback')) policyResult = policies();
   examAssets();
@@ -561,4 +568,4 @@ try {
   errors.push('ctm-libs settings: ' + ((error as Error).message || String(error)));
 }
 // Policies stay a JSON string: Lua's JSON decoder would drop explicit nulls (extends: null).
-console.log(JSON.stringify({settings, policies: JSON.stringify(policyResult.config), policyNames: policyResult.names, warnings, errors}));
+console.log(JSON.stringify({settings, keys: written, policies: JSON.stringify(policyResult.config), policyNames: policyResult.names, warnings, errors}));
