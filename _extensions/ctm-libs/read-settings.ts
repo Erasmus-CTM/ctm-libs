@@ -446,7 +446,7 @@ function policies() {
 // level. ctm-assessment's own options, with the kind of value they take:
 // the page's interface (lua/ui.lua).
 const SHARED_KEYS = ['stop-after', 'lang', 'save'];
-const OWN_KEYS: Record<string, 'boolean' | 'string' | 'assets'> = {'tab-links': 'boolean', 'modes': 'boolean', 'markdown-lint': 'boolean', 'progress': 'boolean', 'storage-key': 'string', 'export': 'boolean', 'strict': 'boolean', assets: 'assets'};
+const OWN_KEYS: Record<string, 'boolean' | 'string' | 'assets'> = {'tab-links': 'boolean', 'modes': 'boolean', 'markdown-lint': 'boolean', 'progress': 'boolean', 'storage-key': 'string', 'export': 'boolean', 'strict': 'boolean', 'csp': 'boolean', assets: 'assets'};
 const show = (value: unknown) => typeof value === 'object' ? JSON.stringify(value) : String(value);
 function sectionSettings(section: string) {
   const out: Record<string, Entry> = {};

@@ -16,6 +16,7 @@ _extensions/ctm-libs/            the library (authors never list it; the package
   lua/feedback.lua, policy.lua   ctm.feedback (activities, context, policies, P22, without-ai)
   lua/runtime.lua, deps.lua      ctm.runtime, ctm.deps
   lua/checkers.lua               ctm.checkers: ctm-checkers (the checker library's folder, wheel, page script)
+  lua/csp.lua                    ctm.csp: the page's Content Security Policy (ctm-assessment: csp)
   lua/ui.lua                     ctm.ui: reveals, the lecture/reading switch, embedded pages, tab links, markdown-lint
   lua/sections.lua, source.lua   ctm.sections (headings, tabs, scopes), ctm.source (the page's Markdown, file:line)
   ui/                            ctm-ui.css, ctm-reveal.js (CTMReveal), ctm-nav.js (CTMNav)

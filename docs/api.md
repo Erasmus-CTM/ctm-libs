@@ -59,7 +59,7 @@ function. `tests/api-level.test.cjs` checks that the last row is `ctm.api`.
 | 2 | [`CTMWorker`](#ctmworker) with `ctm.runtime.worker()` and `ctm.runtime.indexURL()`, the `pyodide` settings section with `ctm.settings.bool`'s `digits`, the `pyodide-interaktiv` catalogue | CTM Assessment 0.11.0 (changelog: "The bootstrap takes options") |
 | 3 | [Saved answers](store.md): `ctm.ui.exercise`, `ctm.progress`, `CTMStore`, the page's manifest, progress and shared copy | CTM Assessment 0.13.0 |
 | 4 | [`ctm.python`](#ctmpython), the page's Python packages; also what came after CTM Assessment 0.13.0 while the level was 3: the `stack` settings section and the `ctm-stack` catalogue, [`ctm.assets`](#ctmassets), [`ctm.layout`](layout-lifecycle.md), [`ctm.variants`](student-variants.md), [`ctm.matrix`](step6-matrix-labels.md), [`ctm.parsons`](parsons-input.md) and [`ctm.equiv`](equiv-input.md) with their catalogues | after CTM Assessment 0.13.0 (changelog: "The page's Python packages load while the page starts") |
-| 5 | [`ctm.settings.declare`](#ctmsettings): a component names its own settings keys and the others warn; [`AIFeedback.errorText`](#prompt-and-transport); [`CTMWorker.start`](#ctmworker)'s `signal`; [`CTMCheckersStack.blobURL`](#the-stack-engine-on-the-page-ctmcheckersstack); the `math-exercise` texts `hintEulerE`, `hintMissingTimes` and `resForbiddenCall` | after CTM Assessment 0.13.0 (changelog: "Unknown keys under `py-exercise:`, `stack:` and `pyodide:` can warn") |
+| 5 | [`ctm.settings.declare`](#ctmsettings): a component names its own settings keys and the others warn; [`AIFeedback.errorText`](#prompt-and-transport); [`CTMWorker.start`](#ctmworker)'s `signal`; [`CTMCheckersStack.blobURL`](#the-stack-engine-on-the-page-ctmcheckersstack); [`ctm.assets.origins`](#ctmassets); the `math-exercise` texts `hintEulerE`, `hintMissingTimes` and `resForbiddenCall` | after CTM Assessment 0.13.0 (changelog: "Unknown keys under `py-exercise:`, `stack:` and `pyodide:` can warn") |
 
 Smaller additions inside a level (an option of a function, a text of a
 catalogue) are named in the [changelog](../CHANGELOG.md); a component that
@@ -247,7 +247,14 @@ ctm.assets.url("katex", "dist/katex.mjs")  -- CDN URL, or <page offset>/_ctm-ass
 ctm.assets.url("pyodide")                 -- selected base URL, with a trailing slash
 ctm.assets.use()                         -- CTM_ASSETS and the CTMAssets browser resolver
 ctm.assets.requireOnline("stack")        -- stops a local build: "stack" (STACK questions), "jsxgraph" (boards)
+ctm.assets.origins()                     -- {"https://cdn.jsdelivr.net"}: the selected bases' origins, sorted; {} when local
+ctm.assets.origin(url)                   -- "https://host[:port]" of an http(s) URL, else nil
 ```
+
+`ctm.assets.origins()` is what the page's Content Security Policy
+(`ctm-assessment: csp: true`, [reference](reference.md#content-security-policy))
+allows scripts from, with the page's MathJax or KaTeX and the authors'
+`pyodide: base-url` and `jsxgraph:` script URLs.
 
 Names and npm versions come from this installation's `assets.json`.
 Pyodide's version comes only from the constant in `runtime/pyodide-runtime.js`;
