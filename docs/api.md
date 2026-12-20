@@ -59,7 +59,7 @@ function. `tests/api-level.test.cjs` checks that the last row is `ctm.api`.
 | 2 | [`CTMWorker`](#ctmworker) with `ctm.runtime.worker()` and `ctm.runtime.indexURL()`, the `pyodide` settings section with `ctm.settings.bool`'s `digits`, the `pyodide-interaktiv` catalogue | CTM Assessment 0.11.0 (changelog: "The bootstrap takes options") |
 | 3 | [Saved answers](store.md): `ctm.ui.exercise`, `ctm.progress`, `CTMStore`, the page's manifest, progress and shared copy | CTM Assessment 0.13.0 |
 | 4 | [`ctm.python`](#ctmpython), the page's Python packages; also what came after CTM Assessment 0.13.0 while the level was 3: the `stack` settings section and the `ctm-stack` catalogue, [`ctm.assets`](#ctmassets), [`ctm.layout`](layout-lifecycle.md), [`ctm.variants`](student-variants.md), [`ctm.matrix`](step6-matrix-labels.md), [`ctm.parsons`](parsons-input.md) and [`ctm.equiv`](equiv-input.md) with their catalogues | after CTM Assessment 0.13.0 (changelog: "The page's Python packages load while the page starts") |
-| 5 | [`ctm.settings.declare`](#ctmsettings): a component names its own settings keys and the others warn; [`AIFeedback.errorText`](#prompt-and-transport); [`CTMWorker.start`](#ctmworker)'s `signal`; [`CTMCheckersStack.blobURL`](#the-stack-engine-on-the-page-ctmcheckersstack); [`ctm.assets.origins`](#ctmassets); the `math-exercise` texts `hintEulerE`, `hintMissingTimes` and `resForbiddenCall` | after CTM Assessment 0.13.0 (changelog: "Unknown keys under `py-exercise:`, `stack:` and `pyodide:` can warn") |
+| 5 | [`ctm.settings.declare`](#ctmsettings): a component names its own settings keys and the others warn; [`AIFeedback.errorText`](#prompt-and-transport); [`CTMWorker.start`](#ctmworker)'s `signal`; [`CTMCheckersStack.blobURL`](#the-stack-engine-on-the-page-ctmcheckersstack) and `fileURL`, with `MathExerciseRuntime.whenCheckers()`; [`ctm.assets.origins`](#ctmassets); the `math-exercise` texts `hintEulerE`, `hintMissingTimes` and `resForbiddenCall` | after CTM Assessment 0.13.0 (changelog: "Unknown keys under `py-exercise:`, `stack:` and `pyodide:` can warn") |
 
 Smaller additions inside a level (an option of a function, a text of a
 catalogue) are named in the [changelog](../CHANGELOG.md); a component that
@@ -530,26 +530,46 @@ code checks against the wheel), and runs it from a `blob:` URL. Then:
 - `CTMCheckersStack.scriptURL` is the URL the script ran from, the same
   `blob:` URL, so a consumer that passes `scriptURL` to its workers, as
   before, works unchanged and downloads nothing either.
+- `CTMCheckersStack.fileURL` is the file's own URL. A worker that cannot
+  load a `blob:` URL the page created (a browser or a policy that refuses
+  it) can load this one instead, with one more download.
 
 When the download or the check fails, or the page's Content Security Policy
 forbids `blob:` scripts (`script-src` without `blob:`), the file runs from
-its own URL as a plain tag would: `blobURL` is not set and `scriptURL` is the
-file's URL (a worker that loads it downloads it again, as before). A file
-missing on the server leaves `CTMCheckersStack` unset, as a plain tag would,
-and logs an error. A consumer that reads `blobURL` falls back to `scriptURL`
-when it is not set. With `embed-resources` the file is inside the page (the
-data block's text, which keeps its type): the loader runs it from a `blob:`
-URL of that text, without a download.
+its own URL as a plain tag would: `blobURL` is not set and `scriptURL` and
+`fileURL` are the file's URL (a worker that loads it downloads it again, as
+before). The loader cannot tell such a policy beforehand (a server can send
+it as a header, which a page cannot read), so under it the page downloads
+the file twice: once for the check, and once more when it runs from its own
+URL. The policy that [`csp: true`](reference.md#content-security-policy)
+writes allows `blob:` scripts. A file missing on the server leaves
+`CTMCheckersStack` unset, as a plain tag would, and logs an error. A
+consumer that reads `blobURL` falls back to `scriptURL` when it is not set.
+With `embed-resources` the file is inside the page (the data block's text,
+which keeps its type): the loader runs it from a `blob:` URL of that text,
+without a download, and there is no `fileURL`.
 
-The engine runs after the page's own scripts, not while the head is parsed.
-Scripts that components load later with `MathExerciseRuntime.loadScript`
-(ctm-stack's backends, which read `CTMCheckersStack`) wait for it. A
-component that reads `CTMCheckersStack` while the page loads registers the
-plain script itself, under the same dependency name, ahead of ctm-stack's
-filter: math-exercise's equivalence input does, and Quarto keeps the first
-registration (the package lists math-exercise before ctm-stack). On such a
-page the engine is a plain tag and `blobURL` is not set. A ctm-checkers whose
-`checkers.json` gives no `parts.stack.sha256` gets the plain tag too.
+The engine runs after the page's own scripts, not while the head is parsed,
+so at `DOMContentLoaded` `CTMCheckersStack` may still be unset. Scripts that
+components load later with `MathExerciseRuntime.loadScript` (ctm-stack's
+backends, which read `CTMCheckersStack`) wait for it. A component that reads
+`CTMCheckersStack` while the page starts must first wait for it:
+
+```js
+await MathExerciseRuntime.whenCheckers();   // the engine has run, or failed (then CTMCheckersStack is unset)
+const admission = globalThis.CTMCheckersStack?.admission;
+```
+
+`whenCheckers()` resolves at once on a page without a data block (a plain
+tag, or no STACK engine). Called while the head is still parsed, it first
+waits for `DOMContentLoaded`. A component that does not wait yet works only
+while its own plain registration of the engine, under the same dependency
+name, comes before ctm-stack's: Quarto keeps the first registration of a
+name, so that depends on the order of the page's filters (the package lists
+math-exercise before ctm-stack, and math-exercise's equivalence input
+registers the plain script). On such a page the engine is a plain tag and
+`blobURL` is not set. A ctm-checkers whose `checkers.json` gives no
+`parts.stack.sha256` gets the plain tag too.
 
 ### CTMLocales
 
@@ -592,10 +612,11 @@ The page-wide Python runtime (Pyodide from jsDelivr, or pyodide-interaktiv's
 worker when that is on the page): `indexURL`, `loadTimeout`, `loadScript`
 (adds a script to the page once; on a page whose STACK engine is still
 loading, [after it](#the-stack-engine-on-the-page-ctmcheckersstack)),
-`ensurePyodide`, `installModule`, `forgetModules`, `ensureGuard`,
-`ensureCheckers`, `callCheckers`, `scriptURL`, `canStop`, `stop`,
-`stopCount`, `whenSlow`. A copy with this interface (`ensureCheckers`)
-replaces an older one that loaded first.
+`whenCheckers` (resolves once that engine has run or failed, and at once on
+a page without one), `ensurePyodide`, `installModule`, `forgetModules`,
+`ensureGuard`, `ensureCheckers`, `callCheckers`, `scriptURL`, `canStop`,
+`stop`, `stopCount`, `whenSlow`. A copy with this interface
+(`ensureCheckers`) replaces an older one that loaded first.
 
 ```js
 await MathExerciseRuntime.ensureGuard(py);             // the guard module _ctm_guard (snapshot, restore)

@@ -182,6 +182,19 @@
     return loads && loads.length ? Promise.all(loads).then(function () {}, function () {}) : null;
   }
 
+  // For a component that reads CTMCheckersStack while the page starts (at
+  // DOMContentLoaded the engine may still be loading): resolves once the
+  // engine has run, or failed to load (CTMCheckersStack is then unset), and
+  // at once on a page without one. Called while the head is still parsed, it
+  // first waits for DOMContentLoaded, since the loader may come later.
+  function whenCheckers() {
+    var doc = root.document;
+    var parsed = doc && doc.readyState === 'loading' && typeof doc.addEventListener === 'function'
+      ? new Promise(function (resolve) { doc.addEventListener('DOMContentLoaded', resolve, {once: true}); })
+      : Promise.resolve();
+    return parsed.then(checkerScriptsLoading).then(function () {});
+  }
+
   // Waits for Python at most LOAD_TIMEOUT: a load that never finishes ends
   // with an error a later attempt can retry, instead of waiting forever.
   function withLoadLimit(promise) {
@@ -1130,6 +1143,7 @@
     get indexURL() { return selectedIndexURL(); },
     loadTimeout: LOAD_TIMEOUT,
     loadScript: loadScript,
+    whenCheckers: whenCheckers,
     ensurePyodide: ensurePyodide,
     trackInitialUI: trackInitialUI,
     whenInitialUIReady: whenInitialUIReady,

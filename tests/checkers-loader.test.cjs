@@ -3,9 +3,11 @@
 // a data block that the browser neither downloads nor runs), checks that it
 // names the wheel SHA-256 of checkers.json, runs it from a blob: URL and gives
 // that URL as CTMCheckersStack.blobURL; on any failure the file runs from its
-// own URL, as a plain tag would. MathExerciseRuntime.loadScript (ctm-stack's
-// backends) waits for it. A fake page in a vm context: scripts that are added
-// run from the fake network or from the blob they name.
+// own URL, as a plain tag would. CTMCheckersStack.fileURL keeps the file's own
+// URL either way. MathExerciseRuntime.loadScript (ctm-stack's backends) waits
+// for it, and MathExerciseRuntime.whenCheckers() resolves when it has run or
+// failed. A fake page in a vm context: scripts that are added run from the fake
+// network or from the blob they name.
 // The real browser, a no-store server and a worker: tests/browser/checkers-blob.mjs.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const C = require('./helpers/ctm-libs.cjs');
@@ -20,7 +22,7 @@ const payload = (sha = SHA) => '(function (root) {\n  var checkers = {name: "ctm
   + '    scriptURL: (typeof document !== "undefined" && document.currentScript && document.currentScript.src) || null};\n'
   + '  if (!root.CTMCheckersStack) root.CTMCheckersStack = checkers;\n})(typeof globalThis !== "undefined" ? globalThis : this);\n';
 
-function page({served = payload(), status = 200, fetchFails = false, blobBlocked = false, hold = false, block = 'src', present = null, runtime = false} = {}) {
+function page({served = payload(), status = 200, fetchFails = false, blobBlocked = false, hold = false, block = 'src', present = null, runtime = false, loader = true} = {}) {
   const requests = [], warnings = [], errors = [], blobs = new Map(), revoked = [], ran = [];
   let release;
   const held = hold ? new Promise((resolve) => { release = resolve; }) : null;
@@ -57,8 +59,11 @@ function page({served = payload(), status = 200, fetchFails = false, blobBlocked
     context.document.currentScript = null;
     script.onload?.();
   }
+  const documentEvents = new EventTarget();
   const document = {
     readyState: 'loading', currentScript: null, documentElement: {},
+    addEventListener: documentEvents.addEventListener.bind(documentEvents),
+    parsed() { this.readyState = 'interactive'; documentEvents.dispatchEvent(new Event('DOMContentLoaded')); },
     head: {appendChild(script) { appended.push(script); setImmediate(() => execute(script)); }},
     querySelectorAll: (selector) => (block && selector === 'script[type^="application/x-ctm-payload;"]' ? [data] : []),
     querySelector: () => null,
@@ -83,8 +88,8 @@ function page({served = payload(), status = 200, fetchFails = false, blobBlocked
   context.globalThis = context;
   if (present) context.CTMCheckersStack = present;
   if (runtime) vm.runInContext(RUNTIME, context);
-  vm.runInContext(LOADER, context);
-  return {context, data, requests, warnings, errors, blobs, revoked, ran, appended, release: () => release(),
+  if (loader) vm.runInContext(LOADER, context);
+  return {context, data, document, requests, warnings, errors, blobs, revoked, ran, appended, release: () => release(),
     settled: () => Promise.all(context.__ctmCheckerLoads || [])};
 }
 
@@ -97,6 +102,7 @@ test('the engine is downloaded once and runs from a blob: URL of those bytes, wh
   assert.deepEqual(p.requests, [['fetch', STACK]], 'one download, no script request for the file');
   assert.match(stack.blobURL, /^blob:https:\/\/course\.example\//);
   assert.equal(stack.scriptURL, stack.blobURL, 'the script ran from the blob');
+  assert.equal(stack.fileURL, STACK, 'the file\'s own URL, for a worker that cannot load the blob');
   assert.equal(await p.blobs.get(stack.blobURL).text(), payload(), 'the blob holds the downloaded bytes');
   assert.equal(p.blobs.get(stack.blobURL).type, 'text/javascript');
   assert.deepEqual(p.revoked, []);
@@ -136,6 +142,7 @@ test('a failed download, a page that forbids blob: scripts or a wrong file: the 
     assert.ok(stack, label);
     assert.equal(stack.blobURL, undefined, label);
     assert.equal(stack.scriptURL, STACK, label);
+    assert.equal(stack.fileURL, STACK, label);
     assert.deepEqual(p.requests.filter(([kind]) => kind === 'script').map(([, url]) => url), [STACK, ADAPTER], label);
     assert.equal(p.context.adapterSaw, stack, label);
     assert.match(p.warnings.join('\n'), warning, label);
@@ -151,6 +158,7 @@ test('a file that names the wheel but defines another runs as it is (the compone
   const stack = p.context.CTMCheckersStack;
   assert.equal(stack.sha256, 'cd'.repeat(32));
   assert.equal(stack.blobURL, undefined);
+  assert.equal(stack.fileURL, STACK);
   assert.deepEqual(p.revoked, [], 'its scriptURL still names the blob');
   assert.equal(p.data.getAttribute('data-ctm-state'), 'loaded');
   assert.match(p.warnings.join('\n'), /runs without a blob URL/);
@@ -172,6 +180,50 @@ test('embedded in the page (embed-resources), the engine runs from a blob of its
   await p.settled();
   assert.deepEqual(p.requests, []);
   assert.match(p.context.CTMCheckersStack.blobURL, /^blob:/);
+  assert.equal(p.context.CTMCheckersStack.fileURL, undefined, 'no file of its own');
+});
+
+test('MathExerciseRuntime.whenCheckers() waits for the engine, also when it is called while the head is parsed', async () => {
+  // At DOMContentLoaded the engine may still be downloading: a component that reads it as the page starts waits.
+  const p = page({runtime: true, hold: true});
+  p.document.parsed();
+  let done = false;
+  const waiting = p.context.MathExerciseRuntime.whenCheckers().then(() => { done = true; });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(done, false, 'it waits while the engine downloads');
+  assert.equal(p.context.CTMCheckersStack, undefined);
+  p.release();
+  await waiting;
+  assert.match(p.context.CTMCheckersStack.blobURL, /^blob:/, 'the engine has run');
+
+  // Called in the head, before the loader's tag has run: it first waits for DOMContentLoaded.
+  const early = page({runtime: true, hold: true, loader: false});
+  let seen = null;
+  const before = early.context.MathExerciseRuntime.whenCheckers().then(() => { seen = early.context.CTMCheckersStack || 'unset'; });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(seen, null, 'it waits for the page to be parsed');
+  vm.runInContext(LOADER, early.context);
+  early.document.parsed();
+  early.release();
+  await before;
+  assert.match(seen.blobURL, /^blob:/, 'it waited for the loader that came after it');
+});
+
+test('whenCheckers() resolves when the engine fails to load, and on a page without one, with nothing to wait for', async () => {
+  const failed = page({status: 404, runtime: true});
+  failed.document.parsed();
+  await failed.context.MathExerciseRuntime.whenCheckers();
+  assert.equal(failed.context.CTMCheckersStack, undefined);
+  assert.equal(failed.data.getAttribute('data-ctm-state'), 'failed');
+  for (const options of [{block: null}, {present: {sha256: SHA, scriptURL: STACK}}]) {
+    const p = page({...options, runtime: true});
+    p.document.parsed();
+    let done = false;
+    p.context.MathExerciseRuntime.whenCheckers().then(() => { done = true; });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(done, true);
+    assert.deepEqual(p.requests, []);
+  }
 });
 
 test('an engine already on the page (a component\'s plain script tag) is not loaded again', async () => {

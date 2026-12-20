@@ -17,8 +17,10 @@
  * blob URL has the page's origin, and the wheel inside is checked again by
  * its install code, as before. CTMCheckersStack.scriptURL is the URL the
  * script ran from (this blob URL), so a worker started from it is served the
- * same way. With embed-resources the file is in the page (the block's text):
- * it runs from a blob of that text.
+ * same way. CTMCheckersStack.fileURL is the file's own URL, for a worker that
+ * cannot load the blob: URL. With embed-resources the file is in the page
+ * (the block's text): it runs from a blob of that text, and there is no
+ * fileURL.
  *
  * When the download or the check fails, or the page forbids blob: scripts,
  * the file runs from its own URL instead, as a plain script would: the page
@@ -26,7 +28,8 @@
  *
  * The engine arrives after the page's own scripts have run. Scripts that
  * components load later with MathExerciseRuntime.loadScript (ctm-stack's
- * backends) wait for it (globalThis.__ctmCheckerLoads). */
+ * backends) wait for it, and MathExerciseRuntime.whenCheckers() resolves when
+ * it has run or failed (both read globalThis.__ctmCheckerLoads). */
 (function (root) {
   'use strict';
   if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
@@ -74,6 +77,8 @@
   async function load(block, name, sha256) {
     var url = block.src || '';
     var blobURL = null;
+    // The file's own URL on the engine, whichever way it ran.
+    function keepFileURL() { if (url && root[name]) root[name].fileURL = url; }
     try {
       if (!/^[0-9a-f]{64}$/.test(sha256)) throw new Error('no wheel SHA-256 to check');
       if (typeof root.fetch !== 'function' || typeof Blob !== 'function' || !root.URL || typeof URL.createObjectURL !== 'function') {
@@ -88,6 +93,7 @@
       var payload = root[name];
       if (!payload || payload.sha256 !== sha256) throw new Error('the script did not define ' + name + ' for wheel ' + sha256);
       payload.blobURL = blobURL;
+      keepFileURL();
       block.setAttribute('data-ctm-state', 'blob');
       return;
     } catch (error) {
@@ -97,6 +103,7 @@
         // It ran, but not as the payload checkers.json describes: keep it
         // (the components' own checks report the mismatch), without blobURL.
         console.warn('ctm-libs: ' + name + ' runs without a blob URL: ' + (error && error.message || error));
+        keepFileURL();
         block.setAttribute('data-ctm-state', 'loaded');
         return;
       }
@@ -105,6 +112,7 @@
     try {
       if (!url) throw new Error('no URL');
       await run(url);
+      keepFileURL();
       block.setAttribute('data-ctm-state', root[name] ? 'loaded' : 'failed');
     } catch (error) {
       console.error('ctm-libs: ' + name + ' could not load', error);

@@ -3,10 +3,12 @@ name: Runtime in a browser
 # and SymPy results under the runtime's Pyodide equal those of the previous one.
 # The page's interface (reveals, the lecture/reading switch, links into tabs,
 # also under coi-serviceworker) on a rendered site in Chromium, Firefox and
-# WebKit. CTMWorker (the Python worker) in Chromium with real Pyodide from a
-# local server like jsDelivr: the browser cache, a check during stage 2 on a
-# slow line, no starvation, a stalled download, a restart, input() and Stop
-# through coi-serviceworker.js, and a project that pins Pyodide 0.27.2.
+# WebKit, and there too the STACK engine's single download, whose blob: URL
+# workers load (tests/browser/checkers-blob.mjs). CTMWorker (the Python
+# worker) in Chromium with real Pyodide from a local server like jsDelivr:
+# the browser cache, a check during stage 2 on a slow line, no starvation, a
+# stalled download, a restart, input() and Stop through coi-serviceworker.js,
+# and a project that pins Pyodide 0.27.2.
 # Broad browser campaigns are manual; the native test workflow stays automatic.
 on:
   workflow_dispatch:
@@ -94,3 +96,6 @@ jobs:
 
       - name: Equivalence reasoning input, phones and desktop (${{ matrix.browser }})
         run: node tests/browser/equiv.mjs ${{ matrix.browser }}
+
+      - name: STACK engine downloaded once under no-store, workers load its blob (${{ matrix.browser }})
+        run: node tests/browser/checkers-blob.mjs ${{ matrix.browser }}
