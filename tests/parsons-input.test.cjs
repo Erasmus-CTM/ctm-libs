@@ -342,6 +342,7 @@ test('Sortable.js sets window.Sortable on a page with an AMD loader (Monaco) or 
     const host = dom.window.document.getElementById('host');
     dom.window.ParsonsInput.create({}).mount(host, {name: 'ans1', items: ITEMS});
     assert.equal(host.querySelectorAll('.ctm-parsons-item').length, ITEMS.length, kind);
+    dom.window.close();
   }
 });
 
@@ -353,6 +354,7 @@ test('Sortable.js next to the real Monaco 0.46 loader: window.Sortable is set an
   assert.equal(typeof dom.window.Sortable, 'function');
   // A Sortable that had called the loader's anonymous define would make this one throw ("Can only have one anonymous define call").
   assert.doesNotThrow(() => dom.window.eval('define(function () { return 42; });'));
+  dom.window.close();
 });
 
 // The same vectors are read by the Python reader of ctm-checkers (ctm_checkers.parsons.answer) and by the STACK engine of
