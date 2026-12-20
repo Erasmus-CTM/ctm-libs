@@ -67,11 +67,16 @@ CI (`.github/workflows`):
   step summary ("Dependency commits"). For a coordinated change, a head
   commit's `CTM-Review-Refs` trailer
   (`CTM-Review-Refs: {"ctm-checkers": "<40-digit sha>"}`) names another
-  ctm-checkers commit, which the run then tests instead of `main`;
+  ctm-checkers commit, which the run then tests instead of `main`. The
+  workflow's job `parsons-browser` runs three browser tests in Chromium:
+  `tests/browser/parsons.mjs`, `tests/browser/equiv.mjs` and
+  `tests/browser/checkers-blob.mjs` (the STACK engine's single download);
 - `example.yml`: renders `example.qmd`;
 - `browser.yml`: the runtime loads Pyodide from jsDelivr in Chromium; the
   page's interface (`tests/browser/ui.mjs`: links into tabs and reveals, the
-  switch, printing) on a rendered site, in Chromium, Firefox and WebKit.
+  switch, printing) on a rendered site, in Chromium, Firefox and WebKit,
+  with saved answers, the drag-and-drop and equivalence inputs and the STACK
+  engine's single download in the same three browsers.
   Locally: `node tests/browser/ui.mjs chromium firefox webkit` (Quarto and
   Playwright's browsers; `CHROMIUM_PATH` selects a local Chromium).
   `browser.yml` runs only by hand (`workflow_dispatch`): its `confirmation`
