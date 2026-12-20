@@ -1655,6 +1655,8 @@ self.onmessage = function(event) {
   }
 
   // Idempotent page broker; private STACK workers keep using start().
+  // The page worker is shared by every component on the page, so page()
+  // ignores options.signal: one component cannot abort it for the others.
   let pageStarted = null;
   function page(options = {}) {
     if (pageStarted) return pageStarted;
@@ -1693,7 +1695,7 @@ self.onmessage = function(event) {
       }
       if (note) note.textContent = message;
     }
-    const configured = {...options, publish: true, page: true};
+    const configured = {...options, signal: undefined, publish: true, page: true};
     const callback = options.onRestart;
     configured.onStatus = message => { status(message); options.onStatus?.(message); };
     configured.onBusy = busy => {

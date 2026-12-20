@@ -815,6 +815,8 @@ downloaded for the worker so far stay for the next start. Once the start has
 resolved, the signal does nothing: end the worker with `proxy.terminate()`.
 A `restart()` starts without it. Something other than an `AbortSignal`
 rejects with a `TypeError`. Without `signal`, nothing changes.
+`CTMWorker.page` ignores `signal`: every component on the page shares its
+worker, so one component cannot abort it for the others.
 
 **The proxy** (`await qpyodideReady`, `mainPyodide`; a test pins its keys):
 `runPythonAsync(code)` (the result through `toJs({dict_converter:
@@ -1255,7 +1257,8 @@ After Monaco's `editor.main` AMD module loads, call
 It guards the pinned WebKit clipboard workaround on insecure/exam pages;
 ordinary copy fallbacks and secure course behavior remain available.
 
-`CTMWorker.page(options)` starts or returns the single published page worker;
+`CTMWorker.page(options)` starts or returns the single published page worker
+(it ignores `signal`, as the worker is shared);
 private backends retain `CTMWorker.start({publish:false, ...})`. Standalone
 `ensurePyodide()` requires this dependency and never loads Python on the page.
 The default entry is the self-hosted `pyodide-worker-core.js` beside its loader.

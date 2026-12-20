@@ -93,6 +93,19 @@ test('after the start has resolved the signal does nothing, and a restart does n
   assert.equal((await again).isWorkerProxy, true);
 });
 
+test('CTMWorker.page ignores signal: one component cannot abort the worker the page shares', async () => {
+  const {p} = page();
+  const controller = new AbortController();
+  const started = p.CTMWorker.page({indexURL: 'https://cdn.example/', signal: controller.signal});
+  const worker = p.workers[0];
+  controller.abort();
+  assert.equal(worker.terminated, false);
+  assert.equal(p.CTMWorker.page(), started, 'later calls get the same start');
+  worker.reply({type: 'result', id: worker.posted[0].id, value: true});
+  assert.equal((await started).isWorkerProxy, true);
+  assert.equal(p.mainPyodide, await started);
+});
+
 test('without a signal nothing changes: the start resolves as before', async () => {
   const {p} = page();
   const started = p.CTMWorker.start({indexURL: 'https://cdn.example/', publish: false});
