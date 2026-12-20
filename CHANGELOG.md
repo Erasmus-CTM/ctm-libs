@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Other components can now show the feedback panel's translated message when a provider's reply breaks off, takes too long or is too long: `AIFeedback.errorText(error, language)` returns it, in the page's language unless another is given. **Fetch models** in the feedback settings reports a refused request in the page's language with the provider's status code, instead of the English "API 401".
+
 - AI feedback stays as written when a page's own script later asks MathJax to typeset the whole page. MathJax now skips the feedback panel, its replies, error messages and correction notes (classes `tex2jax_ignore` and `mathjax_ignore`), so TeX in a reply stays readable text or KaTeX maths and can never become a link.
 
 - Jupyter downloads keep lesson tables and printed examples alongside the explanations. Printed examples remain reading material when students run the notebook. Tables distinguish absolute values from norms and keep data under the correct headings when cells span several rows or columns.

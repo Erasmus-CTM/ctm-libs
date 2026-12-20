@@ -884,6 +884,14 @@ Errors are `FeedbackError` objects with a stable `code`: `INVALID_REQUEST`,
 `IMAGE_UNSUPPORTED`, or `COMPATIBILITY`. The feedback interface shows
 `ABORTED`, `TIMEOUT`, `STREAM_INCOMPLETE` and `OUTPUT_LIMIT` in the learner's
 language (`locales/feedback.js`), other errors with their message.
+`AIFeedback.errorText(error, language)` returns that same text, so a component
+that calls a client itself (to generate a problem, for example) shows a broken-off
+or overlong reply the way the feedback panel does. `language` is a language tag
+(`nb`, `de-CH`) and defaults to the page's language; it follows the same chain as
+the interface (`nn` → `nb` → `en`). Errors without a catalogue text give their
+message. **Fetch models** in the settings dialog shows a provider's refusal as the
+translated "Could not fetch models" text with the status code, for example
+"(API 401)".
 
 ### UI adapter
 

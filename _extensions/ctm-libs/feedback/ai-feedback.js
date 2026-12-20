@@ -69,6 +69,9 @@
   // names, else the error's own message.
   const ERROR_TEXT = {ABORTED: 'cancelled', TIMEOUT: 'timedOut', STREAM_INCOMPLETE: 'incomplete', OUTPUT_LIMIT: 'tooLong'};
   function errorText(error, L) { return L[ERROR_TEXT[error?.code]] || error?.message || String(error); }
+  // AIFeedback.errorText(error, language): the same text for components that call a client
+  // themselves, in the language given (a tag such as 'nb' or 'de-CH') or else the page's.
+  function localizedError(error, language) { return errorText(error, lang(language)); }
   function button(text) { const el = node('button', text, 'ai-feedback-button'); el.type = 'button'; return el; }
   function store(kind) { try { return root[kind === 'local' ? 'localStorage' : 'sessionStorage']; } catch { return null; } }
   // Only this module reads the browser's credential. A public settings snapshot
@@ -377,6 +380,14 @@
       return source.apiKey;
     }
     const models = button(L.models);
+    // A settings problem shows its own message, which is already translated, and a code with a
+    // catalogue text shows that text. Any other failure shows the translated "could not fetch"
+    // text, with the provider's status code when there is one.
+    function modelsError(e) {
+      if (!(e instanceof F.FeedbackError)) return L.modelsFailed;
+      if (e.code === 'CONFIGURATION' || ERROR_TEXT[e.code]) return errorText(e, L);
+      return L.modelsFailed + (e.code === 'HTTP' ? ' (' + e.message + ')' : '');
+    }
     models.onclick = async () => {
       models.disabled = true; message.textContent = '';
       const base = endpoint(url.value), request = edit;
@@ -410,7 +421,7 @@
         for (const c of modelCombos) c.setItems(list);
         message.textContent = L.modelsLoaded.replace('{n}', available.length);
       } catch (e) {
-        if (request === edit) message.textContent = e instanceof F.FeedbackError ? e.message : L.modelsFailed;
+        if (request === edit) message.textContent = modelsError(e);
       } finally { models.disabled = false; }
     };
     function persist(cfg) {
@@ -766,6 +777,6 @@
     renderPolicySummaries();
   }
 
-  Object.assign(F, { configKey, capabilityKey, loadAnthropic, attach, openSettings, settingsButton, buildSettings, loadConfig, saveConfig, getClient, getGenerationClient, initActivity, initialize, renderPolicySummaries, locales: locale });
+  Object.assign(F, { configKey, capabilityKey, errorText: localizedError, loadAnthropic, attach, openSettings, settingsButton, buildSettings, loadConfig, saveConfig, getClient, getGenerationClient, initActivity, initialize, renderPolicySummaries, locales: locale });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize); else initialize();
 })(globalThis);
