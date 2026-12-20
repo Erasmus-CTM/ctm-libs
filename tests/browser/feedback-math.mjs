@@ -8,14 +8,14 @@ const assets = JSON.parse(readFileSync(new URL('assets.json', root))).assets;
 const base = assets.katex.cdn.replace('{version}', assets.katex.version);
 const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH});
 try {
-  for (const mode of ['local', 'cdn']) {
+  for (const [mode, reuse] of [['local',false], ['cdn',false], ['cdn',true]]) {
     const page = await browser.newPage();
     const prefix = mode === 'local' ? 'https://course.test/_ctm-assets/' + assets.katex.local.replace('{version}', assets.katex.version) : base;
     const unexpected = [];
     await page.route('**/*', route => {
       const url = route.request().url();
       if (url === 'https://course.test/') return route.fulfill({contentType:'text/html', body:'<!doctype html><main class="mathjax_ignore"></main>'});
-      if (!url.startsWith(prefix)) {
+      if ((reuse && url.endsWith('.mjs')) || !url.startsWith(prefix)) {
         unexpected.push(url);
         return route.abort();
       }
@@ -28,6 +28,10 @@ try {
       window.CTM_ASSETS = {v:1, mode, bases:{katex:prefix}};
       window.AIFeedback = {};
     }, {mode,prefix});
+    if (reuse) {
+      await page.addScriptTag({content: readFileSync(new URL('../../node_modules/katex/dist/katex.min.js', import.meta.url), 'utf8')});
+      await page.evaluate(() => { window.ctmPageKatex = window.katex; });
+    }
     for (const file of ['assets.js', 'feedback/feedback-dom.js']) {
       await page.addScriptTag({content: readFileSync(new URL(file,root), 'utf8')});
     }

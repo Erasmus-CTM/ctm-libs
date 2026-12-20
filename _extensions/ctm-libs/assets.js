@@ -20,6 +20,9 @@
     return {module, stylesheet, remote};
   }
   async function loadKatex(module, remote) {
+    if (window.ctmPageKatex?.version === '0.16.47' && typeof window.ctmPageKatex.render === 'function') {
+      return window.ctmPageKatex;
+    }
     if (!remote) return (await import(module)).default;
     const response = await fetch(module, {integrity: moduleIntegrity, credentials: 'omit', redirect: 'error'});
     if (!response.ok) throw new Error('Could not load KaTeX.');
