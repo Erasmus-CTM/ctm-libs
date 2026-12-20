@@ -141,7 +141,9 @@
       }
     }
 
-    return new Promise(function (resolve, reject) {
+    var waiting = checkerScriptsLoading();
+    return waiting ? waiting.then(inject) : inject();
+    function inject() { return new Promise(function (resolve, reject) {
       var script = document.querySelector('script[src="' + src + '"]');
       if (script && script.dataset.qLoaded === '1') { resolve(); return; }
 
@@ -166,7 +168,18 @@
       script.onload = loaded;
       script.onerror = failed;
       document.head.appendChild(script);
-    });
+    }); }
+  }
+
+  // ctm-checkers' STACK engine (CTMCheckersStack) is not a plain script tag:
+  // runtime/checkers-loader.js runs it once it has downloaded and checked it,
+  // after the page's own scripts. A script loaded later (a ctm-stack backend,
+  // which reads CTMCheckersStack) runs after it, as it would after a tag in
+  // the head. The loads settle (a failed one leaves its global unset); null
+  // when there is none.
+  function checkerScriptsLoading() {
+    var loads = root.__ctmCheckerLoads;
+    return loads && loads.length ? Promise.all(loads).then(function () {}, function () {}) : null;
   }
 
   // Waits for Python at most LOAD_TIMEOUT: a load that never finishes ends

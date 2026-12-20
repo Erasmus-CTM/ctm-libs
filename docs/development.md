@@ -21,6 +21,7 @@ _extensions/ctm-libs/            the library (authors never list it; the package
   ui/                            ctm-ui.css, ctm-reveal.js (CTMReveal), ctm-nav.js (CTMNav)
   feedback/                      AIFeedback browser files, feedback-defaults.yml
   runtime/pyodide-runtime.js     MathExerciseRuntime
+  runtime/checkers-loader.js     runs ctm-checkers' STACK engine once, from a blob: URL (CTMCheckersStack.blobURL)
   locales/                       ctm-locale.js (CTMLocales) and the message catalogues
 bootstrap/ctm-bootstrap.lua      the file every component copies
 scripts/                         sync-feedback-defaults.py, sync-pyodide-sympy.py, check-locales.py, capture-legacy-locales.mjs

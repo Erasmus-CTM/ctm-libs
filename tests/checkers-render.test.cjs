@@ -113,12 +113,26 @@ test('the STACK engine\'s part: its wheel after the first on PYTHONPATH and its 
     assert.equal(p.wheel, path.join(installed, stack.wheel));
     assert.deepEqual(p.environment, {PYTHONPATH: path.join(installed, expected.wheel) + ':' + path.join(installed, stack.wheel) + ':/site-packages',
       CTM_CHECKERS_WHEEL: path.join(installed, expected.wheel)});
-    const tags = [...html.matchAll(/<script src="([^"]*ctm-checkers[^"]*)"/g)].map((match) => match[1]);
-    assert.deepEqual(tags.map((tag) => tag.split('/').slice(-2).join('/')),
-      ['ctm-checkers-' + expected.dependency + '/' + expected.script, 'ctm-checkers-stack-' + stack.dependency + '/' + stack.script]);
-    const fetched = await fetchFrom(path.join(dir, '_site'), new URL(tags[1], 'http://host/index.html').pathname);
-    assert.equal(fetched.status, 200, tags[1]);
+    // ctm-checkers.js is a plain script; the STACK engine's tag is a data block
+    // (no JavaScript type: not downloaded, not run) whose type names the global
+    // and its wheel's SHA-256, and ctm-checkers-loader (the loader of ctm-libs)
+    // follows it.
+    const tags = [...html.matchAll(/<script\b([^>]*)>/g)].map((match) => match[1])
+      .map((attributes) => ({src: (attributes.match(/ src="([^"]*)"/) || [])[1] || '', attributes: attributes.replace(/ src="[^"]*"/, '')}))
+      .filter((tag) => tag.src.includes('ctm-checkers'));
+    assert.deepEqual(tags.map((tag) => tag.src.split('/').slice(-2).join('/')),
+      ['ctm-checkers-' + expected.dependency + '/' + expected.script, 'ctm-checkers-stack-' + stack.dependency + '/' + stack.script,
+        'ctm-checkers-loader-' + C.version() + '/checkers-loader.js']);
+    assert.equal(tags[0].attributes.trim(), '');
+    assert.equal(tags[1].attributes.trim(), 'type="application/x-ctm-payload;global=CTMCheckersStack;sha256=' + stack.sha256 + '"');
+    assert.equal(tags[2].attributes.trim(), '');
+    assert.ok(html.indexOf(tags[2].src) < html.indexOf('</head>'));
+    const fetched = await fetchFrom(path.join(dir, '_site'), new URL(tags[1].src, 'http://host/index.html').pathname);
+    assert.equal(fetched.status, 200, tags[1].src);
     assert.ok(fetched.body.equals(fs.readFileSync(path.join(folder, stack.script))));
+    assert.ok(fetched.body.includes('"' + stack.sha256 + '"'), 'the engine names the wheel the loader checks for');
+    const loader = await fetchFrom(path.join(dir, '_site'), new URL(tags[2].src, 'http://host/index.html').pathname);
+    assert.ok(loader.body.equals(fs.readFileSync(path.join(C.library, 'runtime', 'checkers-loader.js'))));
     // A page that uses ctm-checkers alone (math-exercise) carries no STACK engine.
     const math = C.html(path.join(dir, '_site'), 'math.qmd');
     assert.equal([...math.matchAll(/<script src="([^"]*ctm-checkers[^"]*)"/g)].length, 1);

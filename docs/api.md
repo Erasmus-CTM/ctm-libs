@@ -312,8 +312,9 @@ ctm.checkers.require("math-exercise", 1)  -- once per page: stops the render whe
                                           -- returns checkers.json. Compatible: the same major level and at
                                           -- least the required minor level (1, "1.2").
 ctm.checkers.use([part])                  -- HTML dependency ctm-checkers (ctm-checkers.js, head); with part "stack"
-                                          -- also ctm-checkers-stack (ctm-checkers-stack.js, after it), and a
-                                          -- local build stops (ctm.assets.requireOnline), whatever the filter order
+                                          -- also ctm-checkers-stack (ctm-checkers-stack.js, after it, which
+                                          -- ctm-checkers-loader runs: below), and a local build stops
+                                          -- (ctm.assets.requireOnline), whatever the filter order
 ctm.checkers.manifest()                   -- checkers.json: name, version, api, dependency, wheel, sha256, script,
                                           -- parts (ctm-checkers 0.2: parts.stack, the STACK engine)
 ctm.checkers.wheel([part])                -- absolute path of the wheel, or of the part's wheel
@@ -443,7 +444,8 @@ the ctm-libs it needs. `tests/markdown-api.test.cjs` runs them this way.
 | `ctm-runtime` | `runtime/pyodide-runtime.js` | `ctm.runtime.use()` | `MathExerciseRuntime` |
 | `ctm-worker` | `runtime/pyodide-worker.js` | `ctm.runtime.worker()` | `CTMWorker` |
 | `ctm-checkers` | ctm-checkers' `ctm-checkers.js` (its version: `checkers.json`'s `dependency`) | `ctm.checkers.use()` | `CTMCheckers` |
-| `ctm-checkers-stack` | ctm-checkers' `ctm-checkers-stack.js` (its version: `parts.stack.dependency`) | `ctm.checkers.use("stack")` | `CTMCheckersStack` |
+| `ctm-checkers-stack` | ctm-checkers' `ctm-checkers-stack.js` (its version: `parts.stack.dependency`), as a data block | `ctm.checkers.use("stack")` | `CTMCheckersStack` (run by `ctm-checkers-loader`) |
+| `ctm-checkers-loader` | `runtime/checkers-loader.js` | `ctm.checkers.use("stack")` | (`CTMCheckersStack.blobURL`) |
 | `ai-feedback` | `feedback/feedback-core.js`, `feedback-dom.js`, `ai-feedback.js`, `ai-feedback.css` | `ctm.feedback.prepare` (when on) | `AIFeedback` |
 | `ctm-ui` | `ui/ctm-ui.css` | `ctm.ui` (reveals, the switch, embedded pages, tab links) | |
 | `ctm-reveal` | `ui/ctm-reveal.js` | `ctm.ui` (pages with reveals) | `CTMReveal` |
@@ -453,6 +455,53 @@ All but `ctm-checkers` and `ctm-checkers-stack` carry ctm-libs' version. Quarto 
 file loads once per page whatever the mix of components, as a cacheable file
 (inlined only with `embed-resources`). Configuration objects stay inline
 before the body: `window.__aiFeedbackConfig`, `window.__aiFeedbackPolicies`.
+
+### The STACK engine on the page (CTMCheckersStack)
+
+ctm-checkers' STACK engine (`ctm-checkers-stack.js`, about 0.5 MB) is needed
+twice: on the page, and in each worker that ctm-stack starts for a card or an
+equivalence check. So that a server that forbids caching
+(`Cache-Control: no-store`) does not send it again for every worker,
+`ctm.checkers.use("stack")` writes its tag as a data block, which the browser
+neither downloads nor runs (its type is no JavaScript type):
+
+```html
+<script src="…/ctm-checkers-stack-<dependency>/ctm-checkers-stack.js"
+        type="application/x-ctm-payload;global=CTMCheckersStack;sha256=<parts.stack.sha256 of checkers.json>"></script>
+<script src="…/ctm-checkers-loader-<version>/checkers-loader.js"></script>
+```
+
+The loader downloads the file once, checks that it is the payload
+`checkers.json` describes (it names that wheel's SHA-256, which its install
+code checks against the wheel), and runs it from a `blob:` URL. Then:
+
+- `CTMCheckersStack.blobURL` is that `blob:` URL. It has the page's origin,
+  so a worker's same-origin check accepts it, and a worker that loads it
+  (`importScripts(CTMCheckersStack.blobURL)`) gets the checked bytes
+  without a download.
+- `CTMCheckersStack.scriptURL` is the URL the script ran from, the same
+  `blob:` URL, so a consumer that passes `scriptURL` to its workers, as
+  before, works unchanged and downloads nothing either.
+
+When the download or the check fails, or the page's Content Security Policy
+forbids `blob:` scripts (`script-src` without `blob:`), the file runs from
+its own URL as a plain tag would: `blobURL` is not set and `scriptURL` is the
+file's URL (a worker that loads it downloads it again, as before). A file
+missing on the server leaves `CTMCheckersStack` unset, as a plain tag would,
+and logs an error. A consumer that reads `blobURL` falls back to `scriptURL`
+when it is not set. With `embed-resources` the file is inside the page (the
+data block's text, which keeps its type): the loader runs it from a `blob:`
+URL of that text, without a download.
+
+The engine runs after the page's own scripts, not while the head is parsed.
+Scripts that components load later with `MathExerciseRuntime.loadScript`
+(ctm-stack's backends, which read `CTMCheckersStack`) wait for it. A
+component that reads `CTMCheckersStack` while the page loads registers the
+plain script itself, under the same dependency name, ahead of ctm-stack's
+filter: math-exercise's equivalence input does, and Quarto keeps the first
+registration (the package lists math-exercise before ctm-stack). On such a
+page the engine is a plain tag and `blobURL` is not set. A ctm-checkers whose
+`checkers.json` gives no `parts.stack.sha256` gets the plain tag too.
 
 ### CTMLocales
 
@@ -492,7 +541,9 @@ consumers read URLs through the resolver rather than copying versions.
 ### MathExerciseRuntime
 
 The page-wide Python runtime (Pyodide from jsDelivr, or pyodide-interaktiv's
-worker when that is on the page): `indexURL`, `loadTimeout`, `loadScript`,
+worker when that is on the page): `indexURL`, `loadTimeout`, `loadScript`
+(adds a script to the page once; on a page whose STACK engine is still
+loading, [after it](#the-stack-engine-on-the-page-ctmcheckersstack)),
 `ensurePyodide`, `installModule`, `forgetModules`, `ensureGuard`,
 `ensureCheckers`, `callCheckers`, `scriptURL`, `canStop`, `stop`,
 `stopCount`, `whenSlow`. A copy with this interface (`ensureCheckers`)
