@@ -7,15 +7,19 @@ is the library's own reference.
 
 ## Settings
 
-CTM settings live in five sections of the Quarto metadata:
+CTM settings live in six sections of the Quarto metadata:
 
 | Section | Keys |
 |---|---|
-| `ctm-assessment` | `stop-after` (seconds before a running check offers Stop, default 20), `lang` (the language of every component), `tab-links` (links into tabs and reveals, default true), `modes` (the lecture/reading switch on pages with reading steps, default true), `markdown-lint` (warn about raw HTML that has a Markdown form, default false), `exam` (an [exam build](#exam-builds), default false), `strict` (every warning that a CTM filter raises through `quarto.log.warning` stops the render, default false; unknown keys are reported under `ai-feedback:`, `ctm-assessment:` and `math-exercise:`) |
-| `ai-feedback` | `mode` (`copy`, `api`), `storage` (`local`, `session`), `base-url`, `model`, `ui-language`, `feedback-language`, `enabled`, `policy-files`, `policy` |
-| `math-exercise` | `lang`, `feedback` (`auto`, `true`, `false`), `stop-after` |
-| `py-exercise` | `lang`, `feedback`, `stop-after`, `forbidden-imports`, `forbidden-keywords`, `submission`, `submission-key`, `show-test-hints` |
-| `pyodide` | pyodide-interaktiv's options (its own reference): `lang`, `feedback`, `feedback-hints`, `feedback-storage`, `show-startup-message`, `packages`, `base-url`, `build-variant`, `home-dir`, `local-storage`, `local-storage-epoch`, `pdf-fallback`, `<format>-autoexec`; read key by key on HTML pages (1.9 and later) |
+| `ctm-assessment` | `stop-after` (seconds before a running check offers Stop, default 20), `lang` (the language of every component), `save` (`answers`, `none`: whether students' answers stay in their browser after a reload, default `answers`), `tab-links` (links into tabs and reveals, default true), `modes` (the lecture/reading switch on pages with reading steps, default true), `markdown-lint` (warn about raw HTML that has a Markdown form, default false), `progress` (a progress panel on every page, default false; quiz panels appear without it), `storage-key` (the course's name in the browser's storage, default the site's root path), `export` (**Export my answers** in the students' settings, default true), `assets` (`cdn`, `local`: where the browser libraries load from, default `cdn`), `variants` (`approval`: who approves generated question variants, `required` (a person, the default), `agent` (a person or an AI agent) or `optional`; [student variants](student-variants.md)), `exam` (an [exam build](#exam-builds), default false), `strict` (every warning that a CTM filter raises through `quarto.log.warning` stops the render, default false; unknown keys are reported under `ai-feedback:`, `ctm-assessment:` and `math-exercise:`) |
+| `ai-feedback` | `enabled` (false builds [a site without AI feedback](#a-site-without-ai-feedback), default true), `similar` (students can ask for a similar practice problem, default false), `mode` (`copy`, `api`), `storage` (`local`, `session`), `base-url`, `model`, `generator-model` (the model that writes similar problems), `ui-language`, `feedback-language`, `without-ai` (`text`, `self-check`, `drop`: [exercises that only AI feedback can assess](#exercises-that-only-ai-feedback-can-assess) in a build without it), `policy-files`, `policy`, `generation-policy` ([policies](feedback-policies.md)) |
+| `math-exercise` | `lang`, `stop-after`, `save`, `feedback` (`auto`, `true`, `false`) |
+| `py-exercise` | `lang`, `stop-after`, `save`, `feedback`, `forbidden-imports`, `forbidden-keywords`, `submission`, `submission-key`, `show-test-hints` |
+| `stack` | ctm-stack's options (its own reference): `lang`, `stop-after`, `save`, `cas` (`maxima`, `sympy`), `validation`, `feedback` (`auto`, `true`, `false`), `source-panels`, `runtime-url` |
+| `pyodide` | pyodide-interaktiv's options (its own reference): `lang`, `stop-after`, `save`, `feedback`, `feedback-hints`, `feedback-storage`, `show-startup-message`, `packages`, `preload-packages`, `output-mode`, `base-url`, `build-variant`, `home-dir`, `local-storage`, `local-storage-epoch`, `pdf-fallback`, `<format>-autoexec`; read key by key on HTML pages (1.9 and later) |
+
+`stop-after`, `lang` and `save` are shared: every component's section takes
+them too, and a component's own spelling wins at any level.
 
 Settings combine **key by key** across `_quarto.yml`, the active profiles'
 `_quarto-<profile>.yml` (with several profiles the first listed wins, as in
