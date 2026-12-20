@@ -1,6 +1,6 @@
 // Fixtures of the drag-and-drop widget's browser tests (tests/browser/parsons.mjs): a small server for the library's files (and KaTeX from
-// node_modules, when it is installed) and the pages: the plain one (pointer, keyboard) and the phone one (ordering with long text and a
-// formula, grouping, matching, clone, a locked answer).
+// node_modules, when it is installed) and the pages: the plain one (pointer, keyboard), the plain one after an AMD loader, and the phone
+// one (ordering with long text and a formula, grouping, matching, clone, a locked answer).
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -28,6 +28,12 @@ export const PAGE = `<!doctype html><html lang="nb"><head><meta charset="utf-8">
   }
   window.editors = {proof: make('proof', {mode: 'proof', columns: 1}), group: make('group', {columns: 2, headers: ['Partall', 'Oddetall']}), grid: make('grid', {columns: 2, rows: 2})};
 </script></body></html>`;
+
+// The plain page with an AMD loader before Sortable.js, as Monaco's vs/loader.js leaves one on a page with a Python editor: a global
+// define with define.amd. Every call to it is counted; a UMD library that registers itself there sets no global.
+const LOADER = '<script>window.amdCalls = 0; window.define = function () { window.amdCalls += 1; }; window.define.amd = {};</script>';
+export const AMD = PAGE.replace('<script src="/ui/vendor/sortable.min.js">', LOADER + '<script src="/ui/vendor/sortable.min.js">');
+if (AMD === PAGE) throw new Error('parsons-fixture: the AMD page has no loader');
 
 // The phone page. `?lang=en` for the English texts; the widgets are in blocks of their own so that a test can size or hide one.
 export const LONG = 'Supercalifragilisticexpialidocious-unbrokenwordthatisfarlongerthanaphonescreenisbroadenough-0123456789';
@@ -79,6 +85,7 @@ export function serve() {
     const url = new URL(request.url, 'http://localhost');
     if (url.pathname === '/') { response.writeHead(200, {'content-type': 'text/html'}); response.end(PAGE); return; }
     if (url.pathname === '/phone') { response.writeHead(200, {'content-type': 'text/html'}); response.end(MOBILE); return; }
+    if (url.pathname === '/amd') { response.writeHead(200, {'content-type': 'text/html'}); response.end(AMD); return; }
     const katex = url.pathname.startsWith('/katex/');
     const root = katex ? KATEX : LIB, file = path.normalize(path.join(root, katex ? url.pathname.slice('/katex'.length) : url.pathname));
     if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { response.writeHead(404); response.end('no'); return; }

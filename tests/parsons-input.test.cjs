@@ -326,6 +326,35 @@ test('Sortable.js is the pinned version, with its licence', () => {
   assert.match(fs.readFileSync(path.join(C.library, 'ui/vendor/sortable.LICENSE'), 'utf8'), /MIT License/);
 });
 
+test('Sortable.js sets window.Sortable on a page with an AMD loader (Monaco) or CommonJS names, and the input mounts', () => {
+  const setups = {
+    amd: 'window.amdCalls = 0; window.define = function () { window.amdCalls += 1; }; window.define.amd = {};',
+    commonjs: 'window.module = {exports: {}}; window.exports = window.module.exports;'
+  };
+  for (const [kind, setup] of Object.entries(setups)) {
+    const dom = new JSDOM('<body><div id="host"></div></body>', {runScripts: 'outside-only'});
+    dom.window.eval(setup); dom.window.eval(sortable);
+    assert.equal(typeof dom.window.Sortable, 'function', kind);
+    assert.equal(typeof dom.window.Sortable.create, 'function', kind);
+    if (kind === 'amd') assert.equal(dom.window.amdCalls, 0, 'Sortable.js did not register with the AMD loader');
+    else assert.deepEqual(Object.keys(dom.window.module.exports), [], 'Sortable.js did not export through module.exports');
+    dom.window.eval(source);
+    const host = dom.window.document.getElementById('host');
+    dom.window.ParsonsInput.create({}).mount(host, {name: 'ans1', items: ITEMS});
+    assert.equal(host.querySelectorAll('.ctm-parsons-item').length, ITEMS.length, kind);
+  }
+});
+
+test('Sortable.js next to the real Monaco 0.46 loader: window.Sortable is set and later AMD modules still load', () => {
+  const dom = new JSDOM('<body></body>', {runScripts: 'outside-only'});
+  dom.window.eval(fs.readFileSync(path.join(__dirname, 'fixtures/monaco-0.46/loader.js'), 'utf8'));
+  assert.equal(typeof dom.window.define, 'function'); assert.ok(dom.window.define.amd);
+  dom.window.eval(sortable);
+  assert.equal(typeof dom.window.Sortable, 'function');
+  // A Sortable that had called the loader's anonymous define would make this one throw ("Can only have one anonymous define call").
+  assert.doesNotThrow(() => dom.window.eval('define(function () { return 42; });'));
+});
+
 // The same vectors are read by the Python reader of ctm-checkers (ctm_checkers.parsons.answer) and by the STACK engine of
 // ctm-stack: the editor, the grader and the engine refuse the same texts. Keep tests/parsons-vectors.json identical in the three.
 test('the shared vectors: the strict reader accepts and refuses what the other readers do', () => {

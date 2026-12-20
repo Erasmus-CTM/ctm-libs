@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The drag-and-drop input now loads on pages that also have a Python editor. Before, the code editor's module loader took Sortable.js, and the page said that the input could not be loaded.
+
 - Jupyter downloads keep lesson tables and printed examples alongside the explanations. Printed examples remain reading material when students run the notebook. Tables distinguish absolute values from norms and keep data under the correct headings when cells span several rows or columns.
 
 - Feedback settings use the current site’s saved configuration. The dialog no longer reads or offers to import old settings from math-exercise, Pyodide or ai-feedback.

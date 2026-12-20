@@ -6,7 +6,8 @@ ctm-stack's `[[parsons]]` block both render through it. It edits and presents; t
 (ctm-checkers for math-exercise, `proof.mac` in the Maxima runtime for ctm-stack).
 
 Sortable.js is vendored at the exact version of `package.json` (`ui/vendor/sortable.min.js`, with `sortable.LICENSE`;
-`node scripts/vendor-sortable.cjs --check` fails when they differ). A page loads nothing from the network for it.
+`node scripts/vendor-sortable.cjs --check` fails when they differ). A page loads nothing from the network for it. The copy is
+wrapped so that it always sets `window.Sortable`, also on a page where the code editor's AMD loader (Monaco's `vs/loader.js`) is present.
 
 ## API
 
