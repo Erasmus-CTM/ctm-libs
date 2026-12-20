@@ -670,6 +670,7 @@ const started = CTMWorker.start({
   onStatus(text) {},            // a status text from the worker
   onRestart(started) {},        // after proxy.restart(): the new start
   loadTimeout: 180000,          // initialization ceiling in milliseconds, excluding background setup
+  signal,                       // an AbortSignal: aborting it while Python loads ends this start (below)
   publish: true,                // qpyodideReady, qpyodideInstance, _qpyodideGetInstance, mainPyodide
 });
 const proxy = await started;    // after stage 1
@@ -683,6 +684,17 @@ subset lock and loaded by Pyodide, without a micropip/PyPI request.
 `loadTimeout` defaults to `MathExerciseRuntime.loadTimeout`, or 180000 ms.
 It must be positive, finite and at most 2147483647 ms. A loading deadline
 terminates only this worker and rejects with `code: 'pyodide-timeout'`.
+
+`signal` (an `AbortSignal`) lets a component give up a start it no longer
+needs, such as a spare grader that is released while it still loads. If the
+signal is already aborted, no worker is created; if it aborts while Python
+loads, the worker is terminated at once (not when loading ends), pending calls
+and `whenSetup` reject, and the start rejects with an `Error` whose `name` is
+`"AbortError"` (its `cause` is the signal's reason). Files the page has
+downloaded for the worker so far stay for the next start. Once the start has
+resolved, the signal does nothing: end the worker with `proxy.terminate()`.
+A `restart()` starts without it. Something other than an `AbortSignal`
+rejects with a `TypeError`. Without `signal`, nothing changes.
 
 **The proxy** (`await qpyodideReady`, `mainPyodide`; a test pins its keys):
 `runPythonAsync(code)` (the result through `toJs({dict_converter:

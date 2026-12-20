@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A Python worker that a component no longer needs can be stopped while it is still loading, so a page does not keep an unused copy of Python busy in the background (for example the spare maths grader that is released after 30 seconds or when the student leaves the page). `CTMWorker.start` accepts `signal`, an `AbortSignal`: when it aborts, the worker is terminated at once and the start rejects with an error named `AbortError`. The Python files downloaded so far stay for the next start. Without a signal nothing changes. Test: `tests/worker-abort.test.cjs`.
+
 - Three new texts in the `math-exercise` catalogue (English, German, Bokmål; Nynorsk pages use the Bokmål texts, as for the rest of this catalogue). Beside a wrong answer: "Write Euler's number as E or exp(…). A lone e is read as a variable." (`hintEulerE`) and "Put * between factors. xsin is read as one variable, for example write x*sin(x)." (`hintMissingTimes`, with the name the student wrote). For an answer that still contains a calculation the teacher wants the student to carry out: "Carry out diff yourself. The answer should not contain diff(…)." (`resForbiddenCall`). math-exercise shows them once its checker reports these cases.
 
 - Other components can now show the feedback panel's translated message when a provider's reply breaks off, takes too long or is too long: `AIFeedback.errorText(error, language)` returns it, in the page's language unless another is given. **Fetch models** in the feedback settings reports a refused request in the page's language with the provider's status code, instead of the English "API 401".
