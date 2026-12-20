@@ -84,6 +84,8 @@ writes it into the head of every HTML page, as a
 `<meta http-equiv="Content-Security-Policy">` tag. It is off by default; a
 page can turn it on or off for itself.
 
+Feedback uses the same fixed KaTeX release online and offline. The online loader checks the module and stylesheet against their release checksums. A page with local assets loads both files from the course. Formulae in replies cannot add links or HTML through TeX.
+
 The policy:
 
 ```

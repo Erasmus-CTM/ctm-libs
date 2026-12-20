@@ -99,3 +99,12 @@ test('with assets: local the policy names no origin outside the site', {skip}, (
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(policies(dir, 'page.qmd'), [{content: policy([]), inHead: true}]);
 }));
+
+test('a page feedback setting preserves the project Python origin', {skip}, () => withProject({
+  '_quarto.yml': config(['override.qmd'], 'ctm-assessment:\n  csp: true\npyodide:\n  base-url: https://py.example.org/full/\n'),
+  'override.qmd': page('pyodide:\n  feedback: false\n'),
+}, dir => {
+  const result = C.render(dir);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(policies(dir, 'override.qmd')[0].content.includes('https://py.example.org'));
+}));
