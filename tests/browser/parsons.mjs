@@ -1,7 +1,8 @@
 // The shared drag-and-drop input in real browsers: a pointer drag (Sortable's own drag), the keyboard, touch (Chromium: real touch
 // events through the DevTools protocol), the visible focus ring, the live announcements, and no request outside the page's server.
 // On phones (Playwright's Pixel 7 and iPhone 13 at 320, 360 and 400 px) the narrow layout without sideways scroll, the tap flows and
-// the hidden keyboard help; at 1280 px the wide layout, the layout button and the pointer drag.
+// the hidden keyboard help; at 1280 px the wide layout, the layout button and the pointer drag; and the plain page after an AMD
+// loader such as Monaco's.
 //
 //   node tests/browser/parsons.mjs [chromium] [firefox] [webkit]   (default: chromium)
 //
@@ -374,6 +375,21 @@ async function reviewSuite(name, browser, origin, device) {
   }
 }
 
+// A page with an AMD loader before Sortable.js (Monaco's vs/loader.js, on every page with a Python editor): Sortable still sets
+// window.Sortable instead of registering with the loader, the widget mounts and a pointer drag works.
+async function amdSuite(name, browser, origin) {
+  const context = await browser.newContext({viewport: {width: 900, height: 1100}});
+  const page = await context.newPage(), seen = watch(page, origin);
+  await page.goto(origin + '/amd'); // waits for the load event: every classic script has run
+  const loaded = await page.evaluate(() => ({loader: typeof define === 'function' && !!define.amd, calls: window.amdCalls, sortable: typeof window.Sortable}));
+  assert.deepEqual(loaded, {loader: true, calls: 0, sortable: 'function'}, name + ': Sortable.js next to an AMD loader ' + JSON.stringify(loaded));
+  await page.waitForSelector('#proof .ctm-parsons-item');
+  await drag(page, page.locator('#proof [data-key="a"]'), page.locator('#proof .ctm-parsons-used'));
+  assert.deepEqual((await used(page, 'proof'))[0][0], ['a'], name + ': a pointer drag next to an AMD loader');
+  assert.deepEqual(seen.outside, []); assert.deepEqual(seen.problems, [], name + ': no console error next to an AMD loader');
+  await context.close();
+}
+
 // A wide screen with a mouse: the wide layout, the layout button with its label, the help, no tap, and the pointer drag.
 async function wideSuite(name, browser, origin) {
   const context = await browser.newContext({viewport: {width: 1280, height: 900}});
@@ -491,6 +507,7 @@ for (const name of browsers) {
     assert.deepEqual(problems, [], name + ': no console error');
     for (const device of PHONES[name] || []) { await phoneSuite(name, browser, origin, device); await reviewSuite(name, browser, origin, device); }
     await wideSuite(name, browser, origin);
+    await amdSuite(name, browser, origin);
     console.log(name + ': ok');
   } finally { await browser.close(); server.close(); }
 }

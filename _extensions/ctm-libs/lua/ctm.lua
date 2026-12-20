@@ -120,8 +120,9 @@ end
 -- worker loads what it imports while the page starts).
 -- 5: ctm.settings.declare (a component's own settings keys; the others warn),
 -- AIFeedback.errorText, CTMWorker.start's signal, CTMCheckersStack.blobURL,
--- ctm.assets.origins and the math-exercise texts hintEulerE, hintMissingTimes
--- and resForbiddenCall.
+-- ctm.assets.origins, the math-exercise texts hintEulerE, hintMissingTimes
+-- and resForbiddenCall, and the py-exercise texts msgCheckValue, msgCheckNone
+-- and msgCheckShape.
 local ctm = {dir = dir, version = manifestVersion(dir), api = 5}
 ctm.fail = fail
 
