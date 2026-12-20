@@ -136,11 +136,12 @@ in the merged metadata, then warns once:
 `py-exercise: unknown option feedbak (_quarto.yml) is ignored. Known options: stop-after, lang, save, feedback, ...`.
 Under `ctm-assessment: strict: true` that warning stops the render, like
 every CTM warning. The call returns the unknown keys, sorted. A section whose
-component does not call it is not checked, so options that older projects
-still carry need no change until the component lists them (or keeps
-accepting them by listing them too). It is an HTML-page check; other formats
-return an empty list. Another section name stops the render (ctm-libs
-checks `ai-feedback`, `ctm-assessment` and `math-exercise` itself).
+component does not call it is not checked. A component that should stay
+quiet about options older projects still carry lists those keys too. Like
+the reader, the check runs on HTML pages only; in other formats the call
+returns an empty list. Another section name stops the render (ctm-libs
+checks `ai-feedback`, `ctm-assessment` and `math-exercise` itself). The call
+needs [interface level](#interface-levels) 5 (`{api = 5}`).
 
 ### ctm.locale
 
