@@ -90,7 +90,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - run: npm install --no-save --ignore-scripts playwright@1.55.1
+      - run: npm install --no-save --ignore-scripts playwright@1.55.1 katex@0.16.47
       - name: Install Chromium with the mainline mirror fix
         timeout-minutes: 5
         run: |
@@ -102,3 +102,5 @@ jobs:
         run: node tests/browser/equiv.mjs chromium
       - name: STACK engine downloaded once under no-store, workers load its blob (chromium)
         run: node tests/browser/checkers-blob.mjs
+      - name: Display formulas in online and offline feedback
+        run: node tests/browser/feedback-math.mjs

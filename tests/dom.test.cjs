@@ -8,6 +8,7 @@ function page(html = '') {
   const dom = new JSDOM('<main>' + html + '</main>', { url: 'https://example.invalid/course', runScripts: 'outside-only' });
   const w = dom.window;
   w.AbortController = AbortController;
+  w.eval(fs.readFileSync(path.join(__dirname, '../_extensions/ctm-libs/assets.js'), 'utf8'));
   for (const file of ['feedback-core.js', 'feedback-dom.js', 'ai-feedback.js']) w.eval(fs.readFileSync(path.join(__dirname, '../_extensions/ctm-libs/feedback', file), 'utf8'));
   return { dom, w, F: w.AIFeedback };
 }
@@ -311,7 +312,7 @@ test('feedback math loads the page\'s pinned KaTeX through CTMAssets, local in a
   const {F, w} = page('<div class="body"><span class="ai-feedback-math" data-tex="x^2">$x^2$</span></div>');
   const requested = [];
   w.CTM_ASSETS = {v: 1, mode: 'local'};
-  w.CTMAssets = {url: (name, file) => { requested.push([name, file]); return 'https://example.invalid/_ctm-assets/npm/katex@0.16.47/' + file; }};
+  w.CTMAssets = {...w.CTMAssets, url: (name, file) => { requested.push([name, file]); return 'https://example.invalid/_ctm-assets/npm/katex@0.16.47/' + file; }};
   try {
     await F.typesetFeedback(w.document.querySelector('.body')).catch(() => {});  // jsdom cannot import the module
     assert.deepEqual(requested, [['katex', 'dist/katex.mjs'], ['katex', 'dist/katex.min.css']]);
@@ -321,14 +322,14 @@ test('feedback math loads the page\'s pinned KaTeX through CTMAssets, local in a
   } finally { w.close(); }
 });
 
-test('feedback math rejects CDN assets before resolving a remote module or stylesheet', async () => {
+test('feedback math rejects an unexpected CDN path before loading either file', async () => {
   const {F, w} = page('<div class="body"><span class="ai-feedback-math" data-tex="x^2">$x^2$</span></div>');
   let resolved = false;
   w.CTM_ASSETS = {v: 1, mode: 'cdn'};
-  w.CTMAssets = {url: () => { resolved = true; return 'https://cdn.jsdelivr.net/npm/katex@0.16.47/'; }};
+  w.CTMAssets = {...w.CTMAssets, url: () => { resolved = true; return 'https://cdn.jsdelivr.net/npm/katex@0.16.47/'; }};
   try {
     await assert.rejects(F.typesetFeedback(w.document.querySelector('.body')), /same-origin local assets/);
-    assert.equal(resolved, false);
+    assert.equal(resolved, true);
     assert.equal(w.document.querySelectorAll('link[rel="stylesheet"]').length, 0);
     assert.equal(w.document.querySelector('.ai-feedback-math').textContent, '$x^2$');
   } finally { w.close(); }
@@ -337,7 +338,7 @@ test('feedback math rejects CDN assets before resolving a remote module or style
 test('CDN feedback keeps readable TeX when local math typesetting is unavailable', async () => {
   const {F, w} = page('<button>Feedback</button><div id="out"></div>');
   w.CTM_ASSETS = {v: 1, mode: 'cdn'};
-  w.CTMAssets = {url: () => { throw new Error('CDN assets must not be resolved'); }};
+  w.CTMAssets = {...w.CTMAssets, url: () => { throw new Error('CDN assets must not be resolved'); }};
   w.console.warn = () => {};
   const api = F.attach({button: w.document.querySelector('button'), output: w.document.querySelector('#out'),
     getRequest: () => fixtures.mathematics, client: {request: async () => ({text: '$r^2$', format: 'markdown'})}});
@@ -382,7 +383,7 @@ test('feedback math rejects missing asset configuration and cross-origin local m
     () => {},
     w => {
       w.CTM_ASSETS = {v: 1, mode: 'local'};
-      w.CTMAssets = {url: (name, file) => 'https://cdn.example.invalid/katex/' + file};
+      w.CTMAssets = {...w.CTMAssets, url: (name, file) => 'https://cdn.example.invalid/katex/' + file};
     },
   ]) {
     const {F, w} = page('<div class="body"><span class="ai-feedback-math" data-tex="x^2">$x^2$</span></div>');
@@ -507,5 +508,24 @@ test('a shared note inside a reveal belongs only to activities inside the same r
       assert.deepEqual(texts('outside'), ['Ordinary prose']);
       assert.equal(F.collectExplicitContexts('rule').length, 0);
     }
+  } finally { w.close(); }
+});
+
+test('CDN feedback authenticates the module and stylesheet before rendering', async () => {
+  const {F, w} = page('<div class="body"><span class="ai-feedback-math" data-tex="x"></span></div>');
+  const base = 'https://cdn.jsdelivr.net/npm/katex@0.16.47/';
+  w.CTM_ASSETS = {v: 1, mode: 'cdn'};
+  w.CTMAssets = {...w.CTMAssets, url: (_, file) => base + file};
+  let request;
+  w.fetch = async (url, options) => { request = {url, options}; throw Error('bad bytes'); };
+  try {
+    await assert.rejects(F.typesetFeedback(w.document.querySelector('.body')), /bad bytes/);
+    assert.equal(request.url, base + 'dist/katex.mjs');
+    assert.match(request.options.integrity, /^sha384-/);
+    assert.equal(request.options.redirect, 'error');
+    const link = w.document.querySelector('link');
+    assert.equal(link.href, base + 'dist/katex.min.css');
+    assert.match(link.integrity, /^sha384-/);
+    assert.equal(link.crossOrigin, 'anonymous');
   } finally { w.close(); }
 });

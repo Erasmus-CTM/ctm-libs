@@ -316,3 +316,16 @@ test('immutable Git board pins select the same CDN and local asset family', {ski
     }finally{fs.rmSync(p.dir,{recursive:true,force:true});}
   }
 });
+
+for (const local of [true, false]) test('KaTeX uses the selected version and location, local=' + local, {skip: !C.hasQuarto}, () => {
+  const p = project({local, front: 'html-math-method: katex\n'});
+  try {
+    const r = render(p.dir);
+    assert.equal(r.status, 0, r.stderr);
+    const html = C.html(p.dir, p.file);
+    const base = (local ? './_ctm-assets/' + table.assets.katex.local : table.assets.katex.cdn)
+      .replace('{version}', table.assets.katex.version);
+    for (const file of ['dist/katex.min.js', 'dist/katex.min.css']) assert.ok(html.includes(base + file), file);
+    assert.doesNotMatch(html, /katex@latest/);
+  } finally { fs.rmSync(p.dir, {recursive:true, force:true}); }
+});
