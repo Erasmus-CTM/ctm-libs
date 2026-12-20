@@ -20,7 +20,7 @@ test('the hint texts in en, de and nb', () => {
 
 test('the forbidden-call text names the call twice, in en, de and nb', () => {
   assert.equal(table('en').resForbiddenCall('diff'), 'Carry out diff yourself. The answer should not contain diff(…).');
-  assert.equal(table('de').resForbiddenCall('integrate'), 'Berechne integrate selbst. Die Antwort darf kein integrate(…) enthalten.');
+  assert.equal(table('de').resForbiddenCall('integrate'), 'Führe integrate selbst aus. Die Antwort darf kein integrate(…) enthalten.');
   assert.equal(table('nb').resForbiddenCall('limit'), 'Regn ut limit selv. Svaret skal ikke inneholde limit(…).');
 });
 
