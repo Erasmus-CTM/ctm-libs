@@ -348,6 +348,35 @@ test('CDN feedback keeps readable TeX when local math typesetting is unavailable
   } finally { api.dispose(); w.close(); }
 });
 
+test('a later MathJax pass skips feedback: replies, error messages and the standalone panel', async () => {
+  const {F, w} = page('<button>Feedback</button><div id="out"></div><button>Again</button><div id="err"></div>');
+  w.console.warn = () => {};
+  // MathJax 2 and 3.0 skip tex2jax_ignore, MathJax 3.1 and later mathjax_ignore, with everything inside.
+  const skipped = el => ['tex2jax_ignore', 'mathjax_ignore'].every(name => el.closest('.' + name));
+  const [first, second] = w.document.querySelectorAll('button');
+  const request = () => fixtures.mathematics;
+  const reply = String.raw`See \(\href{javascript:alert(1)}{x}\).` + '\n\n' + String.raw`\begin{equation}\href{javascript:alert(2)}{y}\end{equation}`;
+  const api = F.attach({button: first, output: w.document.querySelector('#out'), getRequest: request,
+    client: {request: async () => ({text: reply, format: 'markdown'})}});
+  const failing = F.attach({button: second, output: w.document.querySelector('#err'), getRequest: request,
+    client: {request: async () => { throw new F.FeedbackError('HTTP', String.raw`\(\href{javascript:alert(3)}{z}\)`); }}});
+  try {
+    await api.request(); await failing.request();
+    const body = w.document.querySelector('#out .ai-feedback-body');
+    assert.ok(body.classList.contains('tex2jax_ignore') && body.classList.contains('mathjax_ignore'));
+    assert.ok(skipped(body.querySelector('.ai-feedback-math')));
+    assert.ok([...body.querySelectorAll('p')].some(p => /\\begin\{equation\}/.test(p.textContent) && skipped(p)));
+    assert.match(w.document.querySelector('#err').textContent, /javascript:alert\(3\)/);
+    assert.ok(skipped(w.document.querySelector('#err')));
+    const el = w.document.createElement('div'); el.className = 'ai-feedback-activity';
+    const data = w.document.createElement('script'); data.className = 'ai-feedback-data';
+    data.textContent = JSON.stringify({id: 'standalone', task: 'Explain.', contextMode: 'none', uiLanguage: 'en'});
+    el.append(data); w.document.body.append(el); F.initActivity(el);
+    const panel = el.querySelector('.ai-feedback-output');
+    assert.ok(panel.classList.contains('tex2jax_ignore') && panel.classList.contains('mathjax_ignore'));
+  } finally { api.dispose(); failing.dispose(); w.close(); }
+});
+
 test('feedback math rejects missing asset configuration and cross-origin local mappings', async () => {
   for (const setup of [
     () => {},

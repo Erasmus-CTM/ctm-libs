@@ -84,3 +84,84 @@ test('maths settings accept shared keys and catch spelling mistakes on the page'
   assert.match(r.stderr, /math-exercise: unknown option feedbak/);
   assert.doesNotMatch(r.stderr, /unknown option (lang|save|stop-after|feedback)\b/);
 }));
+
+// py-exercise, stack and pyodide: the component names the keys it reads (ctm.settings.declare); every other
+// key of its section then warns, and stops a strict build. The probe component stands in for it.
+function withComponent(files, run) {
+  const dir = C.tempdir('ctm-strict-');
+  try {
+    C.installPackage(dir); C.install(dir); C.installProbe(dir);
+    C.write(dir, files);
+    return run(dir);
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+}
+const componentProject = settings => project(settings, `[ctm-libs, probe, ${END}]`);
+const declare = (section, keys) => C.probe('unknown-' + section, 'return ctm.settings.declare("' + section + '", {'
+  + keys.map(key => '"' + key + '"').join(', ') + '})');
+const PYODIDE_KEYS = ['feedback', 'packages', 'preload-packages', 'html-autoexec'];
+
+test('a declared section warns about each misspelt key, naming where it was written', {skip}, () => withComponent({
+  '_quarto.yml': componentProject('pyodide:\n  preload-packges: auto\n  feedback: true\n'),
+  'page.qmd': page('pyodide:\n  feedbak: true\n  lang: nb\n') + declare('pyodide', PYODIDE_KEYS),
+}, dir => {
+  const r = C.render(dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /pyodide: unknown option feedbak \(page\.qmd\) is ignored\. Known options: stop-after, lang, save, feedback, packages, preload-packages, html-autoexec\./);
+  assert.match(r.stderr, /pyodide: unknown option preload-packges \(_quarto\.yml\) is ignored/);
+  assert.doesNotMatch(r.stderr, /unknown option (feedback|lang)\b/);
+  assert.deepEqual(C.probes(C.html(dir, 'page.qmd'))['unknown-pyodide'], ['feedbak', 'preload-packges']);
+}));
+
+test('strict: true stops the render for a misspelt key of a declared section', {skip}, () => withComponent({
+  '_quarto.yml': componentProject('ctm-assessment:\n  strict: true\npyodide:\n  feedbak: true\n'),
+  'page.qmd': page('') + declare('pyodide', PYODIDE_KEYS),
+}, dir => {
+  const r = C.render(dir);
+  assert.notEqual(r.status, 0, 'the render must fail');
+  assert.match(r.stderr, /gave 1 warning:/);
+  assert.match(r.stderr, /- pyodide: unknown option feedbak \(_quarto\.yml\) is ignored/);
+  assert.equal(fs.existsSync(dir + '/page.html'), false, 'no page is written');
+}));
+
+test('a section whose component declares nothing is not checked, also under strict', {skip}, () => withComponent({
+  '_quarto.yml': componentProject('ctm-assessment:\n  strict: true\npyodide:\n  feedbak: true\npy-exercise:\n  submision: true\nstack:\n  cass: sympy\n'),
+  'page.qmd': page('') + C.probe('nothing', 'return 1'),
+}, dir => {
+  const r = C.render(dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.doesNotMatch(r.stderr, /unknown option/);
+}));
+
+test('shared keys are known in every component section; each section is checked against its own list', {skip}, () => withComponent({
+  '_quarto.yml': componentProject('ctm-assessment:\n  strict: true\npy-exercise:\n  lang: en\n  save: none\n  stop-after: 5\n  feedback: true\n'
+    + 'stack:\n  cas: sympy\n  validation: button\n'),
+  'page.qmd': page('py-exercise:\n  submission-key: course\n')
+    + declare('py-exercise', ['feedback', 'forbidden-imports', 'forbidden-keywords', 'show-test-hints', 'submission', 'submission-key'])
+    + declare('stack', ['cas', 'validation', 'feedback', 'source-panels', 'runtime-url'])
+    + declare('pyodide', PYODIDE_KEYS),
+}, dir => {
+  const r = C.render(dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.doesNotMatch(r.stderr, /unknown option/);
+  const p = C.probes(C.html(dir, 'page.qmd'));
+  assert.deepEqual([p['unknown-py-exercise'], p['unknown-stack'], p['unknown-pyodide']], [[], [], []]);
+}));
+
+test('a key declared twice on a page warns once', {skip}, () => withComponent({
+  '_quarto.yml': componentProject('stack:\n  cass: sympy\n'),
+  'page.qmd': page('') + declare('stack', ['cas']) + C.probe('again', 'return ctm.settings.declare("stack", {"cas"})'),
+}, dir => {
+  const r = C.render(dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stderr.match(/stack: unknown option cass/g).length, 1);
+  assert.deepEqual(C.probes(C.html(dir, 'page.qmd')).again, ['cass']);
+}));
+
+test('ctm.settings.declare takes only the component sections', {skip}, () => withComponent({
+  '_quarto.yml': componentProject('math-exercise:\n  feedback: true\n'),
+  'page.qmd': page('') + declare('math-exercise', ['feedback']),
+}, dir => {
+  const r = C.render(dir);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /ctm\.settings\.declare takes the section py-exercise, stack or pyodide \(found math-exercise\)/);
+}));

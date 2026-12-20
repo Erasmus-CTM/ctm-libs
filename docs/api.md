@@ -3,7 +3,7 @@
 For maintainers of CTM components. Course authors never use ctm-libs
 directly: they install CTM Assessment, which bundles it.
 
-- [Loading ctm-libs from a component](#loading-ctm-libs-from-a-component)
+- [Loading ctm-libs from a component](#loading-ctm-libs-from-a-component) · [Interface levels](#interface-levels)
 - [Lua: ctm.settings](#ctmsettings) · [ctm.locale](#ctmlocale) ·
   [ctm.feedback](#ctmfeedback) · [ctm.runtime](#ctmruntime) · [ctm.checkers](#ctmcheckers) ·
   [ctm.deps](#ctmdeps) · [ctm.ui](#ctmui) · [ctm.sections](#ctmsections) · [ctm.source](#ctmsource)
@@ -46,9 +46,25 @@ The bootstrap
    not through the level. Without the package a component with `standalone`
    names its own install command here too.
 
-`ctm.api` is 2 since step 3 of the consolidation (CTMWorker,
-`ctm.runtime.worker`/`indexURL`, the `pyodide` settings section with
-`settings.bool`'s `digits`, the `pyodide-interaktiv` catalogue).
+### Interface levels
+
+`ctm.api` is the highest level in this table. A component asks for the level
+of the newest interface it uses (`{api = n}`), so that an older ctm-libs
+stops the render with the update command instead of failing on a missing
+function. `tests/api-level.test.cjs` checks that the last row is `ctm.api`.
+
+| Level | Interfaces a component can rely on from this level | Since |
+|---|---|---|
+| 1 | `ctm.settings` (the sections `ai-feedback`, `ctm-assessment`, `math-exercise` and `py-exercise`), [`ctm.locale`](#ctmlocale) and the catalogues of math-exercise, py-exercise, AI feedback and the page's interface, [`ctm.feedback`](#ctmfeedback), [`ctm.policy.withoutAI`](#ctmpolicywithoutai-exercises-that-only-ai-feedback-can-assess), [`ctm.runtime`](#ctmruntime) with `MathExerciseRuntime`, [`ctm.deps`](#ctmdeps), [`ctm.ui`](#ctmui) with `CTMNav` and `CTMReveal`, [`ctm.sections`](#ctmsections), [`ctm.source`](#ctmsource), [`AIFeedback`](#aifeedback-api-v1) | ctm-libs 0.9.0, CTM Assessment 0.9.0. [`ctm.checkers`](#ctmcheckers) came with CTM Assessment 0.10.0 at this level: check that it exists |
+| 2 | [`CTMWorker`](#ctmworker) with `ctm.runtime.worker()` and `ctm.runtime.indexURL()`, the `pyodide` settings section with `ctm.settings.bool`'s `digits`, the `pyodide-interaktiv` catalogue | CTM Assessment 0.11.0 (changelog: "The bootstrap takes options") |
+| 3 | [Saved answers](store.md): `ctm.ui.exercise`, `ctm.progress`, `CTMStore`, the page's manifest, progress and shared copy | CTM Assessment 0.13.0 |
+| 4 | [`ctm.python`](#ctmpython), the page's Python packages; also what came after CTM Assessment 0.13.0 while the level was 3: the `stack` settings section and the `ctm-stack` catalogue, [`ctm.assets`](#ctmassets), [`ctm.layout`](layout-lifecycle.md), [`ctm.variants`](student-variants.md), [`ctm.matrix`](step6-matrix-labels.md), [`ctm.parsons`](parsons-input.md) and [`ctm.equiv`](equiv-input.md) with their catalogues | after CTM Assessment 0.13.0 (changelog: "The page's Python packages load while the page starts") |
+| 5 | [`ctm.settings.declare`](#ctmsettings): a component names its own settings keys and the others warn; [`AIFeedback.errorText`](#prompt-and-transport); [`CTMWorker.start`](#ctmworker)'s `signal`; [`CTMCheckersStack.blobURL`](#the-stack-engine-on-the-page-ctmcheckersstack) and `fileURL`, with `MathExerciseRuntime.whenCheckers()`; [`ctm.assets.origins`](#ctmassets); the `math-exercise` texts `hintEulerE`, `hintMissingTimes` and `resForbiddenCall`; the `py-exercise` texts `msgCheckValue`, `msgCheckNone` and `msgCheckShape` | after CTM Assessment 0.13.0 (changelog: "Unknown keys under `py-exercise:`, `stack:` and `pyodide:` can warn") |
+
+Smaller additions inside a level (an option of a function, a text of a
+catalogue) are named in the [changelog](../CHANGELOG.md); a component that
+needs one asks for the next level once there is one, or checks that it
+exists.
 
 Every filter of a page gets the same instance (`_G.__ctmLibs`); a page that
 would combine two installations of different versions or files stops (a
@@ -85,6 +101,7 @@ ctm.settings.number(section, key, opts)          -- opts.positive (> 0), opts.un
 ctm.settings.choice(section, key, values, opts)  -- one of values; true/false count as "true"/"false"
 ctm.settings.list(section, key, opts)            -- YAML list or comma-separated string -> trimmed strings
 ctm.settings.policies()                          -- {json = "<browser policy configuration>", names = {[name] = true}}
+ctm.settings.declare(section, keys)              -- level 5: the keys the component reads in its own section; returns the unknown ones
 ```
 
 `opts.default` is the value when the key is unset; `opts.shared` falls back
@@ -101,6 +118,30 @@ The reader (`read-settings.ts`, one `quarto run` per page) starts on the
 first value asked for, and only on HTML pages whose metadata has a CTM
 section; without one every value is its default. Its warnings print once;
 its errors stop the render in one message.
+
+Unknown keys. ctm-libs knows the keys of `ai-feedback`, `ctm-assessment` and
+`math-exercise` and warns about any other key there. The components that own
+`py-exercise`, `stack` and `pyodide` name their keys themselves, once per
+page, after `ctm.settings.load(meta)`:
+
+```lua
+ctm.settings.declare("py-exercise", {"feedback", "forbidden-imports", "forbidden-keywords",
+  "show-test-hints", "submission", "submission-key"})
+```
+
+`keys` are the section's own keys, usually the `where: settings` keys of the
+component's `options.yml` for that section; `stop-after`, `lang` and `save`
+are always known. Every other key written under the section, at any level or
+in the merged metadata, then warns once:
+`py-exercise: unknown option feedbak (_quarto.yml) is ignored. Known options: stop-after, lang, save, feedback, ...`.
+Under `ctm-assessment: strict: true` that warning stops the render, like
+every CTM warning. The call returns the unknown keys, sorted. A section whose
+component does not call it is not checked. A component that should stay
+quiet about options older projects still carry lists those keys too. Like
+the reader, the check runs on HTML pages only; in other formats the call
+returns an empty list. Another section name stops the render (ctm-libs
+checks `ai-feedback`, `ctm-assessment` and `math-exercise` itself). The call
+needs [interface level](#interface-levels) 5 (`{api = 5}`).
 
 ### ctm.locale
 
@@ -206,7 +247,14 @@ ctm.assets.url("katex", "dist/katex.mjs")  -- CDN URL, or <page offset>/_ctm-ass
 ctm.assets.url("pyodide")                 -- selected base URL, with a trailing slash
 ctm.assets.use()                         -- CTM_ASSETS and the CTMAssets browser resolver
 ctm.assets.requireOnline("stack")        -- stops a local build: "stack" (STACK questions), "jsxgraph" (boards)
+ctm.assets.origins()                     -- {"https://cdn.jsdelivr.net"}: the selected bases' origins, sorted; {} when local
+ctm.assets.origin(url)                   -- "https://host[:port]" of an http(s) URL, else nil
 ```
+
+`ctm.assets.origins()` is what the page's Content Security Policy
+(`ctm-assessment: csp: true`, [reference](reference.md#content-security-policy))
+allows scripts from, with the page's MathJax or KaTeX and the authors'
+`pyodide: base-url` and `jsxgraph:` script URLs.
 
 Names and npm versions come from this installation's `assets.json`.
 Pyodide's version comes only from the constant in `runtime/pyodide-runtime.js`;
@@ -254,7 +302,7 @@ restarts the worker).
 ### ctm.python
 
 The Python that the page's components will run, and the Pyodide packages it
-needs (API level 4). Every component that runs Python adds its sources while it
+needs ([interface level](#interface-levels) 4). Every component that runs Python adds its sources while it
 renders; the page ends with one list, which the page worker loads while the
 page starts, once, whichever component started the worker, and in the
 background: no ready signal of any component waits for another's packages.
@@ -312,8 +360,9 @@ ctm.checkers.require("math-exercise", 1)  -- once per page: stops the render whe
                                           -- returns checkers.json. Compatible: the same major level and at
                                           -- least the required minor level (1, "1.2").
 ctm.checkers.use([part])                  -- HTML dependency ctm-checkers (ctm-checkers.js, head); with part "stack"
-                                          -- also ctm-checkers-stack (ctm-checkers-stack.js, after it), and a
-                                          -- local build stops (ctm.assets.requireOnline), whatever the filter order
+                                          -- also ctm-checkers-stack (ctm-checkers-stack.js, after it, which
+                                          -- ctm-checkers-loader runs: below), and a local build stops
+                                          -- (ctm.assets.requireOnline), whatever the filter order
 ctm.checkers.manifest()                   -- checkers.json: name, version, api, dependency, wheel, sha256, script,
                                           -- parts (ctm-checkers 0.2: parts.stack, the STACK engine)
 ctm.checkers.wheel([part])                -- absolute path of the wheel, or of the part's wheel
@@ -443,7 +492,8 @@ the ctm-libs it needs. `tests/markdown-api.test.cjs` runs them this way.
 | `ctm-runtime` | `runtime/pyodide-runtime.js` | `ctm.runtime.use()` | `MathExerciseRuntime` |
 | `ctm-worker` | `runtime/pyodide-worker.js` | `ctm.runtime.worker()` | `CTMWorker` |
 | `ctm-checkers` | ctm-checkers' `ctm-checkers.js` (its version: `checkers.json`'s `dependency`) | `ctm.checkers.use()` | `CTMCheckers` |
-| `ctm-checkers-stack` | ctm-checkers' `ctm-checkers-stack.js` (its version: `parts.stack.dependency`) | `ctm.checkers.use("stack")` | `CTMCheckersStack` |
+| `ctm-checkers-stack` | ctm-checkers' `ctm-checkers-stack.js` (its version: `parts.stack.dependency`), as a data block | `ctm.checkers.use("stack")` | `CTMCheckersStack` (run by `ctm-checkers-loader`) |
+| `ctm-checkers-loader` | `runtime/checkers-loader.js` | `ctm.checkers.use("stack")` | (`CTMCheckersStack.blobURL`) |
 | `ai-feedback` | `feedback/feedback-core.js`, `feedback-dom.js`, `ai-feedback.js`, `ai-feedback.css` | `ctm.feedback.prepare` (when on) | `AIFeedback` |
 | `ctm-ui` | `ui/ctm-ui.css` | `ctm.ui` (reveals, the switch, embedded pages, tab links) | |
 | `ctm-reveal` | `ui/ctm-reveal.js` | `ctm.ui` (pages with reveals) | `CTMReveal` |
@@ -453,6 +503,73 @@ All but `ctm-checkers` and `ctm-checkers-stack` carry ctm-libs' version. Quarto 
 file loads once per page whatever the mix of components, as a cacheable file
 (inlined only with `embed-resources`). Configuration objects stay inline
 before the body: `window.__aiFeedbackConfig`, `window.__aiFeedbackPolicies`.
+
+### The STACK engine on the page (CTMCheckersStack)
+
+ctm-checkers' STACK engine (`ctm-checkers-stack.js`, about 0.5 MB) is needed
+twice: on the page, and in each worker that ctm-stack starts for a card or an
+equivalence check. So that a server that forbids caching
+(`Cache-Control: no-store`) does not send it again for every worker,
+`ctm.checkers.use("stack")` writes its tag as a data block, which the browser
+neither downloads nor runs (its type is no JavaScript type):
+
+```html
+<script src="…/ctm-checkers-stack-<dependency>/ctm-checkers-stack.js"
+        type="application/x-ctm-payload;global=CTMCheckersStack;sha256=<parts.stack.sha256 of checkers.json>"></script>
+<script src="…/ctm-checkers-loader-<version>/checkers-loader.js"></script>
+```
+
+The loader downloads the file once, checks that it is the payload
+`checkers.json` describes (it names that wheel's SHA-256, which its install
+code checks against the wheel), and runs it from a `blob:` URL. Then:
+
+- `CTMCheckersStack.blobURL` is that `blob:` URL. It has the page's origin,
+  so a worker's same-origin check accepts it, and a worker that loads it
+  (`importScripts(CTMCheckersStack.blobURL)`) gets the checked bytes
+  without a download.
+- `CTMCheckersStack.scriptURL` is the URL the script ran from, the same
+  `blob:` URL, so a consumer that passes `scriptURL` to its workers, as
+  before, works unchanged and downloads nothing either.
+- `CTMCheckersStack.fileURL` is the file's own URL. A worker that cannot
+  load a `blob:` URL the page created (a browser or a policy that refuses
+  it) can load this one instead, with one more download.
+
+When the download or the check fails, or the page's Content Security Policy
+forbids `blob:` scripts (`script-src` without `blob:`), the file runs from
+its own URL as a plain tag would: `blobURL` is not set and `scriptURL` and
+`fileURL` are the file's URL (a worker that loads it downloads it again, as
+before). The loader cannot tell such a policy beforehand (a server can send
+it as a header, which a page cannot read), so under it the page downloads
+the file twice: once for the check, and once more when it runs from its own
+URL. The policy that [`csp: true`](reference.md#content-security-policy)
+writes allows `blob:` scripts. A file missing on the server leaves
+`CTMCheckersStack` unset, as a plain tag would, and logs an error. A
+consumer that reads `blobURL` falls back to `scriptURL` when it is not set.
+With `embed-resources` the file is inside the page (the data block's text,
+which keeps its type): the loader runs it from a `blob:` URL of that text,
+without a download, and there is no `fileURL`.
+
+The engine runs after the page's own scripts, not while the head is parsed,
+so at `DOMContentLoaded` `CTMCheckersStack` may still be unset. Scripts that
+components load later with `MathExerciseRuntime.loadScript` (ctm-stack's
+backends, which read `CTMCheckersStack`) wait for it. A component that reads
+`CTMCheckersStack` while the page starts must first wait for it:
+
+```js
+await MathExerciseRuntime.whenCheckers();   // the engine has run, or failed (then CTMCheckersStack is unset)
+const admission = globalThis.CTMCheckersStack?.admission;
+```
+
+`whenCheckers()` resolves at once on a page without a data block (a plain
+tag, or no STACK engine). Called while the head is still parsed, it first
+waits for `DOMContentLoaded`. A component that does not wait yet works only
+while its own plain registration of the engine, under the same dependency
+name, comes before ctm-stack's: Quarto keeps the first registration of a
+name, so that depends on the order of the page's filters (the package lists
+math-exercise before ctm-stack, and math-exercise's equivalence input
+registers the plain script). On such a page the engine is a plain tag and
+`blobURL` is not set. A ctm-checkers whose `checkers.json` gives no
+`parts.stack.sha256` gets the plain tag too.
 
 ### CTMLocales
 
@@ -492,11 +609,14 @@ consumers read URLs through the resolver rather than copying versions.
 ### MathExerciseRuntime
 
 The page-wide Python runtime (Pyodide from jsDelivr, or pyodide-interaktiv's
-worker when that is on the page): `indexURL`, `loadTimeout`, `loadScript`,
-`ensurePyodide`, `installModule`, `forgetModules`, `ensureGuard`,
-`ensureCheckers`, `callCheckers`, `scriptURL`, `canStop`, `stop`,
-`stopCount`, `whenSlow`. A copy with this interface (`ensureCheckers`)
-replaces an older one that loaded first.
+worker when that is on the page): `indexURL`, `loadTimeout`, `loadScript`
+(adds a script to the page once; on a page whose STACK engine is still
+loading, [after it](#the-stack-engine-on-the-page-ctmcheckersstack)),
+`whenCheckers` (resolves once that engine has run or failed, and at once on
+a page without one), `ensurePyodide`, `installModule`, `forgetModules`,
+`ensureGuard`, `ensureCheckers`, `callCheckers`, `scriptURL`, `canStop`,
+`stop`, `stopCount`, `whenSlow`. A copy with this interface
+(`ensureCheckers`) replaces an older one that loaded first.
 
 ```js
 await MathExerciseRuntime.ensureGuard(py);             // the guard module _ctm_guard (snapshot, restore)
@@ -670,6 +790,7 @@ const started = CTMWorker.start({
   onStatus(text) {},            // a status text from the worker
   onRestart(started) {},        // after proxy.restart(): the new start
   loadTimeout: 180000,          // initialization ceiling in milliseconds, excluding background setup
+  signal,                       // an AbortSignal: aborting it while Python loads ends this start (below)
   publish: true,                // qpyodideReady, qpyodideInstance, _qpyodideGetInstance, mainPyodide
 });
 const proxy = await started;    // after stage 1
@@ -683,6 +804,19 @@ subset lock and loaded by Pyodide, without a micropip/PyPI request.
 `loadTimeout` defaults to `MathExerciseRuntime.loadTimeout`, or 180000 ms.
 It must be positive, finite and at most 2147483647 ms. A loading deadline
 terminates only this worker and rejects with `code: 'pyodide-timeout'`.
+
+`signal` (an `AbortSignal`) lets a component give up a start it no longer
+needs, such as a spare grader that is released while it still loads. If the
+signal is already aborted, no worker is created; if it aborts while Python
+loads, the worker is terminated at once (not when loading ends), pending calls
+and `whenSetup` reject, and the start rejects with an `Error` whose `name` is
+`"AbortError"` (its `cause` is the signal's reason). Files the page has
+downloaded for the worker so far stay for the next start. Once the start has
+resolved, the signal does nothing: end the worker with `proxy.terminate()`.
+A `restart()` starts without it. Something other than an `AbortSignal`
+rejects with a `TypeError`. Without `signal`, nothing changes.
+`CTMWorker.page` ignores `signal`: every component on the page shares its
+worker, so one component cannot abort it for the others.
 
 **The proxy** (`await qpyodideReady`, `mainPyodide`; a test pins its keys):
 `runPythonAsync(code)` (the result through `toJs({dict_converter:
@@ -884,6 +1018,14 @@ Errors are `FeedbackError` objects with a stable `code`: `INVALID_REQUEST`,
 `IMAGE_UNSUPPORTED`, or `COMPATIBILITY`. The feedback interface shows
 `ABORTED`, `TIMEOUT`, `STREAM_INCOMPLETE` and `OUTPUT_LIMIT` in the learner's
 language (`locales/feedback.js`), other errors with their message.
+`AIFeedback.errorText(error, language)` returns that same text, so a component
+that calls a client itself (to generate a problem, for example) shows a broken-off
+or overlong reply the way the feedback panel does. `language` is a language tag
+(`nb`, `de-CH`) and defaults to the page's language; it follows the same chain as
+the interface (`nn` → `nb` → `en`). Errors without a catalogue text give their
+message. **Fetch models** in the settings dialog shows a provider's refusal as the
+translated "Could not fetch models" text with the status code, for example
+"(API 401)".
 
 ### UI adapter
 
@@ -921,7 +1063,7 @@ const adapter = AIFeedback.attach({
   getRequest: () => buildCurrentRequest(),
   // client: optional explicit client; otherwise use shared settings
   // uiLanguage: optional; defaults to document language
-  // afterRender: optional callback for mathematical typesetting
+  // afterRender: optional callback once the reply is shown and typeset
   // onCorrectionAvailable: optional callback when image feedback offers a correction
   // onReset: optional callback after reset invalidates the submission
 });
@@ -982,6 +1124,15 @@ without initial mathematical content. CDN builds do not execute a remote module
 in the credential-bearing page; they keep readable TeX in place instead. Code
 spans/blocks and copy prompts stay literal. If the local renderer cannot load,
 readable TeX likewise remains in place. `afterRender` runs after shared typesetting.
+
+MathJax never reads feedback. The feedback panel that `attach` is given, the
+panel of a standalone activity and every reply carry the classes `tex2jax_ignore`
+and `mathjax_ignore`, which MathJax skips with everything inside. A page-wide
+`MathJax.typeset()` that a page's own script starts later leaves replies, error
+messages and correction notes as they are, so TeX in a reply such as
+`\href{javascript:...}` never becomes a link. Do not typeset feedback with
+MathJax in `afterRender` either: MathJax without its `safe` extension (as Quarto
+loads it) would let a reply write links.
 
 ### Quarto authoring
 
@@ -1106,7 +1257,8 @@ After Monaco's `editor.main` AMD module loads, call
 It guards the pinned WebKit clipboard workaround on insecure/exam pages;
 ordinary copy fallbacks and secure course behavior remain available.
 
-`CTMWorker.page(options)` starts or returns the single published page worker;
+`CTMWorker.page(options)` starts or returns the single published page worker
+(it ignores `signal`, as the worker is shared);
 private backends retain `CTMWorker.start({publish:false, ...})`. Standalone
 `ensurePyodide()` requires this dependency and never loads Python on the page.
 The default entry is the self-hosted `pyodide-worker-core.js` beside its loader.

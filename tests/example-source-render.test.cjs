@@ -10,7 +10,10 @@ const { JSDOM } = require('jsdom');
 
 const quarto = process.env.QUARTO_BIN || 'quarto';
 const skip = spawnSync(quarto, ['--version']).error ? 'Quarto required' : false;
-const openings = ['{.math-exercise}', '{.py-exercise}', '{#q1 .math-exercise .extra key="v"}', '{math-exercise}', '{py-exercise}', '{pyodide-python}'];
+// An attribute value keeps its backslashes and double quotes, each escaped with a backslash as the author writes them; a value
+// that ends in a backslash still closes its quote.
+const openings = ['{.math-exercise}', '{.py-exercise}', '{#q1 .math-exercise .extra key="v"}', '{math-exercise}', '{py-exercise}', '{pyodide-python}',
+  String.raw`{.math-exercise label="\\alpha \"x\" C:\\dir\\"}`, String.raw`{.jsxgraph #g1 label="$\\alpha$" path="C:\\dir\\"}`];
 
 test('the source panel shows each opening line as written', { skip }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ctm-libs-example-source-'));

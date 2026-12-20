@@ -16,11 +16,13 @@ _extensions/ctm-libs/            the library (authors never list it; the package
   lua/feedback.lua, policy.lua   ctm.feedback (activities, context, policies, P22, without-ai)
   lua/runtime.lua, deps.lua      ctm.runtime, ctm.deps
   lua/checkers.lua               ctm.checkers: ctm-checkers (the checker library's folder, wheel, page script)
+  lua/csp.lua                    ctm.csp: the page's Content Security Policy (ctm-assessment: csp)
   lua/ui.lua                     ctm.ui: reveals, the lecture/reading switch, embedded pages, tab links, markdown-lint
   lua/sections.lua, source.lua   ctm.sections (headings, tabs, scopes), ctm.source (the page's Markdown, file:line)
   ui/                            ctm-ui.css, ctm-reveal.js (CTMReveal), ctm-nav.js (CTMNav)
   feedback/                      AIFeedback browser files, feedback-defaults.yml
   runtime/pyodide-runtime.js     MathExerciseRuntime
+  runtime/checkers-loader.js     runs ctm-checkers' STACK engine once, from a blob: URL (CTMCheckersStack.blobURL)
   locales/                       ctm-locale.js (CTMLocales) and the message catalogues
 bootstrap/ctm-bootstrap.lua      the file every component copies
 scripts/                         sync-feedback-defaults.py, sync-pyodide-sympy.py, check-locales.py, capture-legacy-locales.mjs
@@ -65,11 +67,16 @@ CI (`.github/workflows`):
   step summary ("Dependency commits"). For a coordinated change, a head
   commit's `CTM-Review-Refs` trailer
   (`CTM-Review-Refs: {"ctm-checkers": "<40-digit sha>"}`) names another
-  ctm-checkers commit, which the run then tests instead of `main`;
+  ctm-checkers commit, which the run then tests instead of `main`. The
+  workflow's job `parsons-browser` runs three browser tests in Chromium:
+  `tests/browser/parsons.mjs`, `tests/browser/equiv.mjs` and
+  `tests/browser/checkers-blob.mjs` (the STACK engine's single download);
 - `example.yml`: renders `example.qmd`;
 - `browser.yml`: the runtime loads Pyodide from jsDelivr in Chromium; the
   page's interface (`tests/browser/ui.mjs`: links into tabs and reveals, the
-  switch, printing) on a rendered site, in Chromium, Firefox and WebKit.
+  switch, printing) on a rendered site, in Chromium, Firefox and WebKit,
+  with saved answers, the drag-and-drop and equivalence inputs and the STACK
+  engine's single download in the same three browsers.
   Locally: `node tests/browser/ui.mjs chromium firefox webkit` (Quarto and
   Playwright's browsers; `CHROMIUM_PATH` selects a local Chromium).
   `browser.yml` runs only by hand (`workflow_dispatch`): its `confirmation`

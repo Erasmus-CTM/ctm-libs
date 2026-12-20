@@ -57,3 +57,44 @@ test('old settings never add buttons in any supported language', () => {
     } finally { w.close(); baseline.close(); }
   }
 });
+
+// AIFeedback.errorText: the text the feedback panel shows for a failed request, for components that call a
+// client themselves. The catalogue's text for the codes it has, in the page's language or the one given.
+test('errorText gives the catalogue text of a stream error in the page language or the one given', () => {
+  const w = page('nb');
+  try {
+    const F = w.AIFeedback, texts = F.locales;
+    const error = code => new F.FeedbackError(code, 'English detail');
+    assert.equal(F.errorText(error('TIMEOUT')), texts.nb.timedOut);
+    assert.notEqual(texts.nb.timedOut, texts.en.timedOut);
+    for (const [code, key] of [['ABORTED', 'cancelled'], ['STREAM_INCOMPLETE', 'incomplete'], ['OUTPUT_LIMIT', 'tooLong']]) {
+      assert.equal(F.errorText(error(code)), texts.nb[key], code);
+    }
+    assert.equal(F.errorText(error('STREAM_INCOMPLETE'), 'de-CH'), texts.de.incomplete);
+    assert.equal(F.errorText(error('TIMEOUT'), 'nn'), texts.nn.timedOut);
+    assert.equal(F.errorText(error('TIMEOUT'), 'en'), texts.en.timedOut);
+    // Without a catalogue text, the error's own message, as in the feedback panel.
+    assert.equal(F.errorText(new F.FeedbackError('HTTP', 'API 500')), 'API 500');
+    assert.equal(F.errorText(new Error('Plain failure')), 'Plain failure');
+  } finally { w.close(); }
+});
+
+test('Fetch models reports a provider error in the page language', async () => {
+  const w = page('nb');
+  try {
+    w.AbortSignal = AbortSignal;
+    w.fetch = async () => ({ok: false, status: 401, json: async () => ({})});
+    const F = w.AIFeedback;
+    F.saveConfig({mode: 'api', baseUrl: 'https://provider.invalid/v1', apiKey: 'INERT', model: 'chat', storage: 'session'});
+    const settings = F.buildSettings();
+    F.openSettings();
+    const status = () => settings.querySelector('[role=status]').textContent;
+    await [...settings.querySelectorAll('button')].find(b => b.textContent === F.locales.nb.models).onclick();
+    assert.equal(status(), F.locales.nb.modelsFailed + ' (API 401)');
+    // A settings problem keeps its own, translated, message.
+    const url = settings.querySelector('#ai-feedback-base-url');
+    url.value = 'not a URL'; url.dispatchEvent(new w.Event('input'));
+    await [...settings.querySelectorAll('button')].find(b => b.textContent === F.locales.nb.models).onclick();
+    assert.equal(status(), F.locales.nb.invalidURL);
+  } finally { w.close(); }
+});

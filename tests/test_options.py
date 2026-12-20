@@ -2,9 +2,11 @@
 
 The `ai-feedback:` and `ctm-assessment:` sections are read by read-settings.ts (the key lists) and by
 `ctm.settings.*` calls in the Lua files. Both are compared with `_extensions/ctm-libs/options.yml`, in both
-directions, and the allowed values and literal defaults of the Lua calls are compared too.
+directions, and the allowed values and literal defaults of the Lua calls are compared too. The settings table
+of docs/reference.md names every key of these two sections that options.yml declares.
 """
 import copy
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -15,6 +17,9 @@ import options_drift as drift  # noqa: E402
 
 EXTENSION = ROOT / '_extensions' / 'ctm-libs'
 SETTINGS_TS = EXTENSION / 'read-settings.ts'
+REFERENCE = ROOT / 'docs' / 'reference.md'
+# The sections whose keys ctm-libs owns, so its reference must name every one of them.
+OWN_SECTIONS = ('ctm-assessment', 'ai-feedback')
 
 # Read in ctm-libs but written by the component that owns the section: pyodide-interaktiv declares it.
 INTERNAL = {('settings', 'pyodide', 'packages')}
@@ -31,6 +36,30 @@ def code_reads():
     calls = drift.settings_calls(EXTENSION, ['**/*.lua'])
     reads += [drift.Read('settings', call.section, call.key, call.file, call.line) for call in calls]
     return reads, calls
+
+
+def settings_table(text):
+    """The rows of the table under `## Settings` in docs/reference.md, as {section: the row's keys cell}."""
+    part = text.split('\n## Settings\n', 1)[1].split('\n## ', 1)[0]
+    rows = {}
+    for line in part.splitlines():
+        match = re.match(r'\|\s*`([a-z-]+)`\s*\|(.*)\|\s*$', line)
+        if match:
+            rows[match.group(1)] = match.group(2)
+    return rows
+
+
+def undocumented(data, rows):
+    """The current settings keys of ctm-libs' own sections that their row of the settings table does not name."""
+    problems = []
+    for option in data['options']:
+        section = option.get('section')
+        if option['where'] != 'settings' or section not in OWN_SECTIONS or option.get('deprecated'):
+            continue
+        if '`%s`' % option['key'] not in rows.get(section, ''):
+            problems.append('docs/reference.md: the `%s` row of the settings table does not name `%s`'
+                            % (section, option['key']))
+    return problems
 
 
 class Options(unittest.TestCase):
@@ -85,6 +114,36 @@ class Options(unittest.TestCase):
             self.assertEqual(by_key[key]['type'], 'json', key)
         for key in ('policy', 'generation-policy'):
             self.assertIn('mapping', by_key[key]['description'], key)
+
+
+class ReferenceTable(unittest.TestCase):
+    def setUp(self):
+        self.data = drift.load(EXTENSION / 'options.yml')
+        self.rows = settings_table(REFERENCE.read_text(encoding='utf-8'))
+
+    def test_the_settings_table_names_every_key_of_the_libraries_own_sections(self):
+        self.assertEqual(undocumented(self.data, self.rows), [])
+
+    def test_the_table_is_found(self):
+        # Guards the extraction: without rows every key would count as missing, without a row none would be checked.
+        for section in OWN_SECTIONS + ('math-exercise', 'py-exercise', 'stack', 'pyodide'):
+            self.assertIn(section, self.rows)
+        self.assertIn('`storage-key`', self.rows['ctm-assessment'])
+
+    def test_a_key_missing_from_its_row_is_reported(self):
+        rows = dict(self.rows, **{'ai-feedback': self.rows['ai-feedback'].replace('`similar`', 'similar')})
+        self.assertEqual(undocumented(self.data, rows),
+                         ['docs/reference.md: the `ai-feedback` row of the settings table does not name `similar`'])
+
+    def test_deprecated_keys_need_no_row_entry(self):
+        # The same key missing from its row: reported while it is current, not once options.yml marks it deprecated.
+        rows = dict(self.rows, **{'ai-feedback': self.rows['ai-feedback'].replace('`similar`', 'similar')})
+        data = copy.deepcopy(self.data)
+        self.assertEqual(len(undocumented(data, rows)), 1)
+        for option in data['options']:
+            if option.get('section') == 'ai-feedback' and option['key'] == 'similar':
+                option['deprecated'] = 'Use policy.'
+        self.assertEqual(undocumented(data, rows), [])
 
 
 if __name__ == '__main__':

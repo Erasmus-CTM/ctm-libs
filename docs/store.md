@@ -2,7 +2,7 @@
 
 CTM stores answers only in the learner's browser. Saving defaults to `answers`; use `ctm-assessment: {save: none}`, a component's `save: none`, or `#| save: false` for shared computers. There is no expiry. The page toolbar has a cogwheel opening shared Settings, with separate Answers & storage and AI feedback sections. A quiet saving-status button opens the storage section directly. Page and course deletion require confirmation inside Settings; export remains available there. Turning saving off deletes the course's answers and learner seed; turning it on enables future saving. The seed is a random browser-only identifier, kept in session storage when saving is off.
 
-Components require API level 3. After parsing a block, call
+Components require [interface level](api.md#interface-levels) 3. After parsing a block, call
 `ctm.ui.exercise{component, id, source, save}`. The source is the first 16 hex digits of SHA-1 of the block text. Leave save nil to inherit metadata. The return is `{save, attributes}`; apply the returned `data-ctm-*` attributes to the exercise container. Add `ctm.progress.prepare(doc)` before component CodeBlocks for standalone quiz scopes, and `ctm.ui.finalize(doc)` in the final standalone Pandoc pass. The umbrella's end filter finalizes after all components.
 
 `CTMStore.register({component,id,element,source,save,variant,variants,seen,read,write,clear,legacy,exportItem})` returns `{restore,changed,result,clear}`.

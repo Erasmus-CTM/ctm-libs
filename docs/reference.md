@@ -7,15 +7,19 @@ is the library's own reference.
 
 ## Settings
 
-CTM settings live in five sections of the Quarto metadata:
+CTM settings live in six sections of the Quarto metadata:
 
 | Section | Keys |
 |---|---|
-| `ctm-assessment` | `stop-after` (seconds before a running check offers Stop, default 20), `lang` (the language of every component), `tab-links` (links into tabs and reveals, default true), `modes` (the lecture/reading switch on pages with reading steps, default true), `markdown-lint` (warn about raw HTML that has a Markdown form, default false), `exam` (an [exam build](#exam-builds), default false), `strict` (every warning that a CTM filter raises through `quarto.log.warning` stops the render, default false; unknown keys are reported under `ai-feedback:`, `ctm-assessment:` and `math-exercise:`) |
-| `ai-feedback` | `mode` (`copy`, `api`), `storage` (`local`, `session`), `base-url`, `model`, `ui-language`, `feedback-language`, `enabled`, `policy-files`, `policy` |
-| `math-exercise` | `lang`, `feedback` (`auto`, `true`, `false`), `stop-after` |
-| `py-exercise` | `lang`, `feedback`, `stop-after`, `forbidden-imports`, `forbidden-keywords`, `submission`, `submission-key`, `show-test-hints` |
-| `pyodide` | pyodide-interaktiv's options (its own reference): `lang`, `feedback`, `feedback-hints`, `feedback-storage`, `show-startup-message`, `packages`, `base-url`, `build-variant`, `home-dir`, `local-storage`, `local-storage-epoch`, `pdf-fallback`, `<format>-autoexec`; read key by key on HTML pages (1.9 and later) |
+| `ctm-assessment` | `stop-after` (seconds before a running check offers Stop, default 20), `lang` (the language of every component), `save` (`answers`, `none`: whether students' answers stay in their browser after a reload, default `answers`), `tab-links` (links into tabs and reveals, default true), `modes` (the lecture/reading switch on pages with reading steps, default true), `markdown-lint` (warn about raw HTML that has a Markdown form, default false), `progress` (a progress panel on every page, default false; quiz panels appear without it), `storage-key` (the course's name in the browser's storage, default the site's root path), `export` (**Export my answers** in the students' settings, default true), `assets` (`cdn`, `local`: where the browser libraries load from, default `cdn`), `variants` (`approval`: who approves generated question variants, `required` (a person, the default), `agent` (a person or an AI agent) or `optional`; [student variants](student-variants.md)), `exam` (an [exam build](#exam-builds), default false), `csp` (a [Content Security Policy](#content-security-policy) in every HTML page, default false), `strict` (every warning that a CTM filter raises through `quarto.log.warning` stops the render, default false; unknown keys are reported under `ai-feedback:`, `ctm-assessment:` and `math-exercise:`, and under `py-exercise:`, `stack:` and `pyodide:` with a component version that lists its keys) |
+| `ai-feedback` | `enabled` (false builds [a site without AI feedback](#a-site-without-ai-feedback), default true), `similar` (students can ask for a similar practice problem, default false), `mode` (`copy`, `api`), `storage` (`local`, `session`), `base-url`, `model`, `generator-model` (the model that writes similar problems), `ui-language`, `feedback-language`, `without-ai` (`text`, `self-check`, `drop`: [exercises that only AI feedback can assess](#exercises-that-only-ai-feedback-can-assess) in a build without it), `policy-files`, `policy`, `generation-policy` ([policies](feedback-policies.md)) |
+| `math-exercise` | `lang`, `stop-after`, `save`, `feedback` (`auto`, `true`, `false`) |
+| `py-exercise` | `lang`, `stop-after`, `save`, `feedback`, `forbidden-imports`, `forbidden-keywords`, `submission`, `submission-key`, `show-test-hints` |
+| `stack` | ctm-stack's options (its own reference): `lang`, `stop-after`, `save`, `cas` (`maxima`, `sympy`), `validation`, `feedback` (`auto`, `true`, `false`), `source-panels`, `runtime-url` |
+| `pyodide` | pyodide-interaktiv's options (its own reference): `lang`, `stop-after`, `save`, `feedback`, `feedback-hints`, `feedback-storage`, `show-startup-message`, `packages`, `preload-packages`, `output-mode`, `base-url`, `build-variant`, `home-dir`, `local-storage`, `local-storage-epoch`, `pdf-fallback`, `<format>-autoexec`; read key by key on HTML pages (1.9 and later) |
+
+`stop-after`, `lang` and `save` are shared: every component's section takes
+them too, and a component's own spelling wins at any level.
 
 Settings combine **key by key** across `_quarto.yml`, the active profiles'
 `_quarto-<profile>.yml` (with several profiles the first listed wins, as in
@@ -47,9 +51,12 @@ Checks at render time:
   messages never repeat the value. Quarto itself prints a page's metadata
   block, the key included, at the start of every single-file render
   (`quarto render page.qmd`); full project renders do not.
-- Unknown `ai-feedback` and `ctm-assessment` options warn and are ignored.
-  `version` is not an option.
-  `stop-after` and `lang` are shared (a component's own spelling wins);
+- Unknown `ai-feedback`, `ctm-assessment` and `math-exercise` options warn
+  and are ignored. `version` is not an option. Unknown `py-exercise`,
+  `stack` and `pyodide` options warn too, once the component lists the keys
+  it reads ([`ctm.settings.declare`](api.md#ctmsettings)); a component
+  version that does not list them gives no such warning.
+  `stop-after`, `lang` and `save` are shared (a component's own spelling wins);
   `tab-links`, `modes` and `markdown-lint` are `ctm-assessment`'s own and
   take `true` or `false` (another value stops the render).
 - `mode`, `storage` and `base-url` values that cannot be used warn and fall
@@ -59,8 +66,52 @@ Checks at render time:
   that is not a mapping) warn; other wrong values stop the render, naming the
   key and the file. pyodide-interaktiv's on/off options keep the meaning they
   had: true, false, 1 and 0; another value warns once and uses the default.
-- `pyodide` gets no unknown-option warnings (older projects carry options
-  that pyodide-interaktiv no longer reads).
+- Options that older projects still carry under `pyodide:` and that
+  pyodide-interaktiv no longer reads warn only if pyodide-interaktiv leaves
+  them out of its list.
+
+### Content Security Policy
+
+```yaml
+ctm-assessment:
+  csp: true
+```
+
+A Content Security Policy tells the browser which scripts a page may run, so
+that a script slipped into a page from another address is not run. Hosts such
+as GitHub Pages cannot send one with the page, so with `csp: true` ctm-libs
+writes it into the head of every HTML page, as a
+`<meta http-equiv="Content-Security-Policy">` tag. It is off by default; a
+page can turn it on or off for itself.
+
+The policy:
+
+```
+object-src 'none'; base-uri 'self'; form-action 'self';
+script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data: <addresses>;
+worker-src 'self' blob: data:; connect-src * blob: data:
+```
+
+- Scripts load from the site itself and from `<addresses>`: those of CTM's
+  browser libraries (with the default `assets: cdn`, `https://cdn.jsdelivr.net`
+  for Monaco, KaTeX, MathJax, Pyodide and JSXGraph), of the page's MathJax or
+  KaTeX when `html-math-method` names a `url`, and of the addresses you set
+  for Pyodide (`pyodide: base-url`) or JSXGraph (`jsxgraph: src_jxg`,
+  `src_mjx`, `src_mjx_preload`). With `assets: local` the libraries come from
+  the site and no address is added.
+- Inline scripts, `eval`, and `blob:` and `data:` scripts and workers stay
+  allowed: Quarto and the components write inline scripts, Python runs in
+  workers from `blob:` addresses, and JSXGraph boards are `data:` frames,
+  which follow the page's policy.
+- `connect-src *`: students choose their AI provider, so the page may send
+  requests to any address.
+- Styles, fonts, images and frames are not restricted.
+
+Scripts from any other address are blocked, for example web analytics, a
+comment service, or another extension that loads its scripts from the
+internet. Leave `csp` off on such a site. A policy in a `<meta>` tag cannot
+set `frame-ancestors` or reporting; a host that sends headers can send a
+stricter policy of its own.
 
 ## Languages
 
