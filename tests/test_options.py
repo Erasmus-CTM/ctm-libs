@@ -136,8 +136,14 @@ class ReferenceTable(unittest.TestCase):
                          ['docs/reference.md: the `ai-feedback` row of the settings table does not name `similar`'])
 
     def test_deprecated_keys_need_no_row_entry(self):
-        rows = dict(self.rows, **{'ai-feedback': self.rows['ai-feedback'].replace('`project-policy`', '')})
-        self.assertEqual(undocumented(self.data, rows), [])
+        # The same key missing from its row: reported while it is current, not once options.yml marks it deprecated.
+        rows = dict(self.rows, **{'ai-feedback': self.rows['ai-feedback'].replace('`similar`', 'similar')})
+        data = copy.deepcopy(self.data)
+        self.assertEqual(len(undocumented(data, rows)), 1)
+        for option in data['options']:
+            if option.get('section') == 'ai-feedback' and option['key'] == 'similar':
+                option['deprecated'] = 'Use policy.'
+        self.assertEqual(undocumented(data, rows), [])
 
 
 if __name__ == '__main__':
