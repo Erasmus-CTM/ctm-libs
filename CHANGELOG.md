@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Pages already using the supplied KaTeX renderer use it again for feedback, saving a second download.
+
 - Formulas in feedback now display on online and offline pages. The browser verifies the online renderer before using it. Quarto pages use fixed versions of KaTeX and MathJax, with local files for offline courses.
 - A page that changes feedback settings keeps the Python download address chosen for the course in its script policy.
 

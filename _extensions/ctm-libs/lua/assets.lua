@@ -208,6 +208,8 @@ return function(ctm)
 <script>
 window.define = window.ctmSavedDefine;
 delete window.ctmSavedDefine;
+// Keep the renderer loaded by the integrity-checked script for later feedback.
+if (window.katex?.version === "0.16.47") window.ctmPageKatex = window.katex;
 document.addEventListener("DOMContentLoaded", function () {
   const macros = {};
   for (const node of document.querySelectorAll("span.math")) {
