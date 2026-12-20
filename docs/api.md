@@ -921,7 +921,7 @@ const adapter = AIFeedback.attach({
   getRequest: () => buildCurrentRequest(),
   // client: optional explicit client; otherwise use shared settings
   // uiLanguage: optional; defaults to document language
-  // afterRender: optional callback for mathematical typesetting
+  // afterRender: optional callback once the reply is shown and typeset
   // onCorrectionAvailable: optional callback when image feedback offers a correction
   // onReset: optional callback after reset invalidates the submission
 });
@@ -982,6 +982,15 @@ without initial mathematical content. CDN builds do not execute a remote module
 in the credential-bearing page; they keep readable TeX in place instead. Code
 spans/blocks and copy prompts stay literal. If the local renderer cannot load,
 readable TeX likewise remains in place. `afterRender` runs after shared typesetting.
+
+MathJax never reads feedback. The feedback panel that `attach` is given, the
+panel of a standalone activity and every reply carry the classes `tex2jax_ignore`
+and `mathjax_ignore`, which MathJax skips with everything inside. A page-wide
+`MathJax.typeset()` that a page's own script starts later leaves replies, error
+messages and correction notes as they are, so TeX in a reply such as
+`\href{javascript:...}` never becomes a link. Do not typeset feedback with
+MathJax in `afterRender` either: MathJax without its `safe` extension (as Quarto
+loads it) would let a reply write links.
 
 ### Quarto authoring
 

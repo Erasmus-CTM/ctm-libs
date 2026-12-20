@@ -60,6 +60,11 @@
     return Object.assign({}, ...chain.slice().reverse().map(language => locale[language] || {}));
   }
   function node(tag, text, className) { const el = document.createElement(tag); if (text !== undefined) el.textContent = text; if (className) el.className = className; return el; }
+  // Model replies, error messages and notes are never MathJax input: KaTeX (trust: false) typesets the
+  // reply's maths, or the TeX stays readable text. MathJax skips elements with these classes
+  // (tex2jax_ignore up to MathJax 3.0, mathjax_ignore from 3.1), so a page-wide pass that an author's
+  // script starts later cannot turn a reply's \href{javascript:...} into a link.
+  const NO_MATHJAX = 'tex2jax_ignore mathjax_ignore';
   // The learner's text of a failed request: the catalogue's for the codes it
   // names, else the error's own message.
   const ERROR_TEXT = {ABORTED: 'cancelled', TIMEOUT: 'timedOut', STREAM_INCOMPLETE: 'incomplete', OUTPUT_LIMIT: 'tooLong'};
@@ -460,6 +465,8 @@
   function attach(options) {
     const { button: trigger, output, getRequest } = options;
     const L = lang(options.uiLanguage);
+    // The panel also shows error messages and the learner's correction note.
+    output.classList.add(...NO_MATHJAX.split(' '));
     let controller, disposed = false, quietCancellation = false;
     let count = 0;
     const counterKey = options.id ? 'ai-feedback-hints-v2|' + location.pathname + '|' + options.id : null;
@@ -562,7 +569,7 @@
           if (controller.signal.aborted || disposed || revision !== currentRevision) throw new F.FeedbackError('ABORTED', L.cancelled);
           if (signature(after) !== originalFeedback.signature) { status.textContent = L.stale; return; }
           // Prepare the replacement separately: errors and cancellation keep the old feedback.
-          const body = node('div', undefined, 'ai-feedback-body'); body.innerHTML = F.renderMarkdown(reply.text);
+          const body = node('div', undefined, 'ai-feedback-body ' + NO_MATHJAX); body.innerHTML = F.renderMarkdown(reply.text);
           output.append(body); body.hidden = true;
           try { await F.typesetFeedback(body); }
           catch (error) { console.warn('ai-feedback: math typesetting unavailable; keeping readable TeX.', error); }
@@ -630,7 +637,7 @@
           }
           const copy = button(L.copy); copy.onclick = async () => { try { await navigator.clipboard.writeText(reply.text); copy.textContent = L.copied; } catch { pre.setAttribute('tabindex', '0'); pre.focus(); } }; output.append(copy);
         } else {
-          const body = node('div', undefined, 'ai-feedback-body');
+          const body = node('div', undefined, 'ai-feedback-body ' + NO_MATHJAX);
           body.innerHTML = F.renderMarkdown(reply.text); output.append(body);
           try { await F.typesetFeedback(body); }
           catch (error) { console.warn('ai-feedback: math typesetting unavailable; keeping readable TeX.', error); }
@@ -703,7 +710,7 @@
       const clear = button(L.clear); clear.onclick = resetImages;
       el.append(imageLabel, node('p', L.imageNote, 'ai-feedback-notice'), preview, clear);
     }
-    const trigger = button(L.button); const output = node('div', undefined, 'ai-feedback-output'); output.setAttribute('aria-live', 'polite');
+    const trigger = button(L.button); const output = node('div', undefined, 'ai-feedback-output ' + NO_MATHJAX); output.setAttribute('aria-live', 'polite');
     el.append(trigger, settingsButton(data.uiLanguage), output);
     handle = attach({ integration: 'plain-text', corrections: data.corrections, onCorrectionAvailable: lockOriginalResponse, onReset: unlockOriginalResponse, contextRefs: () => data.contextMode === 'none' ? '' : data.contextRefs, policySelection: data.policySelection, id: data.id, button: trigger, output, uiLanguage: data.uiLanguage, getRequest: async () => {
       if (loadingImages) await loadingImages;
