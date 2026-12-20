@@ -110,7 +110,9 @@ if cached then
 end
 
 -- api: the interface level components require (ctm-bootstrap.lua checks it,
--- against its API or the component's opts.api). 2: the Python worker
+-- against its API or the component's opts.api). The table "Interface levels"
+-- in docs/api.md lists every level; its last row must be this value
+-- (tests/api-level.test.cjs). 2: the Python worker
 -- (CTMWorker, ctm.runtime.worker, ctm.runtime.indexURL), the pyodide settings
 -- section and settings.bool's digits option, the pyodide-interaktiv catalogue.
 -- 3: saved-answer registration, manifest, progress and shared copy.

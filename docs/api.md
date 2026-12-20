@@ -3,7 +3,7 @@
 For maintainers of CTM components. Course authors never use ctm-libs
 directly: they install CTM Assessment, which bundles it.
 
-- [Loading ctm-libs from a component](#loading-ctm-libs-from-a-component)
+- [Loading ctm-libs from a component](#loading-ctm-libs-from-a-component) · [Interface levels](#interface-levels)
 - [Lua: ctm.settings](#ctmsettings) · [ctm.locale](#ctmlocale) ·
   [ctm.feedback](#ctmfeedback) · [ctm.runtime](#ctmruntime) · [ctm.checkers](#ctmcheckers) ·
   [ctm.deps](#ctmdeps) · [ctm.ui](#ctmui) · [ctm.sections](#ctmsections) · [ctm.source](#ctmsource)
@@ -46,9 +46,24 @@ The bootstrap
    not through the level. Without the package a component with `standalone`
    names its own install command here too.
 
-`ctm.api` is 2 since step 3 of the consolidation (CTMWorker,
-`ctm.runtime.worker`/`indexURL`, the `pyodide` settings section with
-`settings.bool`'s `digits`, the `pyodide-interaktiv` catalogue).
+### Interface levels
+
+`ctm.api` is the highest level in this table. A component asks for the level
+of the newest interface it uses (`{api = n}`), so that an older ctm-libs
+stops the render with the update command instead of failing on a missing
+function. `tests/api-level.test.cjs` checks that the last row is `ctm.api`.
+
+| Level | Interfaces a component can rely on from this level | Since |
+|---|---|---|
+| 1 | `ctm.settings` (every section but `pyodide`), [`ctm.locale`](#ctmlocale) and the catalogues of math-exercise, py-exercise, AI feedback and the page's interface, [`ctm.feedback`](#ctmfeedback), [`ctm.policy.withoutAI`](#ctmpolicywithoutai-exercises-that-only-ai-feedback-can-assess), [`ctm.runtime`](#ctmruntime) with `MathExerciseRuntime`, [`ctm.deps`](#ctmdeps), [`ctm.ui`](#ctmui) with `CTMNav` and `CTMReveal`, [`ctm.sections`](#ctmsections), [`ctm.source`](#ctmsource), [`AIFeedback`](#aifeedback-api-v1) | ctm-libs 0.9.0, CTM Assessment 0.9.0. [`ctm.checkers`](#ctmcheckers) came with CTM Assessment 0.10.0 at this level: check that it exists |
+| 2 | [`CTMWorker`](#ctmworker) with `ctm.runtime.worker()` and `ctm.runtime.indexURL()`, the `pyodide` settings section with `ctm.settings.bool`'s `digits`, the `pyodide-interaktiv` catalogue | CTM Assessment 0.11.0 (changelog: "The bootstrap takes options") |
+| 3 | [Saved answers](store.md): `ctm.ui.exercise`, `ctm.progress`, `CTMStore`, the page's manifest, progress and shared copy | CTM Assessment 0.13.0 |
+| 4 | [`ctm.python`](#ctmpython), the page's Python packages; also what came after CTM Assessment 0.13.0 while the level was 3: [`ctm.assets`](#ctmassets), [`ctm.layout`](layout-lifecycle.md), [`ctm.variants`](student-variants.md), [`ctm.matrix`](step6-matrix-labels.md), [`ctm.parsons`](parsons-input.md), [`ctm.equiv`](equiv-input.md) | after CTM Assessment 0.13.0 (changelog: "The page's Python packages load while the page starts") |
+
+Smaller additions inside a level (an option of a function, a text of a
+catalogue) are named in the [changelog](../CHANGELOG.md); a component that
+needs one asks for the next level once there is one, or checks that it
+exists.
 
 Every filter of a page gets the same instance (`_G.__ctmLibs`); a page that
 would combine two installations of different versions or files stops (a
@@ -254,7 +269,7 @@ restarts the worker).
 ### ctm.python
 
 The Python that the page's components will run, and the Pyodide packages it
-needs (API level 4). Every component that runs Python adds its sources while it
+needs ([interface level](#interface-levels) 4). Every component that runs Python adds its sources while it
 renders; the page ends with one list, which the page worker loads while the
 page starts, once, whichever component started the worker, and in the
 background: no ready signal of any component waits for another's packages.
