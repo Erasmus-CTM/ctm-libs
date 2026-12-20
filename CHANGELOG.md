@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Three new texts in the `math-exercise` catalogue (English, German, Bokmål; Nynorsk pages use the Bokmål texts, as for the rest of this catalogue). Beside a wrong answer: "Write Euler's number as E or exp(…). A lone e is read as a variable." (`hintEulerE`) and "Put * between factors. xsin is read as one variable, for example write x*sin(x)." (`hintMissingTimes`, with the name the student wrote). For an answer that still contains a calculation the teacher wants the student to carry out: "Carry out diff yourself. The answer should not contain diff(…)." (`resForbiddenCall`). math-exercise shows them once its checker reports these cases.
+
 - Other components can now show the feedback panel's translated message when a provider's reply breaks off, takes too long or is too long: `AIFeedback.errorText(error, language)` returns it, in the page's language unless another is given. **Fetch models** in the feedback settings reports a refused request in the page's language with the provider's status code, instead of the English "API 401".
 
 - AI feedback stays as written when a page's own script later asks MathJax to typeset the whole page. MathJax now skips the feedback panel, its replies, error messages and correction notes (classes `tex2jax_ignore` and `mathjax_ignore`), so TeX in a reply stays readable text or KaTeX maths and can never become a link.
