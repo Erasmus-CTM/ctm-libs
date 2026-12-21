@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Question numbers start grey and turn red for zero credit, yellow for partial credit and green for full credit. The darker yellow band shows the fraction earned. A tick marks a complete answer. Edited answers waiting for grading and outdated scores stay grey.
+
 - Pages already using the supplied KaTeX renderer use it again for feedback, saving a second download.
 
 - Formulas in feedback now display on online and offline pages. The browser verifies the online renderer before using it. Quarto pages use fixed versions of KaTeX and MathJax, with local files for offline courses.

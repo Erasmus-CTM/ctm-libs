@@ -63,6 +63,14 @@ try {
  await page.evaluate(()=>handles[2].result({score:1,status:'correct'}));
  await page.locator('#answer-3').fill('not checked');
  await page.waitForTimeout(300);
+ const tiles=page.locator('.ctm-question-tile');
+ const colours=await tiles.evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor));
+ assert.deepEqual(colours.slice(1,5),['rgb(255, 180, 175)','rgb(141, 219, 177)','rgb(230, 233, 237)','rgb(230, 233, 237)']);
+ assert.match(await tiles.first().evaluate(el=>getComputedStyle(el).backgroundImage),/rgb\(244, 190, 34\) 25%.*rgb\(255, 244, 187\) 25%/);
+ assert.equal(await tiles.nth(2).evaluate(el=>getComputedStyle(el,'::after').content),'"✓"');
+ await tiles.nth(2).evaluate(el=>el.classList.add('ctm-progress-outdated'));
+ assert.equal(await tiles.nth(2).evaluate(el=>getComputedStyle(el).backgroundColor),colours[4]);
+ await tiles.nth(2).evaluate(el=>el.classList.remove('ctm-progress-outdated'));
  await page.locator('.ctm-settings-toolbar .ctm-icon-button').click();
  assert.equal(await page.locator('#ctm-settings').evaluate(el=>el.open),true);
  assert.equal(await page.locator('#ctm-settings-answers').count(),1);
