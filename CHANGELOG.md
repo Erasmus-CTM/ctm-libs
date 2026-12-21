@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Question numbers start grey and turn red for zero credit, yellow for partial credit and green for full credit. The darker yellow band shows the fraction earned. A tick marks a complete answer. Edited answers waiting for grading and outdated scores stay grey.
+- Question numbers start grey and turn red for zero credit, yellow for partial credit and green for full credit. The darker yellow band and a dark line at the side show the fraction earned. The numbers wrap to fit the available width. A tick marks a complete answer. Edited answers waiting for grading and outdated scores stay grey.
 
 - Pages already using the supplied KaTeX renderer use it again for feedback, saving a second download.
 

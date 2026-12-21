@@ -68,9 +68,17 @@ try {
  assert.deepEqual(colours.slice(1,5),['rgb(255, 180, 175)','rgb(141, 219, 177)','rgb(230, 233, 237)','rgb(230, 233, 237)']);
  assert.match(await tiles.first().evaluate(el=>getComputedStyle(el).backgroundImage),/rgb\(244, 190, 34\) 25%.*rgb\(255, 244, 187\) 25%/);
  assert.equal(await tiles.nth(2).evaluate(el=>getComputedStyle(el,'::after').content),'"✓"');
- await tiles.nth(2).evaluate(el=>el.classList.add('ctm-progress-outdated'));
+ const restore=(n,status,score,outdated)=>page.evaluate(detail=>{
+  document.dispatchEvent(new CustomEvent('ctm:store-restore',{detail}));
+ },{component:'math-exercise',id:'q'+n,result:{status,score},outdated});
+ const level=()=>tiles.first().evaluate(el=>parseFloat(getComputedStyle(el,'::after').height)/el.clientHeight);
+ assert.equal(await level(),.25);
+ await restore(1,'partial',.75,false);
+ assert.equal(await level(),.75);
+ await restore(3,'correct',1,true);
  assert.equal(await tiles.nth(2).evaluate(el=>getComputedStyle(el).backgroundColor),colours[4]);
- await tiles.nth(2).evaluate(el=>el.classList.remove('ctm-progress-outdated'));
+ assert.equal(await tiles.nth(2).evaluate(el=>getComputedStyle(el,'::after').content),'none');
+ await restore(3,'correct',1,false);
  await page.locator('.ctm-settings-toolbar .ctm-icon-button').click();
  assert.equal(await page.locator('#ctm-settings').evaluate(el=>el.open),true);
  assert.equal(await page.locator('#ctm-settings-answers').count(),1);
@@ -90,6 +98,12 @@ try {
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await page.locator('.ctm-questions-toggle').click();
  assert.equal(await page.locator('#ctm-questions').evaluate(el=>el.open),true);
+ const rows=()=>tiles.evaluateAll(elements=>new Set(elements.map(el=>el.offsetTop)).size);
+ assert.equal(await rows(),1);
+ await page.setViewportSize({width:320,height:844});
+ assert.equal(await rows(),2);
+ assert.equal(await page.locator('.ctm-quiz-rail').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+ await page.setViewportSize({width:390,height:844});
  if(process.env.COMPACT_UI_SCREENSHOTS) await page.screenshot({path:path.join(process.env.COMPACT_UI_SCREENSHOTS,'compact-mobile.png')});
  await accessibility();
  await page.keyboard.press('Escape');
