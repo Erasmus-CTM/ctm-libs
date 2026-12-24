@@ -1088,8 +1088,8 @@ copy. It does not run after an error, a cancelled request or an answer that
 changed in the meantime, nor after a correction.
 
 A browser takes the keyboard focus from the button while a request is pending.
-The adapter gives it back afterwards, also after an error, unless the student
-has moved on to something else on the page. The request to copy is a
+The adapter gives it back afterwards, also after an error, to a student who
+pressed the button with a key and has not moved on to something else on the page. The request to copy is a
 scrolling box that the Tab key reaches.
 
 The adapter returns `request()`, `reset()`, `cancel()` and `dispose()` methods.
@@ -1214,6 +1214,9 @@ Since 0.3.0, `handle.cancel({clearOutput: true})` cancels quietly and keeps the
 output empty even if network, snapshot collection or typesetting later finishes.
 Adapters use this for edits, Reset and execution invalidation. No-argument
 `cancel()` retains the visible cancellation notice. Neither consumes a hint.
+A reply is on the page a moment before its formulas are typeset. With
+`cancel({keepOutput: true})` such a reply stays and counts as a hint; a request
+that has no reply yet ends with the notice.
 
 ### Explicit policies
 
@@ -1225,7 +1228,10 @@ language. `getRequest` no longer needs to choose a hint level or permission.
 `handle.reset('run')` quietly cancels pending feedback, empties the panel and
 resets the counter when `reset-on-run` is true, as in every shipped policy but
 that of `choice-exercise`. Call it at the start of Run/Check. `handle.reset()` always
-restarts the sequence; call it on explicit Reset/new pool task. Edits should use
+restarts the sequence; call it on explicit Reset/new pool task.
+`handle.reset('run', {keepOutput: true})` leaves the panel and a pending request
+alone and only resets the counter, for a check of the answer that the feedback is
+about. Edits should use
 `cancel({clearOutput: true})` and invalidate evidence without resetting progression.
 
 `resolvePolicy(integration, language, runtimeOptions, configuration, selection)`

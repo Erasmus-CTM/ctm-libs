@@ -371,6 +371,10 @@
     function flush(flushOptions) {
       var answerEditPending = entry.timer !== null && entry.timer !== undefined;
       cancel(entry);
+      // The result that the page still shows. A write from another tab made this entry forget it.
+      if (flushOptions && flushOptions.result && !entry.lastResult) {
+        entry.lastResult = entry.lastChecked = Object.assign(grader ? {grader: grader} : {}, flushOptions.result);
+      }
       var inputs = options.read();
       if (answerEditPending || !flushOptions || flushOptions.notify !== false) emit('ctm:answer-change', {component: options.component, id: entry.id, runtimeId: entry.runtimeId, answered: options.hasAnswer ? !!options.hasAnswer(inputs) : hasAnswer(inputs)});
       return save(entry, inputs);

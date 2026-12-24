@@ -132,6 +132,13 @@ const losingFocus = (page, then = () => {}) => async () => {
   return reply();
 };
 
+// A click as the browser reports it: detail counts the presses of the mouse, and is 0 for a key.
+async function press(page, detail) {
+  page.ask.focus();
+  page.ask.dispatchEvent(new page.w.MouseEvent('click', {bubbles: true, cancelable: true, detail}));
+  while (page.ask.disabled) await turn();
+}
+
 test('the Feedback button gets the focus back after a reply and after an error', async () => {
   const client = {}, page = open({client});
   try {
@@ -139,15 +146,14 @@ test('the Feedback button gets the focus back after a reply and after an error',
     const scrolling = [], focus = page.ask.focus;
     page.ask.focus = function (options) { scrolling.push(options?.preventScroll); return focus.call(this, options); };
     client.request = losingFocus(page);
-    page.ask.focus();
-    await page.api.request();
+    await press(page, 0);
     assert.equal(page.hint(), 'Hint 1');
     assert.equal(document.activeElement, page.ask);
     assert.equal(page.ask.disabled, false);
     client.request = losingFocus(page, () => { throw new Error('No connection.'); });
-    await page.api.request();
+    await press(page, 0);
     assert.equal(document.activeElement, page.ask, 'after an error');
-    assert.deepEqual(scrolling.slice(1), [true, true], 'the page does not scroll');
+    assert.deepEqual(scrolling, [undefined, true, undefined, true], 'the page does not scroll');
   } finally { page.w.close(); }
 });
 
@@ -156,16 +162,73 @@ test('the focus stays where the student has gone, and a request from elsewhere t
   try {
     const {document} = page.w;
     client.request = losingFocus(page, () => page.other.focus());
-    page.ask.focus();
-    await page.api.request();
+    await press(page, 0);
     assert.equal(page.hint(), 'Hint 1');
     assert.equal(document.activeElement, page.other, 'the student moved on during the request');
+    // With the focus on the button, the space bar that scrolls the page would ask again.
+    client.request = losingFocus(page);
+    await press(page, 1);
+    assert.equal(document.activeElement, document.body, 'after a click with the mouse');
     page.other.blur();
     client.request = reply;
     await page.api.request();
-    assert.equal(page.hint(), 'Hint 2');
+    assert.equal(page.hint(), 'Hint 3');
     assert.equal(document.activeElement, document.body, 'the button did not have the focus before');
   } finally { page.w.close(); }
+});
+
+test('a held Enter key asks once', () => {
+  const page = open();
+  try {
+    const down = options => page.ask.dispatchEvent(new page.w.KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true, ...options}));
+    assert.deepEqual([down(), down({repeat: true}), down({repeat: true, key: 'Tab'})], [true, false, true], 'false: the browser does not click');
+    page.api.dispose();
+    assert.equal(down({repeat: true}), true);
+  } finally { page.w.close(); }
+});
+
+test('cancel with keepOutput leaves a reply on the page whose formulas are still being typeset, and it counts as a hint', async () => {
+  let runs = 0, rendered = 0;
+  const page = open({client: {request: async () => ({text: 'What is $x$?', format: 'markdown'})}, afterFeedback() { runs++; }, afterRender() { rendered++; }});
+  try {
+    let typeset;
+    page.w.AIFeedback.typesetFeedback = () => new Promise(resolve => { typeset = resolve; });
+    const ask = async act => { const pending = page.api.request(); while (!typeset) await turn(); act(); typeset(); typeset = null; await pending; };
+    await ask(() => page.api.cancel({keepOutput: true}));
+    assert.match(page.output.textContent, /^Hint 1What is/);
+    assert.deepEqual([page.stored(), runs, rendered], ['1', 1, 0]);
+    // A reply that is taken away does not count.
+    await ask(() => page.api.cancel({clearOutput: true}));
+    assert.deepEqual([page.output.textContent, page.stored()], ['', '1']);
+    await ask(() => page.api.cancel());
+    assert.deepEqual([page.output.textContent, page.stored()], ['Feedback cancelled.', '1']);
+    await ask(() => page.api.reset());
+    assert.deepEqual([page.output.textContent, page.stored()], ['', null], 'a reset starts again');
+    await ask(() => {});
+    assert.deepEqual([page.hint(), rendered], ['Hint 1', 1]);
+    page.api.cancel({keepOutput: true}); page.api.cancel();
+    assert.deepEqual([page.hint(), page.stored()], ['Hint 1', '1'], 'nothing is on its way any more');
+  } finally { page.w.close(); }
+});
+
+test('reset with keepOutput starts the hints again and leaves the reply, and a request on its way, alone', async () => {
+  let finish;
+  const page = open({client: {request: () => new Promise(resolve => { finish = resolve; })}});
+  const ask = async act => { const pending = page.api.request(); await turn(); act?.(); finish(await reply()); await pending; };
+  try {
+    await ask();
+    await ask(() => page.api.reset('run', {keepOutput: true}));
+    assert.equal(page.hint(), 'Hint 2');
+    page.api.reset('run', {keepOutput: true});
+    assert.deepEqual([page.hint(), page.stored()], ['Hint 2', null]);
+    await ask();
+    assert.equal(page.hint(), 'Hint 1');
+  } finally { page.w.close(); }
+});
+
+test('the settings button and the notices take the colour of the page into theirs', () => {
+  const css = fs.readFileSync(path.join(C.feedback, 'ai-feedback.css'), 'utf8');
+  for (const name of ['.ai-feedback-gear', '.ai-feedback-notice']) assert.match(css, new RegExp('\\' + name + ' \\{[^}]*color: color-mix\\(in srgb, #\\w+ 40%, currentColor\\)'), name);
 });
 
 test('the request to copy takes the focus, so the keys can scroll it', async () => {

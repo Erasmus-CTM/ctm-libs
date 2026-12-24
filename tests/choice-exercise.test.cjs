@@ -46,13 +46,14 @@ test('the shipped base instructions protect the right answer and the options the
     /never rank, compare or eliminate options/, /never say how many options are correct or remain/, /have no letters or numbers/,
     /Judge the reason separately from the choice/]) assert.match(base, rule);
   // The rules about the options give way to a full solution and to an answer that is already right, and to nothing else.
-  assert.match(base, /Unless the current hint level permits a full solution or the page has marked the answer as correct, never say or imply which option/);
+  assert.match(base, /Unless the current hint level permits a full solution or the page has marked the answer as correct, never say or imply .*never say or imply which option/);
   assert.ok(F.buildPrompt(F.applyPolicy(NAME, request, 1)).includes(base));
 });
 
 test('the shipped instructions fit an unchecked, a right and a wrong answer', () => {
   const policy = F.resolvePolicy(NAME, 'en', {}, {layers: []}), base = policy['base-prompt'], steps = policy.steps.map(step => step['step-prompt']);
-  assert.match(base, /If it has not been checked yet, never say or imply whether it is right or wrong\./);
+  assert.match(base, /Unless [^.]*full solution [^.]*, never say\s+or imply whether an answer that has not been checked yet is right or wrong,/);
+  assert.match(base, /guessed, help them start on the question without looking at the options, except in a\s+full solution\./);
   assert.match(base, /If the page marked it as correct, never question the choice\./);
   assert.match(base, /an answer that is not correct can also lack a right option/);
   assert.match(base, /Do not repeat the page's verdict, or a note or explanation the student has seen/);
