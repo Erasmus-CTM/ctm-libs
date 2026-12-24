@@ -82,7 +82,7 @@
     if (before === 'focused') return;
     config.keyboardCondition = function (event) {
       var target = event.target;
-      if (target && target.closest && target.closest('[data-ctm-component], .ai-feedback-activity, .ctm-settings-toolbar, .ctm-modes, .ctm-reveal') &&
+      if (target && target.closest && target.closest(EXERCISE + ', .ctm-settings-toolbar, .ctm-modes, .ctm-reveal') &&
           (event.defaultPrevented || target.matches('select') || (event.key === ' ' && target.closest('button, summary, [role="button"]')))) return false;
       return typeof before === 'function' ? before(event) : true;
     };

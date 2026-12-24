@@ -294,7 +294,7 @@ button.ctm-version-switch:focus-visible { outline: 3px solid currentColor; outli
 /* Above the deck, the settings button would push the whole deck down and out of the window. reveal.js colours only the deck
    itself, and marks it while the slide on the screen has a background of its own. */
 .reveal-viewport > .ctm-settings-toolbar { position: absolute; top: 0; right: 0; z-index: 31; margin: .25rem; color: var(--r-main-color, inherit); font-family: var(--r-main-font, sans-serif); }
-/* With a logo Quarto puts the slide number into the same corner. */
-.reveal-viewport:has(> .reveal.has-logo > .slide-number[style*="block"]) > .ctm-settings-toolbar { right: 5.5rem; }
+/* With a logo Quarto puts the slide number into the same corner. It goes below the button, where it is beside the slide. */
+.reveal-viewport:has(> .ctm-settings-toolbar) > .reveal.has-logo .slide-number { top: 56px; }
 .reveal-viewport:has(> .reveal.has-light-background) > .ctm-settings-toolbar { color: #222; }
 .reveal-viewport:has(> .reveal.has-dark-background) > .ctm-settings-toolbar { color: #fff; }
