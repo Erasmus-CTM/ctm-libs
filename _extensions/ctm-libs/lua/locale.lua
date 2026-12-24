@@ -88,7 +88,7 @@ return function(ctm)
   end
 
   -- A component's interface language: its own option (math-exercise: lang,
-  -- py-exercise: lang; ai-feedback: ui-language), ctm-assessment: lang,
+  -- py-exercise: lang, choice-exercise: lang; ai-feedback: ui-language), ctm-assessment: lang,
   -- Quarto's lang, en; then the first language of that tag's chain that its
   -- catalogue supports.
   function M.resolve(component)

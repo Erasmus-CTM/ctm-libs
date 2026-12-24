@@ -170,9 +170,14 @@ The shipped policy of `choice-exercise` has four steps:
 | Step | What the reply does | Words |
 |---|---|---|
 | 1 | asks one question about the student's reason, or about the idea behind the choice | 120 |
-| 2 | names the idea that makes the chosen answer tempting, and the point to look at again | 120 |
-| 3 | describes a test, example or definition that the student can apply to any option | 120 |
+| 2 | names the idea that makes a wrong choice tempting; before a check, the idea that decides the question; after a right answer, what the student's reason still lacks | 120 |
+| 3 | describes a test, example or definition that the student can apply to any option; after a right answer, one new question on the same idea | 120 |
 | 4 | says which answer is correct and why, and what is wrong with the others | 200 |
+
+**Check** does not take the student back to step 1 (`reset-on-run: false`),
+because a question with four options is soon guessed. The step with the
+solution comes only after a hint about the same answer: a student who picks
+another option after the third hint gets a third hint about that option first.
 
 Only the fourth step has `allow-full-solution: true`. The request contains the
 right answers, all the author's notes and the explanation only when the
@@ -184,9 +189,11 @@ answers with the first request. The right answers are also in the page source,
 whatever the policy, so use these questions for practice and not for exams.
 
 A selected policy with its own `base-prompt` replaces the shipped base
-instructions, as for every integration. Two rules stay in every request that
-may not give the solution: the reply does not say or imply which options are
-correct, and it does not comment on options that the student did not choose.
+instructions, as for every integration. Some rules stay in every request. While
+the request may not give the solution, the reply does not say or imply which
+options are correct, and it does not single out an option that the student did
+not choose. Before a check, it does not say or imply whether the answer is
+right. After a right answer, it does not suggest that the choice is wrong.
 
 ## Migration and maintenance
 

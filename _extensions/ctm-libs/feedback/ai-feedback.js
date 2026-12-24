@@ -618,7 +618,7 @@
       const cancel = button(L.cancel); cancel.onclick = () => controller?.abort(); output.append(cancel);
       try {
         syncPolicy();
-        const hintLevel = count + 1, cfg = loadConfig();
+        const hintLevel = Math.min(count + 1, Math.max(1, options.maxHintLevel?.() ?? Infinity)), cfg = loadConfig();
         const request = await collect(hintLevel);
         if (controller.signal.aborted || disposed) throw new F.FeedbackError('ABORTED', L.cancelled);
         const snapshot = signature(request);
@@ -656,7 +656,7 @@
         }
         if (controller.signal.aborted || disposed) throw new F.FeedbackError('ABORTED', L.cancelled);
         if (request.feedback?.mode === 'hints') {
-          count = Math.min(count + 1, request.feedback.steps.length); try { if (counterKey) store('session')?.setItem(counterKey, String(count)); } catch {}
+          count = Math.min(hintLevel, request.feedback.steps.length); try { if (counterKey) store('session')?.setItem(counterKey, String(count)); } catch {}
           output.prepend(node('p', L.hint + ' ' + Math.min(count, request.feedback.steps.length), 'ai-feedback-hint'));
         }
         if (client && options.corrections && request.attachments?.some(a => a.role === 'response')) {
@@ -665,7 +665,7 @@
           showCorrection();
           options.onCorrectionAvailable?.();
         }
-
+        options.afterFeedback?.();
       } catch (e) {
         if (controller.signal.aborted && quietCancellation) { output.replaceChildren(); return; }
         output.textContent = errorText(e, L);

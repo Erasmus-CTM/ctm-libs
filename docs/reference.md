@@ -20,8 +20,8 @@ CTM settings live in seven sections of the Quarto metadata:
 | `pyodide` | pyodide-interaktiv's options (its own reference): `lang`, `stop-after`, `save`, `feedback`, `feedback-hints`, `feedback-storage`, `show-startup-message`, `packages`, `preload-packages`, `output-mode`, `base-url`, `build-variant`, `home-dir`, `local-storage`, `local-storage-epoch`, `pdf-fallback`, `<format>-autoexec`; read key by key on HTML pages (1.9 and later) |
 
 `stop-after`, `lang` and `save` are shared: every component's section takes
-them too, and a component's own spelling wins at any level. Multiple choice
-questions are checked at once, so `stop-after` changes nothing for them.
+them too, and a component's own spelling wins at any level. Only
+`choice-exercise` has no `stop-after`, because its questions are checked at once.
 
 Settings combine **key by key** across `_quarto.yml`, the active profiles'
 `_quarto-<profile>.yml` (with several profiles the first listed wins, as in

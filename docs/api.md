@@ -1066,6 +1066,8 @@ const adapter = AIFeedback.attach({
   // client: optional explicit client; otherwise use shared settings
   // uiLanguage: optional; defaults to document language
   // afterRender: optional callback once the reply is shown and typeset
+  // afterFeedback: optional callback once a reply or a request to copy is shown
+  // maxHintLevel: optional; returns the highest hint level the next request may have
   // onCorrectionAvailable: optional callback when image feedback offers a correction
   // onReset: optional callback after reset invalidates the submission
 });
@@ -1188,6 +1190,10 @@ frozen for a request and its final stale-response check. Use it to coordinate
 step-dependent policy such as allowing a worked solution on step four. The
 adapter compares the complete request, including feedback policy, before
 rendering; cancellation during either asynchronous collection prevents success.
+
+`maxHintLevel()` (interface level 6) holds the sequence back: a request takes the
+next step only up to the level it returns. choice-exercise uses it so that the
+step with the full solution follows a hint about the same answer.
 
 Since 0.3.0, `handle.cancel({clearOutput: true})` cancels quietly and keeps the
 output empty even if network, snapshot collection or typesetting later finishes.

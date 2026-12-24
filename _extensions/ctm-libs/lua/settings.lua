@@ -1,5 +1,5 @@
 -- CTM settings, key by key (F-79): every CTM section (ai-feedback,
--- ctm-assessment, math-exercise, py-exercise, pyodide, stack) is read by read-settings.ts
+-- ctm-assessment, math-exercise, py-exercise, choice-exercise, pyodide, stack) is read by read-settings.ts
 -- from _quarto.yml, the profiles, _quarto.yml.local, the _metadata.yml files
 -- and the page, plus Quarto's merged metadata, so a page that sets one key of
 -- a section keeps the project's other keys.
@@ -276,12 +276,14 @@ return function(ctm)
 
   -- The keys every component section takes besides its own (read-settings.ts: SHARED_KEYS).
   local SHARED_KEYS = {"stop-after", "lang", "save"}
+  -- A choice question is checked at once, so there is nothing to stop.
+  local INSTANT = {["choice-exercise"] = true}
   -- The sections whose unknown keys read-settings.ts reports itself.
   local CHECKED = {["ai-feedback"] = true, ["ctm-assessment"] = true, ["math-exercise"] = true}
   local reported = {}
 
-  -- ctm.settings.declare(section, keys): the component that owns `section` (py-exercise, stack or
-  -- pyodide) names the keys it reads there, besides the shared ones. Every other key written under that
+  -- ctm.settings.declare(section, keys): the component that owns `section` (py-exercise,
+  -- choice-exercise, stack or pyodide) names the keys it reads there, besides the shared ones. Every other key written under that
   -- section, at any level, warns once that it is ignored, so a misspelt option stops a strict build.
   -- Nothing is checked in a section whose component declares nothing. Returns the unknown keys, sorted.
   function M.declare(section, keys)
@@ -301,7 +303,7 @@ return function(ctm)
     for _, list in ipairs({SHARED_KEYS, keys}) do
       for _, key in ipairs(list) do
         key = tostring(key)
-        if not isKnown[key] then isKnown[key] = true; known[#known + 1] = key end
+        if not isKnown[key] and not (INSTANT[section] and key == "stop-after") then isKnown[key] = true; known[#known + 1] = key end
       end
     end
     local written = read().keys
