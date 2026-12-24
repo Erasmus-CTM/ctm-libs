@@ -36,8 +36,9 @@ const own = 'https://example.org/mathjax@3.1.0/es5/tex-chtml.js?a=1&b=2';
 for (const [name, method, expected] of [
   ['by default', '', pinned],
   ['with html-math-method: mathjax', '    html-math-method: mathjax\n', pinned],
-  ['with a MathJax 2 address, which only the plugin of reveal.js can start', address('https://cdn.jsdelivr.net/npm/mathjax@2.7.5/MathJax.js'), pinned],
-  ['with a MathJax 2 on the course\'s own server', address('https://example.org/libs/MathJax.js?config=TeX-AMS'), pinned],
+  ['with a MathJax 2 address without a configuration, which only the plugin of reveal.js can start', address('https://cdn.jsdelivr.net/npm/mathjax@2.7.5/MathJax.js'), pinned],
+  ['with such an address on the course\'s own server', address('https://example.org/libs/MathJax.js'), pinned],
+  ['with a MathJax 2 that starts by itself', address('https://example.org/mathjax/2.7.9/MathJax.js?config=TeX-AMS'), 'https://example.org/mathjax/2.7.9/MathJax.js?config=TeX-AMS'],
   ['with the course\'s own address', address(own), own],
 ]) {
   test('a deck loads one MathJax ' + name, {skip: !C.hasQuarto}, () => {
@@ -54,14 +55,17 @@ test('a deck with local files loads the local MathJax, also when the course name
   assert.match(deck.mathjax[0], /^(?!https?:).*_ctm-assets\/.*\/es5\/tex-chtml-full\.js$/);
   assert.doesNotMatch(deck.log, /need the network/);
 });
-test('an embedded deck with local files says that its formulas need the network', {skip: !C.hasQuarto}, () => {
-  const embedded = '    embed-resources: true\n', warning = /formulas on this deck need the network/;
-  const deck = render('revealjs', '', true, embedded);
-  assert.match(deck.log, warning);
-  // When Quarto loads the pinned MathJax here as well, the warning can go.
-  assert.match(deck.html, /mathjax@2\.\d/);
-  assert.doesNotMatch(render('html', '', true, embedded).log, warning);
-});
+for (const format of ['revealjs', 'html']) {
+  test('an embedded file with local assets says that its formulas need the network: ' + format, {skip: !C.hasQuarto}, () => {
+    const embedded = '    embed-resources: true\n', warning = /formulas in this file need the network/, web = /https:\/\/[^"' ]*mathjax@\d/;
+    const file = render(format, '', true, embedded);
+    assert.match(file.log, warning);
+    assert.match(file.html, web, 'when Quarto carries MathJax in the file, the warning can go');
+    const whole = render(format, '', true, embedded + '    self-contained-math: true\n');
+    assert.doesNotMatch(whole.log, warning);
+    assert.doesNotMatch(render(format, '', false, embedded).log, warning, 'without assets: local nobody expects otherwise');
+  });
+}
 test('a deck with KaTeX loads KaTeX and no MathJax', {skip: !C.hasQuarto}, () => {
   const deck = render('revealjs', '    html-math-method: katex\n');
   assert.equal(deck.katex.length, 1);
