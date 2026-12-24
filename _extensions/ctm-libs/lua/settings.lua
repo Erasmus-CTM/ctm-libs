@@ -22,7 +22,7 @@ return function(ctm)
 
   -- pyodide: pyodide-interaktiv's options (step 3); it reads them on HTML
   -- pages only, and `meta.pyodide` as before in other formats.
-  M.SECTIONS = {"ai-feedback", "ctm-assessment", "math-exercise", "py-exercise", "pyodide", "stack"}
+  M.SECTIONS = {"ai-feedback", "ctm-assessment", "math-exercise", "py-exercise", "choice-exercise", "pyodide", "stack"}
   local EMPTY_POLICIES = '{"layers":[],"pageLayers":[]}'
 
   local pageMeta = nil
@@ -291,7 +291,7 @@ return function(ctm)
       for _, name in ipairs(M.SECTIONS) do if name == section then allowed = true end end
     end
     if not allowed then
-      ctm.fail("ctm-libs: ctm.settings.declare takes the section py-exercise, stack or pyodide (found "
+      ctm.fail("ctm-libs: ctm.settings.declare takes the section py-exercise, choice-exercise, stack or pyodide (found "
         .. tostring(section) .. "); ctm-libs checks the keys of ai-feedback, ctm-assessment and math-exercise itself.")
     end
     if type(keys) ~= "table" then

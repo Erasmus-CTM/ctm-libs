@@ -123,7 +123,9 @@ end
 -- ctm.assets.origins, the math-exercise texts hintEulerE, hintMissingTimes
 -- and resForbiddenCall, and the py-exercise texts msgCheckValue, msgCheckNone
 -- and msgCheckShape.
-local ctm = {dir = dir, version = manifestVersion(dir), api = 5}
+-- 6: the settings section, catalogue and feedback policy of choice-exercise,
+-- which counts in quizzes and progress.
+local ctm = {dir = dir, version = manifestVersion(dir), api = 6}
 ctm.fail = fail
 
 -- Absolute path of a file of this installation.

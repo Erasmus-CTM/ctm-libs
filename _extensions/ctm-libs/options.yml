@@ -10,7 +10,7 @@ options:
   - key: stop-after
     where: settings
     section: ctm-assessment
-    also-in: [math-exercise, py-exercise, stack, pyodide]
+    also-in: [math-exercise, py-exercise, choice-exercise, stack, pyodide]
     type: number
     default: 20
     description: Seconds a check may run before students get a Stop button.
@@ -18,14 +18,14 @@ options:
   - key: lang
     where: settings
     section: ctm-assessment
-    also-in: [math-exercise, py-exercise, stack, pyodide]
+    also-in: [math-exercise, py-exercise, choice-exercise, stack, pyodide]
     type: string
     description: Language of buttons and messages, such as en, de or nb. Without it, the page's language is used. A form such as de-CH uses de, nn uses nb where Nynorsk is missing, and other languages without a translation use English.
     example: "lang: nb"
   - key: save
     where: settings
     section: ctm-assessment
-    also-in: [math-exercise, py-exercise, stack, pyodide]
+    also-in: [math-exercise, py-exercise, choice-exercise, stack, pyodide]
     type: choice
     values: [answers, none]
     default: answers

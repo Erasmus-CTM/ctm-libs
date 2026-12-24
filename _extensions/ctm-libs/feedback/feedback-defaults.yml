@@ -19,6 +19,29 @@ ai-feedback:
     py-exercise:
       base-prompt: Respect the assignment and its restrictions. Use supplied checker evidence only; do not
         claim untested code has passed.
+    choice-exercise:
+      max-words: 120
+      base-prompt: >-
+        The student answered a question by choosing from given options, and may have written why.
+        The options are part of the task. Judge the reason separately from the choice: a right choice can rest on
+        a wrong reason, and a wrong choice on a small slip. Start from the student's own words when there are any.
+        Unless the current hint level permits a full solution or the page has marked the answer as correct, never say
+        or imply which option is correct, never comment on an option the student did not choose, never rank, compare or
+        eliminate options, and never say how many options are correct or remain. The student has already seen the page's
+        verdict and any author note in the evidence, so do not repeat them. If the student writes that they guessed,
+        help them start on the question without looking at the options. The options appear in a different order for each
+        student and have no letters or numbers, so quote a few words of an option to refer to it. Never mention
+        evidence, statuses or scores. Address the student directly in a warm, encouraging tone. Preserve every given,
+        sign, unit and notation of the task exactly, and wrap all mathematics in LaTeX delimiters.
+      steps:
+      - step-prompt: Ask exactly one question, in one or two sentences, about the student's reason or, without a reason,
+          about the idea behind the choice. Do not name an error.
+      - step-prompt: Name the idea that makes the chosen answer tempting and the point where it needs another look.
+          Do not say what is correct instead.
+      - step-prompt: Describe one test, example or definition the student can apply to any option. Do not carry it out.
+      - step-prompt: Say which answer is correct and why, then explain in one line each what is wrong with the other options.
+        allow-full-solution: true
+        max-words: 200
     math-exercise:
       max-words: 120
       base-prompt: 'Use field and exercise assessments only as private evidence for choosing the feedback.
