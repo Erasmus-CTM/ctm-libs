@@ -59,13 +59,13 @@ test('the shipped instructions fit an unchecked, a right and a wrong answer', ()
   assert.match(base, /Do not repeat the page's verdict, or a note or explanation the student has seen/);
   assert.match(steps[0], /exactly one question/);
   assert.match(steps[0], /Do not name an error/);
-  assert.match(steps[1], /marked the answer as correct, confirm it/);
+  assert.match(steps[1], /marked the answer as correct, complete or strengthen/);
   assert.match(steps[1], /has not been checked yet, name the idea that decides the question/);
   assert.match(steps[1], /without saying which choices are right or wrong/);
   assert.match(steps[1], /tempting .*but not what is correct instead\.$/);
   assert.match(steps[2], /marked the answer as correct, ask one new question/);
   assert.match(steps[2], /the student can apply to any option\. Do not carry it out\.$/);
-  assert.match(steps[3], /^Say which answer is correct and why/);
+  assert.match(steps[3], /Otherwise say which answer is correct and why/);
 });
 
 test('a course selects its own policy for choice questions alone, or for one question', () => {

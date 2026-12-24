@@ -187,6 +187,14 @@ return function(ctm)
     if used.jsxgraph then M.requireOnline("jsxgraph") end
     if used.stack then M.requireOnline("stack") end
   end
+  -- One file with everything in it. The page's metadata does not say so; Quarto's record of the render does.
+  local function embedded()
+    local file = io.open(os.getenv("QUARTO_EXECUTE_INFO") or "", "r")
+    if not file then return false end
+    local info = file:read("a")
+    file:close()
+    return (info:match('"embed%-resources":%s*true') or info:match('"self%-contained":%s*true')) ~= nil
+  end
   function M.prepare(meta)
     if not quarto.doc.is_format("html") then return meta end
     M.use()
@@ -222,10 +230,15 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>]]):format(css, js))})
     end
     local slides = quarto.format.isRevealJsOutput()
-    local default = url == "" or url:find("mathjax@3/", 1, true) or (slides and url:lower():find("mathjax[@/]2"))
+    -- MathJax 2, by its version or by the name of its file, only starts through the plugin of reveal.js.
+    local old = slides and (url:lower():find("mathjax[@/]2") or url:lower():find("/mathjax%.js"))
+    local default = url == "" or url:find("mathjax@3/", 1, true) or old
     if method == "mathjax" and (M.mode() == "local" or default or slides) then
       local source = (M.mode() == "local" or default) and M.url("mathjax3", "es5/tex-chtml-full.js") or url
       local loader = '<script src="' .. source:gsub("&", "&amp;"):gsub('"', "&quot;") .. '" id="MathJax-script" async type="text/javascript"></script>'
+      if slides and M.mode() == "local" and embedded() then
+        quarto.log.warning("ctm-libs: formulas on this deck need the network. With embed-resources, Quarto loads its own MathJax from the web on slides.")
+      end
       -- Formulas change the height of a slide, so reveal.js places its content again.
       if slides then
         loader = loader .. '\n<script>window.addEventListener("load", function () {\n'

@@ -276,3 +276,5 @@ button.ctm-version-switch:focus-visible { outline: 3px solid currentColor; outli
     min-block-size: 44px;
   }
 }
+/* An exercise is often taller than a slide. The slide then scrolls, so that the buttons can be reached. */
+.reveal .slides section:not(.stack):has([data-ctm-component]) { max-height: 100%; overflow-y: auto; }

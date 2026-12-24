@@ -144,6 +144,8 @@ local function excluded(b, retainActivity)
   local style = (attrs.style or ""):lower()
   if style:match("display%s*:%s*none") or style:match("visibility%s*:%s*hidden") then return true end
   for _, class in ipairs(b.classes or {}) do
+    -- A teacher's own notes on a slide, which can hold the answer.
+    if class == "notes" and quarto.format.isRevealJsOutput() then return true end
     if (class == "ai-feedback" and not retainActivity) or class == "ai-feedback-activity" or class == "feedback-criteria" or class == "feedback-starter" or class == "example-author-notes" or class == "ai-feedback-ignore" or class == "hidden" or class:match("^cell%-output") then return true end
   end
   return false

@@ -12,7 +12,7 @@ const runtime = fs.readFileSync(path.join(C.library, 'runtime/pyodide-runtime.js
 const versions = {...Object.fromEntries(Object.entries(table.assets).map(([name, asset]) => [name, asset.version])),
   pyodide: runtime.match(/var indexURL = '[^']+\/v([^/]+)\/full\/';/)[1]};
 
-function render(format, method = '', local = false) {
+function render(format, method = '', local = false, options = '') {
   const dir = C.tempdir('ctm-slides-math-');
   try {
     C.install(dir);
@@ -20,14 +20,14 @@ function render(format, method = '', local = false) {
       '_quarto.yml': 'project:\n  type: default\n  resources: ["_ctm-assets/**"]\nfilters: [ctm-libs]\nai-feedback:\n  enabled: false\n'
         + (local ? 'format:\n  html:\n    theme: [default, offline.scss]\nctm-assessment:\n  assets: local\n' : ''),
       ...(local ? {'offline.scss': '/*-- scss:defaults --*/\n$web-font-path: false;\n', '_ctm-assets/manifest.json': JSON.stringify({v: 1, versions, files: {}})} : {}),
-      'deck.qmd': '---\ntitle: Formulas\nformat:\n  ' + format + ':\n    theme: default\n' + method
+      'deck.qmd': '---\ntitle: Formulas\nformat:\n  ' + format + ':\n    theme: default\n' + options + method
         + '---\n\n## One\n\nInline $x^2+1$.\n\n$$\\int_0^1 x\\,dx$$\n'
     });
     const result = C.render(dir, ['deck.qmd'], {CTM_COMPONENT_DEV: '1'});
     assert.equal(result.status, 0, result.stdout + result.stderr);
     const html = C.html(dir, 'deck.qmd'), doc = new JSDOM(html).window.document;
     const sources = [...doc.querySelectorAll('script[src]')].map(script => script.getAttribute('src'));
-    return {html, formulas: doc.querySelectorAll('span.math').length, mathjax: sources.filter(source => /mathjax[@/]/i.test(source)), katex: sources.filter(source => /katex/i.test(source))};
+    return {html, log: result.stdout + result.stderr, formulas: doc.querySelectorAll('span.math').length, mathjax: sources.filter(source => /mathjax[@/]/i.test(source)), katex: sources.filter(source => /katex/i.test(source))};
   } finally { fs.rmSync(dir, {recursive: true, force: true}); }
 }
 const address = url => '    html-math-method:\n      method: mathjax\n      url: "' + url + '"\n';
@@ -37,6 +37,7 @@ for (const [name, method, expected] of [
   ['by default', '', pinned],
   ['with html-math-method: mathjax', '    html-math-method: mathjax\n', pinned],
   ['with a MathJax 2 address, which only the plugin of reveal.js can start', address('https://cdn.jsdelivr.net/npm/mathjax@2.7.5/MathJax.js'), pinned],
+  ['with a MathJax 2 on the course\'s own server', address('https://example.org/libs/MathJax.js?config=TeX-AMS'), pinned],
   ['with the course\'s own address', address(own), own],
 ]) {
   test('a deck loads one MathJax ' + name, {skip: !C.hasQuarto}, () => {
@@ -51,6 +52,15 @@ test('a deck with local files loads the local MathJax, also when the course name
   const deck = render('revealjs', address(own), true);
   assert.equal(deck.mathjax.length, 1);
   assert.match(deck.mathjax[0], /^(?!https?:).*_ctm-assets\/.*\/es5\/tex-chtml-full\.js$/);
+  assert.doesNotMatch(deck.log, /need the network/);
+});
+test('an embedded deck with local files says that its formulas need the network', {skip: !C.hasQuarto}, () => {
+  const embedded = '    embed-resources: true\n', warning = /formulas on this deck need the network/;
+  const deck = render('revealjs', '', true, embedded);
+  assert.match(deck.log, warning);
+  // When Quarto loads the pinned MathJax here as well, the warning can go.
+  assert.match(deck.html, /mathjax@2\.\d/);
+  assert.doesNotMatch(render('html', '', true, embedded).log, warning);
 });
 test('a deck with KaTeX loads KaTeX and no MathJax', {skip: !C.hasQuarto}, () => {
   const deck = render('revealjs', '    html-math-method: katex\n');

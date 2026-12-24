@@ -42,15 +42,16 @@ ai-feedback:
       - step-prompt: Ask exactly one question, in one or two sentences, about the student's reason or, without a reason,
           about the idea behind the choice. Do not name an error.
       - step-prompt: >-
-          If the page marked the answer as correct, confirm it and complete or strengthen the student's reason.
-          If the answer has not been checked yet, name the idea that decides the question and ask the student to hold
-          the choice against it. If several options can be right, name the property that every right option must have
-          and ask the student to test each option for it, chosen or not, without saying which choices are right or wrong.
-          Otherwise name the idea that makes the chosen answer tempting and the point where it needs another look,
+          If the page marked the answer as correct, complete or strengthen the student's reason, or without a reason say
+          in one sentence why the answer holds. Otherwise, if several options can be right, name the property that every
+          right option must have and ask the student to test each option for it, chosen or not, without saying which
+          choices are right or wrong. Otherwise, if the answer has not been checked yet, name the idea that decides the
+          question and ask the student to hold the choice against it. Otherwise name the idea that makes the chosen answer tempting and the point where it needs another look,
           but not what is correct instead.
       - step-prompt: If the page marked the answer as correct, ask one new question that the same idea decides.
           Otherwise describe one test, example or definition the student can apply to any option. Do not carry it out.
-      - step-prompt: Say which answer is correct and why, then explain in one line each what is wrong with the other options.
+      - step-prompt: If the page marked the answer as correct, add only what the notes and the explanation do not say.
+          Otherwise say which answer is correct and why, then explain in one line each what is wrong with the other options.
         allow-full-solution: true
         max-words: 200
         max-issues: 10

@@ -292,6 +292,8 @@ function checkStore(source, assert) {
   ok(newer.events.some(function(e){return e.type==='ctm:store-restore' && e.detail.outdated;}),'progress excludes historical grade');
   handle.flush({notify:false});
   ok(handle.restore().outdated,'flush cannot promote the old result');
+  handle.changed();handle.flush({notify:false,result:{status:'correct',score:1,at:'2026-01-02T03:04:05.000Z'}});
+  ok(!handle.restore().outdated && JSON.parse(newer.local[key]).result.grader==='second','a result that the page hands back belongs to the grader of the page');
   handle.result({status:'wrong',score:0});
   ok(!handle.restore().outdated && JSON.parse(newer.local[key]).result.grader==='second','recheck replaces revision');
   var legacy=revision('second'), picked={n:1,id:'same',hash:'original'};
@@ -311,5 +313,5 @@ function checkStore(source, assert) {
 }
 test('shared store contracts and durable quota recovery',()=>{
  const source=['ctm-layout.js','ctm-store.js'].map(name=>fs.readFileSync(path.join(__dirname,'../_extensions/ctm-libs/ui',name),'utf8')).join('\n');
- assert.equal(checkStore(source,assert.ok),102);
+ assert.equal(checkStore(source,assert.ok),103);
 });

@@ -89,6 +89,22 @@ test('explicit references leave out other notes’ headings and ignored definiti
   } finally { fs.rmSync(dir, {recursive: true, force: true}); }
 });
 
+test('speaker notes on a slide stay out of feedback', {skip}, () => {
+  const dir = C.tempdir('ctm-context-notes-');
+  try {
+    C.installPackage(dir); C.install(dir); C.installProbe(dir);
+    const text = '\n---\n\n## Matrices\n\nLesson line.\n\n::: {.notes}\nThe answer is 42.\n:::\n\n::: {.ai-feedback #automatic}\nExplain.\n:::\n\n' + cells;
+    C.write(dir, {'deck.qmd': '---\ntitle: t\nformat: revealjs\nfilters: [ctm-libs, probe]' + text, 'page.qmd': '---\ntitle: t\nfilters: [ctm-libs, probe]' + text});
+    for (const [file, expected] of [['deck.qmd', /Lesson line\.$/], ['page.qmd', /Lesson line\.\nThe answer is 42\.$/]]) {
+      const r = C.render(dir, [file]);
+      assert.equal(r.status, 0, r.stderr);
+      const html = C.html(dir, file);
+      assert.match(activities(html).automatic.context, expected, file);
+      assert.ok(html.includes('The answer is 42.'), 'the notes stay in ' + file);
+    }
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+});
+
 test('explicit context: context blocks are left out of the section prose, which is kept', {skip}, () => {
   const dir = C.tempdir('ctm-context-');
   try {
