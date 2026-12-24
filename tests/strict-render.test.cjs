@@ -130,7 +130,7 @@ test('choice-exercise: a misspelt key warns with the known keys, and strict: tru
 }, dir => {
   let r = C.render(dir);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stderr, /choice-exercise: unknown option shufle \(_quarto\.yml\) is ignored\. Known options: stop-after, lang, save, feedback, shuffle, partial-credit, reason\./);
+  assert.match(r.stderr, /choice-exercise: unknown option shufle \(_quarto\.yml\) is ignored\. Known options: lang, save, feedback, shuffle, partial-credit, reason\./);
   assert.doesNotMatch(r.stderr, /unknown option reason\b/);
   assert.deepEqual(C.probes(C.html(dir, 'page.qmd'))['unknown-choice-exercise'], ['shufle']);
   fs.rmSync(dir + '/page.html');
@@ -140,6 +140,27 @@ test('choice-exercise: a misspelt key warns with the known keys, and strict: tru
   assert.match(r.stderr, /gave 1 warning:/);
   assert.match(r.stderr, /- choice-exercise: unknown option shufle \(_quarto\.yml\) is ignored/);
   assert.equal(fs.existsSync(dir + '/page.html'), false, 'no page is written');
+}));
+
+// A choice is checked at once, so there is no check to stop.
+test('stop-after is no key of choice-exercise, but the course may set it for the other components', {skip}, () => withComponent({
+  '_quarto.yml': componentProject('choice-exercise:\n  stop-after: 5\npy-exercise:\n  stop-after: 5\nctm-assessment:\n  stop-after: 9\n'),
+  'page.qmd': page('') + declare('choice-exercise', CHOICE_KEYS) + declare('py-exercise', ['feedback']),
+}, dir => {
+  let r = C.render(dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /choice-exercise: unknown option stop-after \(_quarto\.yml\) is ignored\. Known options: lang, save, feedback, shuffle, partial-credit, reason\./);
+  assert.equal(r.stderr.match(/unknown option/g).length, 1);
+  const p = C.probes(C.html(dir, 'page.qmd'));
+  assert.deepEqual([p['unknown-choice-exercise'], p['unknown-py-exercise']], [['stop-after'], []]);
+  fs.appendFileSync(dir + '/_quarto.yml', '  strict: true\n');
+  r = C.render(dir);
+  assert.notEqual(r.status, 0, 'the render must fail');
+  assert.match(r.stderr, /gave 1 warning:/);
+  // Without the key in its own section, the course's value gives no warning.
+  C.write(dir, {'_quarto.yml': componentProject('py-exercise:\n  stop-after: 5\nctm-assessment:\n  stop-after: 9\n  strict: true\n')});
+  r = C.render(dir);
+  assert.equal(r.status, 0, r.stderr);
 }));
 
 test('a section whose component declares nothing is not checked, also under strict', {skip}, () => withComponent({
@@ -153,7 +174,7 @@ test('a section whose component declares nothing is not checked, also under stri
 
 test('shared keys are known in every component section; each section is checked against its own list', {skip}, () => withComponent({
   '_quarto.yml': componentProject('ctm-assessment:\n  strict: true\npy-exercise:\n  lang: en\n  save: none\n  stop-after: 5\n  feedback: true\n'
-    + 'choice-exercise:\n  lang: nn\n  save: none\n  stop-after: 5\n  shuffle: keep-last\n  partial-credit: true\n'
+    + 'choice-exercise:\n  lang: nn\n  save: none\n  shuffle: keep-last\n  partial-credit: true\n'
     + 'stack:\n  cas: sympy\n  validation: button\n'),
   'page.qmd': page('py-exercise:\n  submission-key: course\n')
     + declare('py-exercise', ['feedback', 'forbidden-imports', 'forbidden-keywords', 'show-test-hints', 'submission', 'submission-key'])

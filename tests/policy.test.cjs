@@ -9,7 +9,9 @@ const config=(defaults={},integrations={})=>{
 };
 test('shipped policies preserve review modes, four math and choice steps and three Python hints',()=>{
   for(const [name,count] of [['plain-text',0],['py-exercise',0],['math-exercise',4],['stack',4],['choice-exercise',4],['pyodide-interaktiv',3]]){
-    const p=F.resolvePolicy(name,'nb',{},config());assert.equal(p.steps.length,count);assert.equal(p.language,'nb');assert.equal(p['reset-on-run'],true);
+    const p=F.resolvePolicy(name,'nb',{},config());assert.equal(p.steps.length,count);assert.equal(p.language,'nb');
+    // A choice is checked in a moment, so there a new check does not start the hints again.
+    assert.equal(p['reset-on-run'],name!=='choice-exercise',name);
   }
   const p=F.resolvePolicy('math-exercise','de',{},config());assert.equal(p['max-words'],120);assert.equal(p.steps[3]['allow-full-solution'],true);
 });

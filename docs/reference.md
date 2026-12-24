@@ -58,7 +58,8 @@ Checks at render time:
   `choice-exercise`, `stack` and `pyodide` options warn too, once the
   component lists the keys it reads ([`ctm.settings.declare`](api.md#ctmsettings)); a component
   version that does not list them gives no such warning.
-  `stop-after`, `lang` and `save` are shared (a component's own spelling wins);
+  `stop-after`, `lang` and `save` are shared (a component's own spelling wins),
+  but `stop-after` under `choice-exercise` counts as unknown;
   `tab-links`, `modes` and `markdown-lint` are `ctm-assessment`'s own and
   take `true` or `false` (another value stops the render).
 - `mode`, `storage` and `base-url` values that cannot be used warn and fall
@@ -464,7 +465,8 @@ instructions. Step limits and permissions override the policy for that step.
 
 Successful feedback advances one step; the last repeats. Failed, cancelled or
 stale requests consume no step. Run/Check resets by default; select a policy
-with `reset-on-run: false` to preserve progression. Changing the effective policy
+with `reset-on-run: false` to preserve progression. Only the shipped policy of
+multiple choice questions has it already. Changing the effective policy
 resets saved progress. See the [complete policy guide](feedback-policies.md)
 for inheritance, explicit scopes and targeted exercise overrides.
 

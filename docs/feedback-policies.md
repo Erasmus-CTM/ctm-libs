@@ -137,7 +137,7 @@ Text activities use their explicit Div ID. Code activities use `#| label:`.
 | `max-words` | Integer 20–2000 |
 | `max-issues` | Integer 1–20 |
 | `allow-full-solution` | Boolean permission for a full solution; defaults false |
-| `reset-on-run` | Whether Run/Check restarts progression; defaults true |
+| `reset-on-run` | Whether Run/Check restarts progression; defaults true, and false for `choice-exercise` |
 | `steps` | Complete sequence, maximum 20 steps; empty selects review mode |
 
 Omitted values inherit. Scalars replace. Supplying `steps` replaces the whole
@@ -175,9 +175,15 @@ The shipped policy of `choice-exercise` has four steps:
 | 4 | says which answer is correct and why, and what is wrong with the others | 200 |
 
 **Check** does not take the student back to step 1 (`reset-on-run: false`),
-because a question with four options is soon guessed. The step with the
-solution comes only after a hint about the same answer: a student who picks
-another option after the third hint gets a third hint about that option first.
+because a question with four options is soon guessed. With `reset-on-run: true`
+in the course's own policy, the hints start again when a new answer is checked.
+
+The step with the solution comes only after feedback about the same answer: a
+student who picks another option after the third hint first gets a third hint
+about that option. The first request after a reload does not give the solution
+either. Neither limit holds once the page has marked the answer as correct.
+The fourth step may make 10 points instead of 3 (`max-issues`), so that it can
+say something about every option.
 
 Only the fourth step has `allow-full-solution: true`. The request contains the
 right answers, all the author's notes and the explanation only when the
@@ -192,8 +198,9 @@ A selected policy with its own `base-prompt` replaces the shipped base
 instructions, as for every integration. Some rules stay in every request. While
 the request may not give the solution, the reply does not say or imply which
 options are correct, and it does not single out an option that the student did
-not choose. Before a check, it does not say or imply whether the answer is
-right. After a right answer, it does not suggest that the choice is wrong.
+not choose. If the answer has not been checked yet, it does not say or imply
+whether it is right either. After a right answer, the reply never suggests that
+the choice is wrong.
 
 ## Migration and maintenance
 

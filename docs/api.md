@@ -60,7 +60,7 @@ function. `tests/api-level.test.cjs` checks that the last row is `ctm.api`.
 | 3 | [Saved answers](store.md): `ctm.ui.exercise`, `ctm.progress`, `CTMStore`, the page's manifest, progress and shared copy | CTM Assessment 0.13.0 |
 | 4 | [`ctm.python`](#ctmpython), the page's Python packages; also what came after CTM Assessment 0.13.0 while the level was 3: the `stack` settings section and the `ctm-stack` catalogue, [`ctm.assets`](#ctmassets), [`ctm.layout`](layout-lifecycle.md), [`ctm.variants`](student-variants.md), [`ctm.matrix`](step6-matrix-labels.md), [`ctm.parsons`](parsons-input.md) and [`ctm.equiv`](equiv-input.md) with their catalogues | after CTM Assessment 0.13.0 (changelog: "The page's Python packages load while the page starts") |
 | 5 | [`ctm.settings.declare`](#ctmsettings): a component names its own settings keys and the others warn; [`AIFeedback.errorText`](#prompt-and-transport); [`CTMWorker.start`](#ctmworker)'s `signal`; [`CTMCheckersStack.blobURL`](#the-stack-engine-on-the-page-ctmcheckersstack) and `fileURL`, with `MathExerciseRuntime.whenCheckers()`; [`ctm.assets.origins`](#ctmassets); the `math-exercise` texts `hintEulerE`, `hintMissingTimes` and `resForbiddenCall`; the `py-exercise` texts `msgCheckValue`, `msgCheckNone` and `msgCheckShape` | after CTM Assessment 0.13.0 (changelog: "Unknown keys under `py-exercise:`, `stack:` and `pyodide:` can warn") |
-| 6 | Multiple choice questions (choice-exercise): the `choice-exercise` settings section with [`ctm.settings.declare`](#ctmsettings), the `choice-exercise` catalogue (English, German, Bokmål and Nynorsk), the [feedback policy](feedback-policies.md) `choice-exercise`, and a place in quizzes and in [progress](store.md) | after CTM Assessment 0.13.0 (changelog: "ctm-libs supports multiple choice questions") |
+| 6 | Multiple choice questions (choice-exercise): the `choice-exercise` settings section with [`ctm.settings.declare`](#ctmsettings), the `choice-exercise` catalogue (English, German, Bokmål and Nynorsk), the [feedback policy](feedback-policies.md) `choice-exercise`, `maxHintLevel` and `afterFeedback` of [`AIFeedback.attach`](#ui-adapter), and a place in quizzes and in [progress](store.md) | after CTM Assessment 0.13.0 (changelog: "ctm-libs supports multiple choice questions") |
 
 Smaller additions inside a level (an option of a function, a text of a
 catalogue) are named in the [changelog](../CHANGELOG.md); a component that
@@ -131,8 +131,9 @@ ctm.settings.declare("py-exercise", {"feedback", "forbidden-imports", "forbidden
 ```
 
 `keys` are the section's own keys, usually the `where: settings` keys of the
-component's `options.yml` for that section; `stop-after`, `lang` and `save`
-are always known. Every other key written under the section, at any level or
+component's `options.yml` for that section. `lang` and `save` are always
+known, and so is `stop-after`, except under `choice-exercise`: its questions
+are checked at once. Every other key written under the section, at any level or
 in the merged metadata, then warns once:
 `py-exercise: unknown option feedbak (_quarto.yml) is ignored. Known options: stop-after, lang, save, feedback, ...`.
 Under `ctm-assessment: strict: true` that warning stops the render, like
@@ -1077,10 +1078,21 @@ adapter.dispose();
 
 `getRequest` may be asynchronous and must only collect a snapshot. It must not
 execute learner code or have other side effects: it is called again to detect
-edits during a pending request. The adapter increments hint state only after
+edits during a pending request. The adapter changes hint state only after
 a successful, current response (or copy prompt) is displayed. Hint state is
 scoped to page path and activity ID in session storage. Review mode never
-escalates. The adapter returns `request()`, `reset()`, `cancel()` and `dispose()` methods.
+escalates.
+
+`afterFeedback()` runs at that point too, for a reply and for a request to
+copy. It does not run after an error, a cancelled request or an answer that
+changed in the meantime, nor after a correction.
+
+A browser takes the keyboard focus from the button while a request is pending.
+The adapter gives it back afterwards, also after an error, unless the student
+has moved on to something else on the page. The request to copy is a
+scrolling box that the Tab key reaches.
+
+The adapter returns `request()`, `reset()`, `cancel()` and `dispose()` methods.
 
 Institutions can set `ai-feedback: base-url:` and `model:` in project YAML.
 These are defaults for the settings form; personal keys are never read from
@@ -1192,8 +1204,11 @@ adapter compares the complete request, including feedback policy, before
 rendering; cancellation during either asynchronous collection prevents success.
 
 `maxHintLevel()` (interface level 6) holds the sequence back: a request takes the
-next step only up to the level it returns. choice-exercise uses it so that the
-step with the full solution follows a hint about the same answer.
+next step only up to the level it returns, also when the stored counter is
+already higher, as after a reload. The sequence then goes on from that level. A
+level below 1 counts as 1, and `undefined` or `null` sets no limit.
+choice-exercise uses it with `afterFeedback`, so that the step with the full
+solution follows a hint about the same answer.
 
 Since 0.3.0, `handle.cancel({clearOutput: true})` cancels quietly and keeps the
 output empty even if network, snapshot collection or typesetting later finishes.
@@ -1207,8 +1222,9 @@ Use `attach({integration: 'math-exercise', ...})` (or `plain-text`, `py-exercise
 supplies task, responses, domain criteria, evidence and its default explanation
 language. `getRequest` no longer needs to choose a hint level or permission.
 
-`handle.reset('run')` quietly cancels pending feedback and resets the counter when
-`reset-on-run` is true. Call it at the start of Run/Check. `handle.reset()` always
+`handle.reset('run')` quietly cancels pending feedback, empties the panel and
+resets the counter when `reset-on-run` is true, as in every shipped policy but
+that of `choice-exercise`. Call it at the start of Run/Check. `handle.reset()` always
 restarts the sequence; call it on explicit Reset/new pool task. Edits should use
 `cancel({clearOutput: true})` and invalidate evidence without resetting progression.
 
