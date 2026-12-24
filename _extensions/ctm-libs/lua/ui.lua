@@ -348,7 +348,11 @@ return function(ctm)
       end
       return {}
     end})
-    if block and not placed then doc.blocks:insert(1, block) end
+    if block and not placed then
+      -- In a deck, content above the first heading is a slide of its own: the switch goes below that heading.
+      local first = doc.blocks[1]
+      doc.blocks:insert(quarto.format.isRevealJsOutput() and first and first.t == "Header" and 2 or 1, block)
+    end
     if ctm.settings.bool("ctm-assessment", "markdown-lint", {default = false}) and html() then lint(doc.meta) end
     if quarto.doc.is_format("html") then
       local scripts = quarto.doc.is_format("html:js")

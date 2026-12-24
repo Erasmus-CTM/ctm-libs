@@ -530,6 +530,8 @@
       savedHere && !entries.some(function (entry) { return entry.timer; }) ? text('savedLocal', 'Saved in this browser') : text('savingLocal', 'Saving in this browser');
   }
   function start() {
+    var holder = document.querySelector('template.ctm-save-holder');
+    if (holder) holder.replaceWith(holder.content);
     configure(); cleanup(); updateBar();
     var status = document.querySelector('.ctm-save-status'), keys = Object.keys(messages);
     if (status && keys.length) status.textContent = messages[keys[keys.length - 1]];

@@ -144,7 +144,7 @@ the settings and before AI feedback's preparation (`lua/ui.lua`).
 | `::: {.reading-step title="Gå i dybden: …"}` … `:::` | `<details class="ctm-reveal reading-step">`, closed; follows the switch |
 | `::: {.hint}`, `::: {.solution}` | `<details class="ctm-reveal hint">`, `… solution">`, closed |
 | `::: {.details title="…"}` | `<details class="ctm-reveal details">`, closed |
-| `::: {.modes}` + `:::` | where the switch goes (else at the top of a page with reading steps) |
+| `::: {.modes}` + `:::` | where the switch goes (else at the top of a page with reading steps; in a reveal.js deck, below its first heading) |
 | `::: {.embed src="…" title="…" height="920px"}` + `:::` | `<iframe class="ctm-embed" loading="lazy">`; `src` and `title` required, `height` a length (default 600px) |
 
 - **Reveals.** `<details>` and `<summary>` are raw tags around a
