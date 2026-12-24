@@ -88,8 +88,8 @@ ai-feedback:
 ```
 
 The `default` selection applies first, followed by the selected integration.
-Supported integration names are `plain-text`, `math-exercise`, `py-exercise` and
-`pyodide-interaktiv`. A map's common base instructions and its integration base
+Supported integration names are `plain-text`, `math-exercise`, `py-exercise`,
+`choice-exercise`, `stack` and `pyodide-interaktiv`. A map's common base instructions and its integration base
 instructions are both included; a scalar selection replaces the integration base.
 
 ## Inheritance and precedence
@@ -150,9 +150,9 @@ resolved base instructions, and only the current step's instructions. Replacing
 the step list does not replace the base prompt. Explicit text-activity
 `max-issues` attributes retain priority over policy limits.
 
-Shipped mathematics has four steps (question, concept, procedure, worked
-solution), Pyodide has three hints, and text/Python exercises start in review
-mode. The resulting step count is exactly the final list's length. Later
+Shipped mathematics and STACK have four steps (question, concept, procedure,
+worked solution), Pyodide has three hints, and text/Python exercises start in
+review mode. The resulting step count is exactly the final list's length. Later
 requests repeat the final step. A successful displayed reply or copy prompt
 advances progress; failed, cancelled or stale requests do not. Edits preserve
 progress. Explicit Reset always restarts it. Changed effective parent settings
@@ -162,6 +162,31 @@ The example policy disclosure shows selected scopes and parent chains plus the
 resolved step count, per-step limits/permissions and base instructions. The raw
 YAML below is the input definition, not a claim that every displayed policy is
 active.
+
+### Multiple choice questions
+
+The shipped policy of `choice-exercise` has four steps:
+
+| Step | What the reply does | Words |
+|---|---|---|
+| 1 | asks one question about the student's reason, or about the idea behind the choice | 120 |
+| 2 | names the idea that makes the chosen answer tempting, and the point to look at again | 120 |
+| 3 | describes a test, example or definition that the student can apply to any option | 120 |
+| 4 | says which answer is correct and why, and what is wrong with the others | 200 |
+
+Only the fourth step has `allow-full-solution: true`. The request contains the
+right answers, all the author's notes and the explanation only when the
+current step has this permission, or when the page has already marked the
+answer as correct. Before that it contains only the notes that the student has
+already seen, because in copy mode the student reads the whole request. A
+policy with `allow-full-solution: true` for all its steps sends the right
+answers with the first request. The right answers are also in the page source,
+whatever the policy, so use these questions for practice and not for exams.
+
+A selected policy with its own `base-prompt` replaces the shipped base
+instructions, as for every integration. Two rules stay in every request that
+may not give the solution: the reply does not say or imply which options are
+correct, and it does not comment on options that the student did not choose.
 
 ## Migration and maintenance
 

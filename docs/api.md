@@ -60,6 +60,7 @@ function. `tests/api-level.test.cjs` checks that the last row is `ctm.api`.
 | 3 | [Saved answers](store.md): `ctm.ui.exercise`, `ctm.progress`, `CTMStore`, the page's manifest, progress and shared copy | CTM Assessment 0.13.0 |
 | 4 | [`ctm.python`](#ctmpython), the page's Python packages; also what came after CTM Assessment 0.13.0 while the level was 3: the `stack` settings section and the `ctm-stack` catalogue, [`ctm.assets`](#ctmassets), [`ctm.layout`](layout-lifecycle.md), [`ctm.variants`](student-variants.md), [`ctm.matrix`](step6-matrix-labels.md), [`ctm.parsons`](parsons-input.md) and [`ctm.equiv`](equiv-input.md) with their catalogues | after CTM Assessment 0.13.0 (changelog: "The page's Python packages load while the page starts") |
 | 5 | [`ctm.settings.declare`](#ctmsettings): a component names its own settings keys and the others warn; [`AIFeedback.errorText`](#prompt-and-transport); [`CTMWorker.start`](#ctmworker)'s `signal`; [`CTMCheckersStack.blobURL`](#the-stack-engine-on-the-page-ctmcheckersstack) and `fileURL`, with `MathExerciseRuntime.whenCheckers()`; [`ctm.assets.origins`](#ctmassets); the `math-exercise` texts `hintEulerE`, `hintMissingTimes` and `resForbiddenCall`; the `py-exercise` texts `msgCheckValue`, `msgCheckNone` and `msgCheckShape` | after CTM Assessment 0.13.0 (changelog: "Unknown keys under `py-exercise:`, `stack:` and `pyodide:` can warn") |
+| 6 | Multiple choice questions (choice-exercise): the `choice-exercise` settings section with [`ctm.settings.declare`](#ctmsettings), the `choice-exercise` catalogue (English, German, Bokmål and Nynorsk), the [feedback policy](feedback-policies.md) `choice-exercise`, and a place in quizzes and in [progress](store.md) | after CTM Assessment 0.13.0 (changelog: "ctm-libs supports multiple choice questions") |
 
 Smaller additions inside a level (an option of a function, a text of a
 catalogue) are named in the [changelog](../CHANGELOG.md); a component that
@@ -85,7 +86,7 @@ formats); authoring errors stop the render with `ctm.fail(message)`.
 ### ctm.settings
 
 Every CTM section (`ai-feedback`, `ctm-assessment`, `math-exercise`,
-`py-exercise`, `pyodide`, `stack`) is read key by key from `_quarto.yml`, the active profiles
+`py-exercise`, `choice-exercise`, `pyodide`, `stack`) is read key by key from `_quarto.yml`, the active profiles
 (the first listed wins), `_quarto.yml.local`, the `_metadata.yml` files from
 the project root to the page and the page's front matter, plus Quarto's
 merged metadata ([precedence](reference.md#settings)). A page that sets one
@@ -121,8 +122,8 @@ its errors stop the render in one message.
 
 Unknown keys. ctm-libs knows the keys of `ai-feedback`, `ctm-assessment` and
 `math-exercise` and warns about any other key there. The components that own
-`py-exercise`, `stack` and `pyodide` name their keys themselves, once per
-page, after `ctm.settings.load(meta)`:
+`py-exercise`, `choice-exercise`, `stack` and `pyodide` name their keys
+themselves, once per page, after `ctm.settings.load(meta)`:
 
 ```lua
 ctm.settings.declare("py-exercise", {"feedback", "forbidden-imports", "forbidden-keywords",
@@ -141,7 +142,8 @@ quiet about options older projects still carry lists those keys too. Like
 the reader, the check runs on HTML pages only; in other formats the call
 returns an empty list. Another section name stops the render (ctm-libs
 checks `ai-feedback`, `ctm-assessment` and `math-exercise` itself). The call
-needs [interface level](#interface-levels) 5 (`{api = 5}`).
+needs [interface level](#interface-levels) 5 (`{api = 5}`), and level 6 for
+the section `choice-exercise`.
 
 ### ctm.locale
 
@@ -158,7 +160,7 @@ ctm.locale.normalize("nb-NO"), ctm.locale.chain("nn")         -- "nb"; {"nn", "n
 ```
 
 A component's language is its own option (`math-exercise: lang`,
-`py-exercise: lang`, `pyodide: lang` for `"pyodide-interaktiv"`;
+`py-exercise: lang`, `choice-exercise: lang`, `pyodide: lang` for `"pyodide-interaktiv"`;
 `ai-feedback: ui-language` for `"ai-feedback"`), then
 `ctm-assessment: lang`, then Quarto's `lang`, then `en`; then the first
 language of that tag's chain the namespace supports (`nb-NO` → nb, en;
@@ -1174,7 +1176,10 @@ An unavailable required translation source produces an error.
 
 Lua preserves LaTeX before rendering. The browser resolver also recognizes the
 legacy math metadata and supported MathJax/KaTeX source. UI controls, hidden
-content and previous feedback are excluded. Material roles belong to each
+content and previous feedback are excluded, and so are Python cells, STACK
+questions and, from interface level 6, multiple choice questions
+(`.choice-exercise-cell`): their options, notes and answers never become
+context for another exercise. Material roles belong to each
 reference, so the same tagged block may be context in one task and source in
 another.
 
@@ -1192,7 +1197,7 @@ Adapters use this for edits, Reset and execution invalidation. No-argument
 ### Explicit policies
 
 Use `attach({integration: 'math-exercise', ...})` (or `plain-text`, `py-exercise`,
-`pyodide-interaktiv`) to resolve shipped and local policies centrally. The adapter
+`choice-exercise`, `stack`, `pyodide-interaktiv`) to resolve shipped and local policies centrally. The adapter
 supplies task, responses, domain criteria, evidence and its default explanation
 language. `getRequest` no longer needs to choose a hint level or permission.
 

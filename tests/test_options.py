@@ -106,6 +106,16 @@ class Options(unittest.TestCase):
         self.assertIs(by_key[('ctm-assessment', 'tab-links')]['default'], True)
         self.assertIs(by_key[('ctm-assessment', 'markdown-lint')]['default'], False)
 
+    def test_the_shared_settings_are_listed_for_every_component_section(self):
+        # The sections of the components, as lua/settings.lua lists them: each takes stop-after, lang and save.
+        text = (EXTENSION / 'lua' / 'settings.lua').read_text(encoding='utf-8')
+        listed = re.findall(r'"([a-z-]+)"', re.search(r'M\.SECTIONS = \{(.*?)\}', text).group(1))
+        components = sorted(set(listed) - set(OWN_SECTIONS))
+        self.assertIn('choice-exercise', components)
+        by_key = {o['key']: o for o in self.data['options'] if o.get('section') == 'ctm-assessment'}
+        for key in ('stop-after', 'lang', 'save'):
+            self.assertEqual(sorted(by_key[key]['also-in']), components, key)
+
     def test_the_policy_selections_accept_a_name_or_a_mapping(self):
         # read-settings.ts takes a policy name or a mapping from component to policy name; a type of
         # `string` would tell authors that a mapping is wrong.
@@ -126,7 +136,7 @@ class ReferenceTable(unittest.TestCase):
 
     def test_the_table_is_found(self):
         # Guards the extraction: without rows every key would count as missing, without a row none would be checked.
-        for section in OWN_SECTIONS + ('math-exercise', 'py-exercise', 'stack', 'pyodide'):
+        for section in OWN_SECTIONS + ('math-exercise', 'py-exercise', 'choice-exercise', 'stack', 'pyodide'):
             self.assertIn(section, self.rows)
         self.assertIn('`storage-key`', self.rows['ctm-assessment'])
 

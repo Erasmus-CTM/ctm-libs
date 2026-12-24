@@ -24,13 +24,18 @@ test('mixed lesson context excludes STACK cards while preserving prose and each 
     + '<input value="typed answer"><div class="stack-result">Private grading evidence.</div>'
     + '<button>Check answer</button><script type="application/json">{"teacher":"hidden payload"}</script></section>'
     + '<div class="math-exercise-cell">Math task only.</div><div class="py-exercise-cell">Python task only.</div>'
+    + '<div class="choice-exercise-cell"><div class="choice-exercise-question">Choice question only.</div>'
+    + '<fieldset class="choice-exercise-options"><legend>Choose one answer</legend><div class="choice-exercise-option"><label><input type="radio" checked>'
+    + '<span class="choice-exercise-text">First option.</span></label><div class="choice-exercise-shown-note">Author note.</div></div></fieldset>'
+    + '<div class="choice-exercise-verdict" role="status">Not correct yet.</div><div class="choice-exercise-explained">Why it is so.</div></div>'
     + '<div class="qpyodide-interactive-area">Python code only.</div><p>After the exercises.</p></section>');
   try {
     const context = F.contextText(w.document.getElementById('lesson'));
     assert.equal(context, 'Before the exercises: \\(x^2\\).\nAfter the exercises.');
-    assert.doesNotMatch(context, /STACK|Private|Check answer|teacher|hidden payload|typed answer|Math task|Python task|Python code|rendered glyphs/);
+    assert.doesNotMatch(context, /STACK|Private|Check answer|teacher|hidden payload|typed answer|Math task|Python task|Choice question|Choose one|First option|Author note|Not correct|Why it is|Python code|rendered glyphs/);
     // A component explicitly reads its prompt, rather than the whole card.
     assert.equal(F.contextText(w.document.querySelector('.stack-prompt')), 'STACK task only.');
+    assert.equal(F.contextText(w.document.querySelector('.choice-exercise-question')), 'Choice question only.');
   } finally { w.close(); }
 });
 test('Markdown rendering never activates model HTML', () => {
@@ -226,10 +231,10 @@ for (const stage of ['network', 'snapshot', 'typeset']) test('quiet cancellation
   assert.equal(w.document.querySelector('button').disabled, false);
   handle.dispose(); w.close();
 });
-test('explicit context excludes live Python editors, output and feedback', () => {
-  const {F,w} = page('<div id="context" class="ai-feedback-context">Area <span data-ai-feedback-tex="r^2">math</span><div class="py-exercise-cell">HIDDEN_TEST</div><div class="qpyodide-interactive-area">OLD_CODE OLD_REPLY</div><div class="qpyodide-non-interactive-area">SETUP_OUTPUT</div></div>');
+test('explicit context excludes live Python editors, choice questions, output and feedback', () => {
+  const {F,w} = page('<div id="context" class="ai-feedback-context">Area <span data-ai-feedback-tex="r^2">math</span><div class="py-exercise-cell">HIDDEN_TEST</div><div class="choice-exercise-cell">OPTION_NOTE</div><div class="qpyodide-interactive-area">OLD_CODE OLD_REPLY</div><div class="qpyodide-non-interactive-area">SETUP_OUTPUT</div></div>');
   const content = F.collectExplicitContexts('context')[0].content;
-  assert.match(content, /r\^2/); assert.doesNotMatch(content, /HIDDEN_TEST|OLD_CODE|OLD_REPLY|SETUP_OUTPUT/); w.close();
+  assert.match(content, /r\^2/); assert.doesNotMatch(content, /HIDDEN_TEST|OPTION_NOTE|OLD_CODE|OLD_REPLY|SETUP_OUTPUT/); w.close();
 });
 test('Norwegian legacy locale uses shared Norwegian settings', () => {
   const {F,w} = page(); w.document.documentElement.lang = 'no';

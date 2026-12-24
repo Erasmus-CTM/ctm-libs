@@ -7,19 +7,21 @@ is the library's own reference.
 
 ## Settings
 
-CTM settings live in six sections of the Quarto metadata:
+CTM settings live in seven sections of the Quarto metadata:
 
 | Section | Keys |
 |---|---|
-| `ctm-assessment` | `stop-after` (seconds before a running check offers Stop, default 20), `lang` (the language of every component), `save` (`answers`, `none`: whether students' answers stay in their browser after a reload, default `answers`), `tab-links` (links into tabs and reveals, default true), `modes` (the lecture/reading switch on pages with reading steps, default true), `markdown-lint` (warn about raw HTML that has a Markdown form, default false), `progress` (a progress panel on every page, default false; quiz panels appear without it), `storage-key` (the course's name in the browser's storage, default the site's root path), `export` (**Export my answers** in the students' settings, default true), `assets` (`cdn`, `local`: where the browser libraries load from, default `cdn`), `variants` (`approval`: who approves generated question variants, `required` (a person, the default), `agent` (a person or an AI agent) or `optional`; [student variants](student-variants.md)), `exam` (an [exam build](#exam-builds), default false), `csp` (a [Content Security Policy](#content-security-policy) in every HTML page, default false), `strict` (every warning that a CTM filter raises through `quarto.log.warning` stops the render, default false; unknown keys are reported under `ai-feedback:`, `ctm-assessment:` and `math-exercise:`, and under `py-exercise:`, `stack:` and `pyodide:` with a component version that lists its keys) |
+| `ctm-assessment` | `stop-after` (seconds before a running check offers Stop, default 20), `lang` (the language of every component), `save` (`answers`, `none`: whether students' answers stay in their browser after a reload, default `answers`), `tab-links` (links into tabs and reveals, default true), `modes` (the lecture/reading switch on pages with reading steps, default true), `markdown-lint` (warn about raw HTML that has a Markdown form, default false), `progress` (a progress panel on every page, default false; quiz panels appear without it), `storage-key` (the course's name in the browser's storage, default the site's root path), `export` (**Export my answers** in the students' settings, default true), `assets` (`cdn`, `local`: where the browser libraries load from, default `cdn`), `variants` (`approval`: who approves generated question variants, `required` (a person, the default), `agent` (a person or an AI agent) or `optional`; [student variants](student-variants.md)), `exam` (an [exam build](#exam-builds), default false), `csp` (a [Content Security Policy](#content-security-policy) in every HTML page, default false), `strict` (every warning that a CTM filter raises through `quarto.log.warning` stops the render, default false; unknown keys are reported under `ai-feedback:`, `ctm-assessment:` and `math-exercise:`, and under `py-exercise:`, `choice-exercise:`, `stack:` and `pyodide:` with a component version that lists its keys) |
 | `ai-feedback` | `enabled` (false builds [a site without AI feedback](#a-site-without-ai-feedback), default true), `similar` (students can ask for a similar practice problem, default false), `mode` (`copy`, `api`), `storage` (`local`, `session`), `base-url`, `model`, `generator-model` (the model that writes similar problems), `ui-language`, `feedback-language`, `without-ai` (`text`, `self-check`, `drop`: [exercises that only AI feedback can assess](#exercises-that-only-ai-feedback-can-assess) in a build without it), `policy-files`, `policy`, `generation-policy` ([policies](feedback-policies.md)) |
 | `math-exercise` | `lang`, `stop-after`, `save`, `feedback` (`auto`, `true`, `false`) |
 | `py-exercise` | `lang`, `stop-after`, `save`, `feedback`, `forbidden-imports`, `forbidden-keywords`, `submission`, `submission-key`, `show-test-hints` |
+| `choice-exercise` | `lang`, `save`, `feedback` (`auto`, `true`, `false`: the **Feedback** button, default `auto`), `shuffle` (`true`, `false`, `keep-last`: each student's own order of the options, default `true`), `partial-credit` (part of the credit for some of several right options, default false), `reason` (`auto`, `true`, `false`: a field where students write why they chose their answer, default `auto`: where there is a Feedback button) |
 | `stack` | ctm-stack's options (its own reference): `lang`, `stop-after`, `save`, `cas` (`maxima`, `sympy`), `validation`, `feedback` (`auto`, `true`, `false`), `source-panels`, `runtime-url` |
 | `pyodide` | pyodide-interaktiv's options (its own reference): `lang`, `stop-after`, `save`, `feedback`, `feedback-hints`, `feedback-storage`, `show-startup-message`, `packages`, `preload-packages`, `output-mode`, `base-url`, `build-variant`, `home-dir`, `local-storage`, `local-storage-epoch`, `pdf-fallback`, `<format>-autoexec`; read key by key on HTML pages (1.9 and later) |
 
 `stop-after`, `lang` and `save` are shared: every component's section takes
-them too, and a component's own spelling wins at any level.
+them too, and a component's own spelling wins at any level. Multiple choice
+questions are checked at once, so `stop-after` changes nothing for them.
 
 Settings combine **key by key** across `_quarto.yml`, the active profiles'
 `_quarto-<profile>.yml` (with several profiles the first listed wins, as in
@@ -53,8 +55,8 @@ Checks at render time:
   (`quarto render page.qmd`); full project renders do not.
 - Unknown `ai-feedback`, `ctm-assessment` and `math-exercise` options warn
   and are ignored. `version` is not an option. Unknown `py-exercise`,
-  `stack` and `pyodide` options warn too, once the component lists the keys
-  it reads ([`ctm.settings.declare`](api.md#ctmsettings)); a component
+  `choice-exercise`, `stack` and `pyodide` options warn too, once the
+  component lists the keys it reads ([`ctm.settings.declare`](api.md#ctmsettings)); a component
   version that does not list them gives no such warning.
   `stop-after`, `lang` and `save` are shared (a component's own spelling wins);
   `tab-links`, `modes` and `markdown-lint` are `ctm-assessment`'s own and
@@ -118,14 +120,15 @@ stricter policy of its own.
 ## Languages
 
 A component's interface language is its own option (`math-exercise: lang`,
-`py-exercise: lang`, `pyodide: lang`, `ai-feedback: ui-language`), then
+`py-exercise: lang`, `choice-exercise: lang`, `pyodide: lang`,
+`ai-feedback: ui-language`), then
 `ctm-assessment: lang`, then Quarto's `lang`, then English; then the first
 language of the tag's chain that the component has: `nb-NO` → nb; `no` → nb;
 `nn` → nn, nb; `de-CH` → de; anything else → en. Every component speaks
 English, German and Norwegian Bokmål; the feedback interface also Spanish,
 pyodide-interaktiv also Swedish and Danish, the page's interface (reveals'
 titles, the lecture/reading switch; `ctm-assessment: lang`, then `lang`)
-also Nynorsk. The feedback's own
+and multiple choice questions also Nynorsk. The feedback's own
 language (`feedback-language`) is passed to the AI as written, from the
 activity, `ai-feedback: feedback-language`, `ctm-assessment: lang` or `lang`.
 
@@ -275,7 +278,8 @@ assessed at all:
 
 A py-exercise without tests is not counted: its Check still runs the code
 and shows the output, as a pyodide-interaktiv cell with `#| task:` stays
-runnable. They count wherever they are on the page, also in tabs, `<details>`
+runnable. Multiple choice questions are not counted either: the page checks
+them itself. The others count wherever they are on the page, also in tabs, `<details>`
 blocks and collapsed callouts; hidden and author-only blocks do not count:
 `.hidden`, `hidden`, `aria-hidden="true"`, `display: none` or
 `visibility: hidden`, `.example-author-notes`, `.ai-feedback-ignore`, and

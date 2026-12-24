@@ -85,7 +85,7 @@ test('maths settings accept shared keys and catch spelling mistakes on the page'
   assert.doesNotMatch(r.stderr, /unknown option (lang|save|stop-after|feedback)\b/);
 }));
 
-// py-exercise, stack and pyodide: the component names the keys it reads (ctm.settings.declare); every other
+// py-exercise, choice-exercise, stack and pyodide: the component names the keys it reads (ctm.settings.declare); every other
 // key of its section then warns, and stops a strict build. The probe component stands in for it.
 function withComponent(files, run) {
   const dir = C.tempdir('ctm-strict-');
@@ -99,6 +99,7 @@ const componentProject = settings => project(settings, `[ctm-libs, probe, ${END}
 const declare = (section, keys) => C.probe('unknown-' + section, 'return ctm.settings.declare("' + section + '", {'
   + keys.map(key => '"' + key + '"').join(', ') + '})');
 const PYODIDE_KEYS = ['feedback', 'packages', 'preload-packages', 'html-autoexec'];
+const CHOICE_KEYS = ['feedback', 'shuffle', 'partial-credit', 'reason'];
 
 test('a declared section warns about each misspelt key, naming where it was written', {skip}, () => withComponent({
   '_quarto.yml': componentProject('pyodide:\n  preload-packges: auto\n  feedback: true\n'),
@@ -123,8 +124,26 @@ test('strict: true stops the render for a misspelt key of a declared section', {
   assert.equal(fs.existsSync(dir + '/page.html'), false, 'no page is written');
 }));
 
+test('choice-exercise: a misspelt key warns with the known keys, and strict: true stops the render', {skip}, () => withComponent({
+  '_quarto.yml': componentProject('choice-exercise:\n  shufle: false\n  reason: auto\n'),
+  'page.qmd': page('') + declare('choice-exercise', CHOICE_KEYS),
+}, dir => {
+  let r = C.render(dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /choice-exercise: unknown option shufle \(_quarto\.yml\) is ignored\. Known options: stop-after, lang, save, feedback, shuffle, partial-credit, reason\./);
+  assert.doesNotMatch(r.stderr, /unknown option reason\b/);
+  assert.deepEqual(C.probes(C.html(dir, 'page.qmd'))['unknown-choice-exercise'], ['shufle']);
+  fs.rmSync(dir + '/page.html');
+  fs.appendFileSync(dir + '/_quarto.yml', 'ctm-assessment:\n  strict: true\n');
+  r = C.render(dir);
+  assert.notEqual(r.status, 0, 'the render must fail');
+  assert.match(r.stderr, /gave 1 warning:/);
+  assert.match(r.stderr, /- choice-exercise: unknown option shufle \(_quarto\.yml\) is ignored/);
+  assert.equal(fs.existsSync(dir + '/page.html'), false, 'no page is written');
+}));
+
 test('a section whose component declares nothing is not checked, also under strict', {skip}, () => withComponent({
-  '_quarto.yml': componentProject('ctm-assessment:\n  strict: true\npyodide:\n  feedbak: true\npy-exercise:\n  submision: true\nstack:\n  cass: sympy\n'),
+  '_quarto.yml': componentProject('ctm-assessment:\n  strict: true\npyodide:\n  feedbak: true\npy-exercise:\n  submision: true\nstack:\n  cass: sympy\nchoice-exercise:\n  shufle: true\n'),
   'page.qmd': page('') + C.probe('nothing', 'return 1'),
 }, dir => {
   const r = C.render(dir);
@@ -134,9 +153,11 @@ test('a section whose component declares nothing is not checked, also under stri
 
 test('shared keys are known in every component section; each section is checked against its own list', {skip}, () => withComponent({
   '_quarto.yml': componentProject('ctm-assessment:\n  strict: true\npy-exercise:\n  lang: en\n  save: none\n  stop-after: 5\n  feedback: true\n'
+    + 'choice-exercise:\n  lang: nn\n  save: none\n  stop-after: 5\n  shuffle: keep-last\n  partial-credit: true\n'
     + 'stack:\n  cas: sympy\n  validation: button\n'),
   'page.qmd': page('py-exercise:\n  submission-key: course\n')
     + declare('py-exercise', ['feedback', 'forbidden-imports', 'forbidden-keywords', 'show-test-hints', 'submission', 'submission-key'])
+    + declare('choice-exercise', CHOICE_KEYS)
     + declare('stack', ['cas', 'validation', 'feedback', 'source-panels', 'runtime-url'])
     + declare('pyodide', PYODIDE_KEYS),
 }, dir => {
@@ -144,7 +165,7 @@ test('shared keys are known in every component section; each section is checked 
   assert.equal(r.status, 0, r.stderr);
   assert.doesNotMatch(r.stderr, /unknown option/);
   const p = C.probes(C.html(dir, 'page.qmd'));
-  assert.deepEqual([p['unknown-py-exercise'], p['unknown-stack'], p['unknown-pyodide']], [[], [], []]);
+  assert.deepEqual([p['unknown-py-exercise'], p['unknown-choice-exercise'], p['unknown-stack'], p['unknown-pyodide']], [[], [], [], []]);
 }));
 
 test('a key declared twice on a page warns once', {skip}, () => withComponent({
@@ -163,5 +184,5 @@ test('ctm.settings.declare takes only the component sections', {skip}, () => wit
 }, dir => {
   const r = C.render(dir);
   assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /ctm\.settings\.declare takes the section py-exercise, stack or pyodide \(found math-exercise\)/);
+  assert.match(r.stderr, /ctm\.settings\.declare takes the section py-exercise, choice-exercise, stack or pyodide \(found math-exercise\)/);
 }));

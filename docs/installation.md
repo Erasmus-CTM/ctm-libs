@@ -16,7 +16,7 @@ filters: [ctm-assessment]
 ```
 
 The package brings ctm-libs, ctm-checkers, JSXGraph, math-exercise, ctm-stack,
-py-exercise and pyodide-interaktiv, in one version. Use Quarto 1.8.27 or later. A component
+py-exercise, choice-exercise and pyodide-interaktiv, in one version. Use Quarto 1.8.27 or later. A component
 found without the package stops the render with this install command.
 
 AI feedback activities (`.ai-feedback` blocks), their settings (`ai-feedback:`)

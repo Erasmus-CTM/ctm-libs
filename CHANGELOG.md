@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **ctm-libs supports multiple choice questions.** They are the new component choice-exercise, which is part of CTM Assessment. ctm-libs brings what the component needs: a settings section `choice-exercise:` with the shared `lang` and `save`, its texts in English, German, Bokmål and Nynorsk, and a place in quizzes and in the progress panels. AI feedback on a choice has its own policy of four steps. The first three ask, name the tempting idea and describe a test, in at most 120 words. Only the last one may say which answer is correct, in at most 200 words. The options, notes and answers of a question are never sent as context for another exercise. `ai-feedback: policy:` accepts `choice-exercise` as an integration name. `ctm.api` is now 6 (`docs/api.md`, "Interface levels"). Nothing changes on pages without multiple choice questions. Tests: `tests/choice-exercise.test.cjs`, `tests/choice-exercise-render.test.cjs`.
+
 - Question numbers start grey and turn red for zero credit, yellow for partial credit and green for full credit. The darker yellow band and a dark line at the side show the fraction earned. The numbers wrap to fit the available width. A tick marks a complete answer. Edited answers waiting for grading and outdated scores stay grey.
 
 - Pages already using the supplied KaTeX renderer use it again for feedback, saving a second download.
