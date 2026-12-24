@@ -610,7 +610,7 @@
     }
     async function run() {
       if (controller || disposed) return;
-      const original = trigger.textContent;
+      const original = trigger.textContent, focused = document.activeElement === trigger;
       trigger.disabled = true; trigger.textContent = L.busy;
       output.replaceChildren(); output.setAttribute('aria-busy', 'true');
       quietCancellation = false;
@@ -633,7 +633,7 @@
         output.replaceChildren();
         if (reply.format === 'prompt') {
           output.append(node('p', L.prompt));
-          const pre = node('pre', reply.text, 'ai-feedback-prompt'); output.append(pre);
+          const pre = node('pre', reply.text, 'ai-feedback-prompt'); pre.tabIndex = 0; output.append(pre);  // it scrolls, also with the keys
           const images = F.normalizeRequest(request).attachments;
           if (images.length) {
             output.append(node('p', lang(options.uiLanguage).attachImages));
@@ -646,7 +646,7 @@
             }
             output.append(previews);
           }
-          const copy = button(L.copy); copy.onclick = async () => { try { await navigator.clipboard.writeText(reply.text); copy.textContent = L.copied; } catch { pre.setAttribute('tabindex', '0'); pre.focus(); } }; output.append(copy);
+          const copy = button(L.copy); copy.onclick = async () => { try { await navigator.clipboard.writeText(reply.text); copy.textContent = L.copied; } catch { pre.focus(); } }; output.append(copy);
         } else {
           const body = node('div', undefined, 'ai-feedback-body ' + NO_MATHJAX);
           body.innerHTML = F.renderMarkdown(reply.text); output.append(body);
@@ -670,7 +670,11 @@
         if (controller.signal.aborted && quietCancellation) { output.replaceChildren(); return; }
         output.textContent = errorText(e, L);
         if (e.code === 'CONFIGURATION') { const configure = button(L.settings); configure.onclick = openSettings; output.append(configure); }
-      } finally { controller = null; trigger.disabled = false; trigger.textContent = original; output.setAttribute('aria-busy', 'false'); }
+      } finally {
+        controller = null; trigger.disabled = false; trigger.textContent = original; output.setAttribute('aria-busy', 'false');
+        // A disabled button loses the focus. It goes back unless the student has moved on.
+        if (focused && (!document.activeElement || document.activeElement === document.body)) trigger.focus({preventScroll: true});
+      }
     }
     trigger.addEventListener('click', run);
     return { request: run, reset(reason = 'reset') {
