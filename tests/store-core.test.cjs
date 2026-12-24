@@ -204,6 +204,15 @@ function checkStore(source, assert) {
   var fl=setup({course:'forget-local'}),fle=tracked(fl);
   fle.handle.clear();fl.runTimers();
   ok(fle.calls.join(',')==='forget,clear' && fle.reads===0 && !fl.local[fl.store.key('ex')] && fl.store.exportItems()[0].parts.length===1,'local exercise forget precedes reset, clears history and cancels pending read');
+  // Another tab writes the same answer: this tab forgets its result, but may still show it.
+  var ft=setup({course:'forget-tab'}),fte=tracked(ft),ftk=ft.store.key('ex'),shown={score:1,status:'correct',at:'2026-01-02T03:04:05.000Z'};
+  fte.handle.result({status:'correct',score:1});
+  ft.fire({key:ftk,newValue:ft.local[ftk]});
+  ok(fte.ack===null,'a write from another tab reaches the adapter');
+  fte.handle.flush({notify:false});ok(!JSON.parse(ft.local[ftk]).result,'a flush without the result on the page saves none');
+  fte.handle.flush({notify:false,result:shown});ok(JSON.stringify(JSON.parse(ft.local[ftk]).result)===JSON.stringify(shown),'a flush can bring the result on the page');
+  fte.handle.result({status:'wrong',score:0});fte.handle.flush({notify:false,result:shown});
+  ok(JSON.parse(ft.local[ftk]).result.status==='wrong','and never replaces one that the store knows');
   var fp=setup({course:'forget-page'}),fpe=tracked(fp);
   fp.store.clearPage();fp.runTimers();
   ok(fpe.calls.join(',')==='forget,clear' && fpe.live==='starter' && fpe.reads===0,'local page reset invalidates adapter before clear');
@@ -283,6 +292,8 @@ function checkStore(source, assert) {
   ok(newer.events.some(function(e){return e.type==='ctm:store-restore' && e.detail.outdated;}),'progress excludes historical grade');
   handle.flush({notify:false});
   ok(handle.restore().outdated,'flush cannot promote the old result');
+  handle.changed();handle.flush({notify:false,result:{status:'correct',score:1,at:'2026-01-02T03:04:05.000Z'}});
+  ok(!handle.restore().outdated && JSON.parse(newer.local[key]).result.grader==='second','a result that the page hands back belongs to the grader of the page');
   handle.result({status:'wrong',score:0});
   ok(!handle.restore().outdated && JSON.parse(newer.local[key]).result.grader==='second','recheck replaces revision');
   var legacy=revision('second'), picked={n:1,id:'same',hash:'original'};
@@ -302,5 +313,5 @@ function checkStore(source, assert) {
 }
 test('shared store contracts and durable quota recovery',()=>{
  const source=['ctm-layout.js','ctm-store.js'].map(name=>fs.readFileSync(path.join(__dirname,'../_extensions/ctm-libs/ui',name),'utf8')).join('\n');
- assert.equal(checkStore(source,assert.ok),98);
+ assert.equal(checkStore(source,assert.ok),103);
 });

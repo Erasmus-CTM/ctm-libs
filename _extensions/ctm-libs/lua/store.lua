@@ -102,6 +102,8 @@ return function(ctm)
     out.locale = ctm.locale.resolve("ui")
     return out
   end
+  -- The bar waits in a <template> next to the manifest, and ctm-store.js moves it into the settings dialog. As ordinary
+  -- content it got a slide of its own at the top of a deck, and the site search and listings took its text for the page's.
   local function bar(saving, export)
     local buttons = saving and {
       '<button type="button" data-ctm-save-toggle>' .. escape(text("saveOff")) .. '</button>'
@@ -111,9 +113,9 @@ return function(ctm)
       buttons[#buttons + 1] = '<button type="button" data-ctm-clear-page>' .. escape(text("clearPage")) .. '</button>'
       buttons[#buttons + 1] = '<button type="button" data-ctm-clear-course>' .. escape(text("clearCourse")) .. '</button>'
     end
-    return pandoc.RawBlock("html", '<!--ctm-save-generated--><div class="ctm-save-bar" role="region" aria-label="'
+    return '<template class="ctm-save-holder"><div class="ctm-save-bar" role="region" aria-label="'
       .. escape(text(saving and "savingLabel" or "exportTitle")) .. '" hidden><p class="ctm-save-notice">' .. escape(text(saving and "savingNotice" or "savingDisabled")) .. '</p><div class="ctm-save-actions">'
-      .. table.concat(buttons, "\n") .. '</div><span class="ctm-save-status" role="status" aria-live="polite"></span></div>')
+      .. table.concat(buttons, "\n") .. '</div><span class="ctm-save-status" role="status" aria-live="polite"></span></div></template>'
   end
   function M.finalize(doc)
     -- The umbrella knows every component has finished. Standalone components
@@ -150,15 +152,10 @@ return function(ctm)
     -- JSON is data, never executable script. Escape '<' so author text cannot
     -- terminate the script element, including titles and storage-key.
     local json = quarto.json.encode(manifest):gsub("<", "\\u003c"):gsub(">", "\\u003e"):gsub("&", "\\u0026")
-    local blocks = pandoc.Blocks({})
-    for _, block in ipairs(doc.blocks) do
-      if not (block.t == "RawBlock" and block.text:find("<!--ctm-save-generated-->", 1, true)) then blocks:insert(block) end
-    end
-    local position = 1
-    if blocks[1] and blocks[1].t == "RawBlock" and blocks[1].text:find('class="ctm%-modes"') then position = 2 end
-    if saving or export then blocks:insert(position, bar(saving, export)) end
-    blocks:insert(pandoc.RawBlock("html", '<!--ctm-save-generated--><script type="application/json" id="ctm-store-manifest">' .. json .. '</script>'))
-    doc.blocks = blocks
+    local mark = "<!--ctm-save-generated-->"
+    local parts = {mark .. '<script type="application/json" id="ctm-store-manifest">' .. json .. '</script>'}
+    if saving or export then table.insert(parts, 1, mark .. bar(saving, export)) end
+    doc = ctm.layout.tail(doc, mark, parts)
     finalized = true
     return doc
   end

@@ -2,9 +2,9 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{JSDOM}=require('jsdom');
 const C=require('./helpers/ctm-libs.cjs');
 const catalogue=JSON.parse(fs.readFileSync(path.join(C.library,'locales/ui.js'),'utf8').split('/*BEGIN-JSON*/')[1].split('/*END-JSON*/')[0]);
-async function page(language='en') {
+async function page(language='en',holder=['','']) {
  const manifest={save:true,export:true,course:'settings',exercises:[],messages:{...catalogue[language],locale:language}};
- const w=new JSDOM(`<!doctype html><html lang="${language}"><body><main><header id="title-block-header"><h1>Practice</h1></header><div class="ctm-save-bar" hidden><p class="ctm-save-notice"></p><div class="ctm-save-actions"><button data-ctm-save-toggle>Stop saving</button><button data-ctm-export>Export</button><button data-ctm-clear-page>Delete page</button><button data-ctm-clear-course>Delete course</button></div><span class="ctm-save-status" role="status"></span></div><script type="application/json" id="ctm-store-manifest">${JSON.stringify(manifest)}</script></main></body></html>`,{url:'https://example.test/course/page.html',runScripts:'outside-only',pretendToBeVisual:true}).window;
+ const w=new JSDOM(`<!doctype html><html lang="${language}"><body><main><header id="title-block-header"><h1>Practice</h1></header>${holder[0]}<div class="ctm-save-bar" hidden><p class="ctm-save-notice"></p><div class="ctm-save-actions"><button data-ctm-save-toggle>Stop saving</button><button data-ctm-export>Export</button><button data-ctm-clear-page>Delete page</button><button data-ctm-clear-course>Delete course</button></div><span class="ctm-save-status" role="status"></span></div>${holder[1]}<script type="application/json" id="ctm-store-manifest">${JSON.stringify(manifest)}</script></main></body></html>`,{url:'https://example.test/course/page.html',runScripts:'outside-only',pretendToBeVisual:true}).window;
  w.TextEncoder=TextEncoder;
  w.HTMLElement.prototype.scrollIntoView=function(){};
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
@@ -14,6 +14,19 @@ async function page(language='en') {
  await Promise.resolve();
  return w;
 }
+test('the bar is taken out of its template into the settings dialog, and its buttons work',async()=>{
+ const w=await page('en',['<template class="ctm-save-holder">','</template>']),d=w.document;
+ assert.equal(d.querySelector('template'),null);
+ assert.equal(d.querySelector('main .ctm-save-bar'),null);
+ const bar=d.querySelector('#ctm-settings-answers .ctm-save-bar');
+ assert.equal(bar.hidden,false);
+ assert.equal(bar.querySelector('.ctm-save-notice').textContent,catalogue.en.savingNotice);
+ w.confirm=()=>true;
+ bar.querySelector('[data-ctm-save-toggle]').click();
+ assert.equal(w.CTMStore.enabled(),false);
+ assert.equal(bar.querySelector('.ctm-save-notice').textContent,catalogue.en.savingOffNotice);
+ w.close();
+});
 test('storage and AI controls share one dialog reached from the toolbar and exercise cogwheels',async()=>{
  const w=await page(),d=w.document;
  assert.equal(d.querySelector('main .ctm-save-bar'),null);
@@ -26,6 +39,21 @@ test('storage and AI controls share one dialog reached from the toolbar and exer
  assert.equal(d.querySelectorAll('dialog').length,1);
  assert.equal(d.querySelectorAll('#ctm-settings-ai').length,1);
  assert.equal(dialog.querySelectorAll('input[type=password]').length,1);
+ w.close();
+});
+test('a key in the dialog, or one that scrolls a request to copy, does not reach the slides behind it',async()=>{
+ const w=await page(),d=w.document,reached=[];
+ d.addEventListener('keydown',event=>reached.push(event.key));
+ d.querySelector('.ctm-settings-toolbar .ctm-icon-button').click();
+ const press=(target,...keys)=>{for(const key of keys) target.dispatchEvent(new w.KeyboardEvent('keydown',{key,bubbles:true}));};
+ press(d.querySelector('#ctm-settings .ctm-settings-close'),' ','ArrowRight','End');
+ assert.deepEqual(reached,[]);
+ const trigger=d.createElement('button'),output=d.createElement('div');d.querySelector('main').append(trigger,output);
+ w.AIFeedback.attach({button:trigger,output,getRequest:async()=>({profile:'review',task:'Explain.',responses:[{id:'answer',label:'Answer',format:'text',value:'Because.'}]})});
+ trigger.click();
+ for(let i=0;i<50&&!output.querySelector('.ai-feedback-prompt');i++) await new Promise(resolve=>setTimeout(resolve,10));
+ press(output.querySelector('.ai-feedback-prompt'),' ','ArrowDown','PageDown','Home','End','Escape','c');
+ assert.deepEqual(reached,['Escape','c']);
  w.close();
 });
 test('saving status opens storage directly and deletion requires an explicit confirmed scope',async()=>{

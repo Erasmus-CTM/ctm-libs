@@ -41,6 +41,34 @@ test('manifest panels precede Python, use ordered accessible buttons and exclude
   assert.equal(w.MathExerciseRuntime,undefined);
   w.close();
 });
+test('choice questions count in their quiz and on the page, next to the other components', async () => {
+  const {w,send,buttons,quiz,page} = await load({extraExercises:[
+    {component:'choice-exercise', id:'choice', quiz:'q'},
+    {component:'choice-exercise', id:'choice-outside'}
+  ]});
+  assert.equal(buttons(quiz()).length,3);
+  assert.equal(buttons(page()).length,2);
+  const total = scope => scope.querySelector('.ctm-progress-total').textContent;
+  assert.equal(total(quiz()),'0 av 3');
+  assert.equal(total(page()),'0 av 2');
+  send('ctm:result',{component:'choice-exercise',id:'choice',score:0.5,status:'partial'});
+  send('ctm:result',{component:'choice-exercise',id:'choice-outside',score:1,status:'correct'});
+  assert.deepEqual(buttons(quiz()).map(b=>b.dataset.status),['unattempted','unattempted','partial']);
+  assert.equal(buttons(quiz())[2].style.getPropertyValue('--ctm-credit'),'50%');
+  assert.deepEqual(buttons(page()).map(b=>b.dataset.status),['unattempted','correct']);
+  assert.equal(total(quiz()),'0,5 av 3');
+  assert.equal(total(page()),'1 av 2');
+  // Another choice withdraws the credit until the next check; a restored result brings it back.
+  send('ctm:answer-change',{component:'choice-exercise',id:'choice',answered:true});
+  assert.equal(buttons(quiz())[2].dataset.status,'answered');
+  assert.equal(total(quiz()),'0 av 3');
+  send('ctm:store-restore',{component:'choice-exercise',id:'choice',state:'restored',result:{score:1,status:'correct'}});
+  assert.equal(total(quiz()),'1 av 3');
+  send('ctm:store-clear',{id:'choice'});
+  assert.equal(total(quiz()),'0 av 3');
+  assert.equal(total(page()),'1 av 2');
+  w.close();
+});
 test('fractional results, invalid and unrelated events do not change valid progress', async () => {
   const {w,send,buttons,quiz,page} = await load();
   send('ctm:result',{component:'math-exercise',id:'a',score:0.5,status:'partial'});
@@ -113,7 +141,7 @@ test('one exercise reset preserves other quiz and page tiles; page and course cl
 });
 
 test('duplicate DOM labels across components never create ambiguous tiles', async () => {
-  for (const component of ['py-exercise','pyodide-interaktiv']) {
+  for (const component of ['py-exercise','choice-exercise','pyodide-interaktiv']) {
     const {w,quiz,page,buttons,send} = await load({extraExercises:[{component,id:'a',quiz:'q'}]});
     assert.equal(buttons(quiz()).length,1);
     assert.equal(buttons(page()).length,1);

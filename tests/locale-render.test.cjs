@@ -20,27 +20,29 @@ const data = html => [...html.matchAll(/<script type="application\/json" class="
 
 test('a component\'s language: its option, then ctm-assessment: lang, then lang, then en; through the chain', {skip}, () => withProject({
   '_quarto.yml': project(['own.qmd', 'shared.qmd', 'quarto.qmd', 'none.qmd']),
-  'own.qmd': page('lang: de\nctm-assessment:\n  lang: en\nmath-exercise:\n  lang: nb-NO\npy-exercise:\n  lang: nn\n',
-    resolve('math', 'math-exercise'), resolve('py', 'py-exercise'), resolve('feedback', 'ai-feedback')),
+  'own.qmd': page('lang: de\nctm-assessment:\n  lang: en\nmath-exercise:\n  lang: nb-NO\npy-exercise:\n  lang: nn\nchoice-exercise:\n  lang: nn\n',
+    resolve('math', 'math-exercise'), resolve('py', 'py-exercise'), resolve('choice', 'choice-exercise'), resolve('feedback', 'ai-feedback')),
   'shared.qmd': page('lang: de\nctm-assessment:\n  lang: nn\nai-feedback:\n  ui-language: es\n',
-    resolve('math', 'math-exercise'), resolve('feedback', 'ai-feedback')),
+    resolve('math', 'math-exercise'), resolve('choice', 'choice-exercise'), resolve('feedback', 'ai-feedback')),
   'quarto.qmd': page('lang: sv\n', resolve('math', 'math-exercise'), resolve('py', 'py-exercise')),
-  'none.qmd': page('', resolve('math', 'math-exercise'), C.probe('supported', 'return {ctm.locale.supported("feedback"), ctm.locale.supported("py-exercise")}')),
+  'none.qmd': page('', resolve('math', 'math-exercise'), C.probe('supported', 'return {ctm.locale.supported("feedback"), ctm.locale.supported("py-exercise"), ctm.locale.supported("choice-exercise")}')),
 }, dir => {
   const r = C.render(dir);
   assert.equal(r.status, 0, r.stderr);
   let p = C.probes(C.html(dir, 'own.qmd'));
   assert.deepEqual(p.math, ['nb', 'nb-NO', 'own.qmd']);
   assert.deepEqual(p.py, ['nb', 'nn', 'own.qmd']);
+  assert.deepEqual(p.choice, ['nn', 'nn', 'own.qmd']);
   assert.deepEqual(p.feedback, ['en', 'en', 'own.qmd']);
   p = C.probes(C.html(dir, 'shared.qmd'));
   assert.deepEqual(p.math, ['nb', 'nn', 'shared.qmd']);
+  assert.deepEqual(p.choice, ['nn', 'nn', 'shared.qmd']);
   assert.deepEqual(p.feedback, ['es', 'es', 'shared.qmd']);
   p = C.probes(C.html(dir, 'quarto.qmd'));
   assert.deepEqual(p.math, ['en', 'sv', 'lang']);
   p = C.probes(C.html(dir, 'none.qmd'));
   assert.deepEqual(p.math, ['en', 'en', 'lang']);  // Quarto sets lang: en by default
-  assert.deepEqual(p.supported, [['en', 'de', 'nb', 'es', 'nn'], ['en', 'de', 'nb']]);
+  assert.deepEqual(p.supported, [['en', 'de', 'nb', 'es', 'nn'], ['en', 'de', 'nb'], ['en', 'de', 'nb', 'nn']]);
 }));
 
 test('Lua renders the same catalogue texts as the browser', {skip}, () => withProject({
@@ -57,17 +59,21 @@ test('Lua renders the same catalogue texts as the browser', {skip}, () => withPr
     '  ctm.locale.text("py-exercise", "noscript", "nb"),',
     '  ctm.locale.text("py-exercise", "msgTestError", "de"),',
     '  ctm.locale.text("math-exercise", "legend", "en")[1][3],',
+    '  ctm.locale.text("choice-exercise", "chooseMany", "nn"),',
+    '  ctm.locale.text("choice-exercise", "partial", "de", 50),',
+    '  ctm.locale.text("choice-exercise", "noscript", "nb"),',
     '}'].join('\n'))),
 }, dir => {
   const r = C.render(dir);
   assert.equal(r.status, 0, r.stderr);
   const context = vm.createContext({console});
-  for (const file of ['ctm-locale.js', 'common.js', 'math-exercise.js', 'py-exercise.js']) vm.runInContext(fs.readFileSync(path.join(C.library, 'locales', file), 'utf8'), context);
+  for (const file of ['ctm-locale.js', 'common.js', 'math-exercise.js', 'py-exercise.js', 'choice-exercise.js']) vm.runInContext(fs.readFileSync(path.join(C.library, 'locales', file), 'utf8'), context);
   const t = (...args) => context.CTMLocales.t(...args);
   assert.deepEqual(C.probes(C.html(dir, 'page.qmd')).texts, [
     t('math-exercise', 'checkButton', 'nb'), t('math-exercise', 'resPartial', 'de', 50), t('math-exercise', 'resNotForm', 'nb', 'single_fraction'),
     t('math-exercise', 'resNotForm', 'en', 'cubic'), t('math-exercise', 'errStopped', 'de'), t('py-exercise', 'allPassed', 'en', 1),
-    t('py-exercise', 'someFailed', 'nb', 2, 5), t('py-exercise', 'noscript', 'nb'), t('py-exercise', 'msgTestError', 'de'), 'Power']);
+    t('py-exercise', 'someFailed', 'nb', 2, 5), t('py-exercise', 'noscript', 'nb'), t('py-exercise', 'msgTestError', 'de'), 'Power',
+    t('choice-exercise', 'chooseMany', 'nn'), t('choice-exercise', 'partial', 'de', 50), t('choice-exercise', 'noscript', 'nb')]);
 }));
 
 test('a missing text falls back to English with one build warning', {skip}, () => withProject({

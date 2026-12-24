@@ -174,6 +174,7 @@ test('check-locales.py accepts the catalogues and reports a broken one', {skip: 
   let r = spawnSync('python3', [script], {encoding: 'utf8'});
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /py-exercise: en, de, nb/);
+  assert.match(r.stdout, /choice-exercise: en, de, nb, nn/);
   // A copy of the repository's locales with mistakes.
   const dir = C.tempdir('ctm-locales-');
   try {
