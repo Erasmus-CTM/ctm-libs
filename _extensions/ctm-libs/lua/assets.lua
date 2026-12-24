@@ -194,7 +194,8 @@ return function(ctm)
     local url = type(method) == "table" and method.url or ""
     method = tostring(type(method) == "table" and method.method or method):lower()
     -- Quarto already supplies the actual MathJax loader through math metadata.
-    -- Its legacy template flag only adds an ES6 polyfill without CORS support.
+    -- Its legacy template flag only adds an ES6 polyfill without CORS support, and on slides
+    -- the MathJax 2 of reveal.js: slides use the same MathJax as pages, loaded below.
     if tostring(method):lower() == "mathjax" then meta.mathjax = false end
     -- Keep explicit course URLs in online builds. Replace Quarto's floating defaults.
     if method == "katex" and (M.mode() == "local" or url == "" or url:find("katex@latest", 1, true)) then
@@ -220,9 +221,17 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>]]):format(css, js))})
     end
-    if method == "mathjax" and (M.mode() == "local" or url == "" or url:find("mathjax@3/", 1, true)) then
-      meta.math = pandoc.MetaBlocks({pandoc.RawBlock("html", '<script src="' .. M.url("mathjax3", "es5/tex-chtml-full.js")
-        .. '" id="MathJax-script" async type="text/javascript"></script>')})
+    local slides = quarto.format.isRevealJsOutput()
+    local default = url == "" or url:find("mathjax@3/", 1, true) or (slides and url:lower():find("mathjax[@/]2"))
+    if method == "mathjax" and (M.mode() == "local" or default or slides) then
+      local source = (M.mode() == "local" or default) and M.url("mathjax3", "es5/tex-chtml-full.js") or url
+      local loader = '<script src="' .. source:gsub("&", "&amp;"):gsub('"', "&quot;") .. '" id="MathJax-script" async type="text/javascript"></script>'
+      -- Formulas change the height of a slide, so reveal.js places its content again.
+      if slides then
+        loader = loader .. '\n<script>window.addEventListener("load", function () {\n'
+          .. '  window.MathJax?.startup?.promise?.then(function () { window.Reveal?.layout?.(); });\n});</script>'
+      end
+      meta.math = pandoc.MetaBlocks({pandoc.RawBlock("html", loader)})
     end
     return meta
   end
