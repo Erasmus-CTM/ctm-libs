@@ -649,6 +649,8 @@
         if (reply.format === 'prompt') {
           output.append(node('p', L.prompt));
           const pre = node('pre', reply.text, 'ai-feedback-prompt'); pre.tabIndex = 0; output.append(pre);  // it scrolls, also with the keys
+          // On slides these keys would also move the deck.
+          pre.addEventListener('keydown', event => { if (/^(Arrow|Page|Home$|End$| $)/.test(event.key)) event.stopPropagation(); });
           const images = F.normalizeRequest(request).attachments;
           if (images.length) {
             output.append(node('p', lang(options.uiLanguage).attachImages));

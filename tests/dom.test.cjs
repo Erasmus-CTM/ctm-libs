@@ -464,6 +464,19 @@ test('named notes respect hidden and ignored ancestors, including inside inactiv
   } finally { w.close(); }
 });
 
+test('a named note reaches a task on another slide, but not what its author hid there', () => {
+  const {w, F} = page('<style>.slides section:not(.present) { visibility: hidden } .slides section.far { display: none } .notes { display: none }</style>'
+    + '<div class="reveal"><div class="slides"><section class="past" hidden aria-hidden="true"><div id="rule" class="ai-context">Shared rule'
+    + '<p style="visibility:hidden">Hidden line</p><aside class="notes">Speaker</aside></div>'
+    + '<div hidden><div id="inside" class="ai-context">Answer</div></div></section>'
+    + '<section class="stack future far" hidden aria-hidden="true"><section class="present"><div id="deep" class="ai-context">In a stack</div></section>'
+    + '<section class="hidden future"><div id="ignored" class="ai-context">Answer</div></section></section>'
+    + '<section class="present"><div id="here" class="ai-context">Here</div></section></div></div>');
+  try {
+    assert.deepEqual(Array.from(F.collectExplicitContexts('rule,inside,deep,ignored,here'), note => note.content), ['Shared rule', 'In a stack', 'Here']);
+  } finally { w.close(); }
+});
+
 test('an explicit maths question shares its prompt without exposing the rest of the exercise', () => {
   const {w, F} = page('<details open><div class="math-exercise-cell" data-label="a">'
     + '<div id="a-question" class="math-exercise-question ai-feedback-context">Differentiate '

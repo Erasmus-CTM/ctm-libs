@@ -52,6 +52,16 @@
     };
   }
 
+  // reveal.js places a slide once. When an exercise on it grows, for example with an explanation, it has to do so again.
+  function followSlides() {
+    if (typeof root.ResizeObserver !== 'function' || !document.querySelector('.reveal .slides')) return;
+    var layout = task(function () { if (root.Reveal && root.Reveal.isReady && root.Reveal.isReady()) root.Reveal.layout(); });
+    var observer = new root.ResizeObserver(layout.schedule);
+    document.querySelectorAll('.reveal .slides :is([data-ctm-component], .ai-feedback-activity, [id^="qpyodide-insertion-location"])')
+      .forEach(function (exercise) { observer.observe(exercise); });
+  }
+  ready(followSlides);
+
   // Supported Monaco explicit-layout integration. Components retain editor
   // options/model ownership; this owns only fitting and resize observation.
   // Bind during editor construction, outside ResizeObserver delivery.

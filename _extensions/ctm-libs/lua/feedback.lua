@@ -319,10 +319,22 @@ end
 -- exercise there, without other tabs, closed material it is not in (raw
 -- <details>, reveals, collapsed callouts: scopes), code and activities. With
 -- state.off (P22) activities become tasks and no context is written.
+-- Notes for the speaker can also stand between the raw lines <aside class="notes"> and </aside>.
+local rawNotes = false
+local function speakerNotes(b)
+  if not quarto.format.isRevealJsOutput() then return false end
+  if b.t == "Header" then rawNotes = false end
+  if b.t ~= "RawBlock" or not b.format:match("^html") then return rawNotes end
+  local text, inside = b.text:lower(), rawNotes
+  local opening = text:find("<aside[^>]-class%s*=[^>]-notes")
+  if opening then rawNotes = true end
+  if text:find("</aside", opening or 1, true) then rawNotes = false end
+  return inside or opening ~= nil
+end
 local hooks = {
   -- Hidden, generated and author-only content does not change section state.
   skip = function(b, tabbed)
-    return excluded(b, true) or (tabbed and excluded(pandoc.Div({}, tabbed.attr), true)) or false
+    return speakerNotes(b) or excluded(b, true) or (tabbed and excluded(pandoc.Div({}, tabbed.attr), true)) or false
   end,
   header = function(b, state) state.context = {{text = sourceText(b), from = state.from}} end,
   -- A scope's prose is context only for the exercises inside it.

@@ -276,5 +276,15 @@ button.ctm-version-switch:focus-visible { outline: 3px solid currentColor; outli
     min-block-size: 44px;
   }
 }
-/* An exercise is often taller than a slide. The slide then scrolls, so that the buttons can be reached. */
-.reveal .slides section:not(.stack):has([data-ctm-component]) { max-height: 100%; overflow-y: auto; }
+/* An exercise is often taller than a slide. The slide then goes down to the edge of the window and scrolls, so that the
+   buttons can be reached. reveal.js sets the variables; the slide stands in the middle of the window. */
+.reveal .slides section:not(.stack):has([data-ctm-component], .ai-feedback-activity, [id^="qpyodide-insertion-location"]) {
+  height: auto; max-height: calc(50% + var(--viewport-height) / 2 / var(--slide-scale)); overflow-y: auto;
+}
+.reveal .slides section:not(.stack, .center):has([data-ctm-component], .ai-feedback-activity, [id^="qpyodide-insertion-location"]) { min-height: 100%; }
+/* On a narrow phone reveal.js puts the slides below each other, each on a page of the height of the window. */
+.reveal-viewport.reveal-scroll .scroll-page section:not(.stack):has([data-ctm-component], .ai-feedback-activity, [id^="qpyodide-insertion-location"]) {
+  height: auto !important; min-height: var(--slide-height); max-height: calc(var(--page-height) / var(--slide-scale));
+}
+/* Above the deck, the settings button would push the whole deck down and out of the window. */
+.reveal-viewport > .ctm-settings-toolbar { position: absolute; top: 0; right: 0; z-index: 31; margin: .25rem; font-family: var(--r-main-font, sans-serif); }

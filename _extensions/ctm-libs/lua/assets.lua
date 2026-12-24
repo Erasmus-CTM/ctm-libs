@@ -192,10 +192,11 @@ return function(ctm)
   local function remoteMath()
     local file = io.open(os.getenv("QUARTO_EXECUTE_INFO") or "", "r")
     if not file then return false end
-    local info = file:read("a")
+    local read, info = pcall(quarto.json.decode, file:read("a"))
     file:close()
-    return (info:match('"embed%-resources":%s*true') or info:match('"self%-contained":%s*true')) ~= nil
-      and not info:match('"self%-contained%-math":%s*true')
+    local format = read and type(info) == "table" and info.format or {}
+    local output, render = format.pandoc or {}, format.render or {}
+    return (output["embed-resources"] == true or output["self-contained"] == true) and render["self-contained-math"] ~= true
   end
   function M.prepare(meta)
     if not quarto.doc.is_format("html") then return meta end

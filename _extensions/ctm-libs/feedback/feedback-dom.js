@@ -195,7 +195,11 @@
 
   function contextText(root, fieldLabels, sharedNote, activity) {
     if (!root) return '';
+    // reveal.js hides every slide but the one on the screen. A named note counts there as well.
+    const slide = '.reveal .slides section';
+    const away = !!(sharedNote && root.closest('.reveal .slides section:not(.present)'));
     function excluded(el, ancestor = false) {
+      if (away && ancestor && el.matches(slide)) return el.matches('.hidden, .ai-feedback-ignore');
       if (el.matches(
         'script, style, noscript, template, button, select, ' +
         '.hidden, .ai-feedback, .feedback-criteria, .feedback-starter, .example-author-notes, .ai-feedback-ignore, [class*="cell-output"], .ai-feedback-activity, .ai-feedback-output, .ai-feedback-settings, .math-exercise-controls, .math-feedback-area, ' +
@@ -221,7 +225,7 @@
       }
       const style = window.getComputedStyle(el);
       // Explicit references work across Quarto tabs, even when the tab is inactive.
-      return style.visibility === 'hidden' || (style.display === 'none' && !(ancestor && el.matches('.tab-pane')));
+      return (style.visibility === 'hidden' && (!away || el.style.visibility === 'hidden')) || (style.display === 'none' && !(ancestor && el.matches('.tab-pane')));
     }
     // A lookup by id starts below any enclosing ignore or hidden block.
     if (sharedNote) {

@@ -41,6 +41,21 @@ test('storage and AI controls share one dialog reached from the toolbar and exer
  assert.equal(dialog.querySelectorAll('input[type=password]').length,1);
  w.close();
 });
+test('a key in the dialog, or one that scrolls a request to copy, does not reach the slides behind it',async()=>{
+ const w=await page(),d=w.document,reached=[];
+ d.addEventListener('keydown',event=>reached.push(event.key));
+ d.querySelector('.ctm-settings-toolbar .ctm-icon-button').click();
+ const press=(target,...keys)=>{for(const key of keys) target.dispatchEvent(new w.KeyboardEvent('keydown',{key,bubbles:true}));};
+ press(d.querySelector('#ctm-settings .ctm-settings-close'),' ','ArrowRight','End');
+ assert.deepEqual(reached,[]);
+ const trigger=d.createElement('button'),output=d.createElement('div');d.querySelector('main').append(trigger,output);
+ w.AIFeedback.attach({button:trigger,output,getRequest:async()=>({profile:'review',task:'Explain.',responses:[{id:'answer',label:'Answer',format:'text',value:'Because.'}]})});
+ trigger.click();
+ for(let i=0;i<50&&!output.querySelector('.ai-feedback-prompt');i++) await new Promise(resolve=>setTimeout(resolve,10));
+ press(output.querySelector('.ai-feedback-prompt'),' ','ArrowDown','PageDown','Home','End','Escape','c');
+ assert.deepEqual(reached,['Escape','c']);
+ w.close();
+});
 test('saving status opens storage directly and deletion requires an explicit confirmed scope',async()=>{
  const w=await page(),d=w.document;
  d.querySelector('.ctm-save-summary').click();

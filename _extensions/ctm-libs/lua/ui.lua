@@ -349,9 +349,14 @@ return function(ctm)
       return {}
     end})
     if block and not placed then
-      -- In a deck, content above the first heading is a slide of its own: the switch goes below that heading.
-      local first = doc.blocks[1]
-      doc.blocks:insert(quarto.format.isRevealJsOutput() and first and first.t == "Header" and 2 or 1, block)
+      -- In a deck, content above the first heading is a slide of its own: the switch goes below that heading, or below the
+      -- next one when Quarto leaves that slide out.
+      local place, first = 1, doc.blocks[1]
+      if quarto.format.isRevealJsOutput() and first and first.t == "Header" then
+        local _, shown = doc.blocks:find_if(function(b) return b.t == "Header" and b.attributes.visibility ~= "hidden" end)
+        place = (shown or 1) + 1
+      end
+      doc.blocks:insert(place, block)
     end
     if ctm.settings.bool("ctm-assessment", "markdown-lint", {default = false}) and html() then lint(doc.meta) end
     if quarto.doc.is_format("html") then

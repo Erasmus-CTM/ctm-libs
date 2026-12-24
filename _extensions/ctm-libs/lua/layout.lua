@@ -11,9 +11,13 @@ return function(ctm)
   end
   function M.finalize(doc)
     if not registered then return doc end
-    -- The umbrella end filter runs after every component. Standalone
-    -- components can re-finalize; replace the old marker at the new end.
-    if rawget(_G, "__ctmLibsEnd") and not rawget(_G, "__ctmLibsEndRan") then return doc end
+    -- The umbrella end filter runs after every component. Its marker comes after the saved-answer manifest, which is not
+    -- among the blocks of the document either (lua/store.lua): the scripts start at the marker.
+    if rawget(_G, "__ctmLibsEnd") then
+      if rawget(_G, "__ctmLibsEndRan") then quarto.doc.include_text("after-body", marker) end
+      return doc
+    end
+    -- Standalone components can re-finalize; replace the old marker at the new end.
     local blocks = pandoc.Blocks({})
     for _, block in ipairs(doc.blocks) do
       if not (block.t == "RawBlock" and block.text == marker) then blocks:insert(block) end

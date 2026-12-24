@@ -113,9 +113,9 @@ return function(ctm)
       buttons[#buttons + 1] = '<button type="button" data-ctm-clear-page>' .. escape(text("clearPage")) .. '</button>'
       buttons[#buttons + 1] = '<button type="button" data-ctm-clear-course>' .. escape(text("clearCourse")) .. '</button>'
     end
-    return pandoc.RawBlock("html", '<!--ctm-save-generated--><template class="ctm-save-holder"><div class="ctm-save-bar" role="region" aria-label="'
+    return '<template class="ctm-save-holder"><div class="ctm-save-bar" role="region" aria-label="'
       .. escape(text(saving and "savingLabel" or "exportTitle")) .. '" hidden><p class="ctm-save-notice">' .. escape(text(saving and "savingNotice" or "savingDisabled")) .. '</p><div class="ctm-save-actions">'
-      .. table.concat(buttons, "\n") .. '</div><span class="ctm-save-status" role="status" aria-live="polite"></span></div></template>')
+      .. table.concat(buttons, "\n") .. '</div><span class="ctm-save-status" role="status" aria-live="polite"></span></div></template>'
   end
   function M.finalize(doc)
     -- The umbrella knows every component has finished. Standalone components
@@ -152,13 +152,16 @@ return function(ctm)
     -- JSON is data, never executable script. Escape '<' so author text cannot
     -- terminate the script element, including titles and storage-key.
     local json = quarto.json.encode(manifest):gsub("<", "\\u003c"):gsub(">", "\\u003e"):gsub("&", "\\u0026")
-    local blocks = pandoc.Blocks({})
-    for _, block in ipairs(doc.blocks) do
-      if not (block.t == "RawBlock" and block.text:find("<!--ctm-save-generated-->", 1, true)) then blocks:insert(block) end
+    local parts = {'<script type="application/json" id="ctm-store-manifest">' .. json .. '</script>'}
+    if saving or export then table.insert(parts, 1, bar(saving, export)) end
+    if rawget(_G, "__ctmLibsEnd") then
+      -- Not among the blocks of the document: Quarto drops the last block with a hidden slide, and a dashboard gives it a
+      -- place in its grid. The umbrella comes here once.
+      quarto.doc.include_text("after-body", table.concat(parts, "\n"))
+    else
+      doc.blocks = doc.blocks:filter(function(block) return not (block.t == "RawBlock" and block.text:find("<!--ctm-save-generated-->", 1, true)) end)
+      for _, part in ipairs(parts) do doc.blocks:insert(pandoc.RawBlock("html", "<!--ctm-save-generated-->" .. part)) end
     end
-    if saving or export then blocks:insert(bar(saving, export)) end
-    blocks:insert(pandoc.RawBlock("html", '<!--ctm-save-generated--><script type="application/json" id="ctm-store-manifest">' .. json .. '</script>'))
-    doc.blocks = blocks
     finalized = true
     return doc
   end

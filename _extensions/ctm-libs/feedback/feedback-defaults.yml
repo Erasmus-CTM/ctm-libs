@@ -43,7 +43,7 @@ ai-feedback:
           about the idea behind the choice. Do not name an error.
       - step-prompt: >-
           If the page marked the answer as correct, complete or strengthen the student's reason, or without a reason say
-          in one sentence why the answer holds. Otherwise, if several options can be right, name the property that every
+          in one sentence why the answer holds, in another way than an explanation the student has seen. Otherwise, if several options can be right, name the property that every
           right option must have and ask the student to test each option for it, chosen or not, without saying which
           choices are right or wrong. Otherwise, if the answer has not been checked yet, name the idea that decides the
           question and ask the student to hold the choice against it. Otherwise name the idea that makes the chosen answer tempting and the point where it needs another look,

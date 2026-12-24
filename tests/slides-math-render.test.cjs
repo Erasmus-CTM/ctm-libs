@@ -12,13 +12,13 @@ const runtime = fs.readFileSync(path.join(C.library, 'runtime/pyodide-runtime.js
 const versions = {...Object.fromEntries(Object.entries(table.assets).map(([name, asset]) => [name, asset.version])),
   pyodide: runtime.match(/var indexURL = '[^']+\/v([^/]+)\/full\/';/)[1]};
 
-function render(format, method = '', local = false, options = '') {
+function render(format, method = '', local = false, options = '', project = '') {
   const dir = C.tempdir('ctm-slides-math-');
   try {
     C.install(dir);
     C.write(dir, {
       '_quarto.yml': 'project:\n  type: default\n  resources: ["_ctm-assets/**"]\nfilters: [ctm-libs]\nai-feedback:\n  enabled: false\n'
-        + (local ? 'format:\n  html:\n    theme: [default, offline.scss]\nctm-assessment:\n  assets: local\n' : ''),
+        + (local ? 'format:\n  html:\n    theme: [default, offline.scss]\n' + project + 'ctm-assessment:\n  assets: local\n' : ''),
       ...(local ? {'offline.scss': '/*-- scss:defaults --*/\n$web-font-path: false;\n', '_ctm-assets/manifest.json': JSON.stringify({v: 1, versions, files: {}})} : {}),
       'deck.qmd': '---\ntitle: Formulas\nformat:\n  ' + format + ':\n    theme: default\n' + options + method
         + '---\n\n## One\n\nInline $x^2+1$.\n\n$$\\int_0^1 x\\,dx$$\n'
@@ -64,6 +64,8 @@ for (const format of ['revealjs', 'html']) {
     const whole = render(format, '', true, embedded + '    self-contained-math: true\n');
     assert.doesNotMatch(whole.log, warning);
     assert.doesNotMatch(render(format, '', false, embedded).log, warning, 'without assets: local nobody expects otherwise');
+    const other = (format === 'html' ? '  revealjs:\n' : '') + embedded;
+    assert.doesNotMatch(render(format, '', true, '', other).log, warning, 'the setting of another format does not count');
   });
 }
 test('a deck with KaTeX loads KaTeX and no MathJax', {skip: !C.hasQuarto}, () => {

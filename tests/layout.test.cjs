@@ -5,13 +5,13 @@ const vm=require('node:vm');
 const test=require('node:test');
 const source=fs.readFileSync(path.join(__dirname,'../_extensions/ctm-libs/ui/ctm-layout.js'),'utf8');
 
-function environment(noObserver=false){
+function environment(noObserver=false,onSlides=[]){
   const microtasks=[],frames=new Map(),events={},nodes={},mutations=[],observers=[];let next=0;
-  const document={readyState:'loading',getElementById:id=>nodes[id]||null,addEventListener:(name,fn)=>{events[name]=fn;}};
+  const document={readyState:'loading',getElementById:id=>nodes[id]||null,querySelector:()=>onSlides[0]||null,querySelectorAll:()=>onSlides,addEventListener:(name,fn)=>{events[name]=fn;}};
   const root={queueMicrotask:fn=>microtasks.push(fn),requestAnimationFrame:fn=>{const id=next++;frames.set(id,fn);return id;},cancelAnimationFrame:id=>frames.delete(id),
     addEventListener:(name,fn)=>{events[name]=fn;},removeEventListener:(name,fn)=>{if(events[name]===fn)delete events[name];},
     MutationObserver:class{constructor(callback){this.callback=callback;mutations.push(this);}observe(target,options){this.active=true;this.options=options;}disconnect(){this.active=false;}}};
-  if(!noObserver)root.ResizeObserver=class{constructor(callback){this.callback=callback;observers.push(this);}observe(target){this.target=target;}disconnect(){this.disconnected=true;}};
+  if(!noObserver)root.ResizeObserver=class{constructor(callback){this.callback=callback;observers.push(this);}observe(target){this.target=target;(this.targets||=[]).push(target);}disconnect(){this.disconnected=true;}};
   vm.runInNewContext(source,{window:root,document});
   return {api:root.CTMLayout,root,document,events,nodes,frames,microtasks,mutations,observers,
     microtask:()=>{while(microtasks.length)microtasks.shift()();},frame:()=>{const pending=[...frames.values()];frames.clear();for(const run of pending)run();},
@@ -36,6 +36,14 @@ test('reveal-only marker and late or unmarked consumers retain a readiness path'
   const e=environment();let count=0;e.api.ready(()=>count++);e.nodes['ctm-layout-ready']={};e.mutate();e.microtask();assert.equal(count,1);
   const fallback=environment();fallback.api.ready(()=>count++);fallback.events.DOMContentLoaded();fallback.microtask();assert.equal(count,2);
   fallback.document.readyState='complete';fallback.api.ready(()=>count++);assert.equal(count,3,'late scripts retain their original synchronous initialization');
+});
+test('reveal.js places a slide again when an exercise on it grows, once per frame and not before it is ready',()=>{
+  const e=environment(false,['question','task']);let layouts=0,ready=false;e.root.Reveal={isReady:()=>ready,layout:()=>layouts++};
+  e.events.DOMContentLoaded();e.microtask();
+  const [observer]=e.observers;assert.deepEqual(observer.targets,['question','task']);
+  observer.callback([]);e.frame();assert.equal(layouts,0);
+  ready=true;observer.callback([]);observer.callback([]);assert.equal(layouts,0);e.frame();e.frame();assert.equal(layouts,1);
+  const page=environment();page.events.DOMContentLoaded();page.microtask();assert.equal(page.observers.length,0,'a page has no slides');
 });
 test('the initial fit stays synchronous; later notifications coalesce into a rendering frame',()=>{
   const e=environment(),model=editor(),container={style:{height:''}};e.api.fitEditor(model.value,container,{minHeight:80});

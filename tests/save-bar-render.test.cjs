@@ -1,5 +1,5 @@
 // AGPL-3.0-or-later. The bar for saved answers and the lecture/reading switch are no content of the author's: no slide of their
-// own in a deck, and no text of the page in the site search and in listings.
+// own in a deck, no place in the grid of a dashboard, and no text of the page in the site search and in listings.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -37,17 +37,19 @@ test('a deck has the slides of its author and no slide for the bar or the switch
   'steps.qmd': deck('Steps', '## One\n\nFirst.\n\n## Two\n\n' + step),
   'parts.qmd': deck('Parts', '# Part\n\n## One\n\n' + step + '\n# End\n'),
   'bare.qmd': deck('Bare', 'No heading.\n\n' + step),
+  'hidden.qmd': deck('Hidden', '## Notes {visibility="hidden"}\n\nx\n\n## One\n\n' + step + '\n## Backup {visibility="hidden"}\n\nx\n'),
   'marker.qmd': deck('Marker', '## One\n\nFirst.\n\n## Two\n\n::: {.modes}\n:::\n\n' + step),
 }, read => {
   const switchOn = {};
-  for (const [name, expected] of Object.entries({plain: ['one', 'two'], steps: ['one', 'two'], parts: ['part', 'one', 'end'], bare: [''], marker: ['one', 'two']})) {
+  for (const [name, expected] of Object.entries({plain: ['one', 'two'], steps: ['one', 'two'], parts: ['part', 'one', 'end'], bare: [''], hidden: ['one'], marker: ['one', 'two']})) {
     const doc = read(name + '.html');
     assert.deepEqual(slides(doc).map(slide => slide.id), ['title-slide', ...expected], name);
     assert.equal(doc.querySelectorAll('.ctm-save-bar').length, 0, name + ': the bar is no part of a slide');
     assert.equal(doc.querySelectorAll('template.ctm-save-holder').length, 1, name);
+    assert.equal(doc.querySelectorAll('#ctm-store-manifest').length, 1, name);
     switchOn[name] = [...doc.querySelectorAll('.ctm-modes')].map(node => node.closest('section').id);
   }
-  assert.deepEqual(switchOn, {plain: [], steps: ['one'], parts: ['part'], bare: [''], marker: ['two']});
+  assert.deepEqual(switchOn, {plain: [], steps: ['one'], parts: ['part'], bare: [''], hidden: ['one'], marker: ['two']});
   const first = read('steps.html').querySelector('#one');
   assert.deepEqual([...first.children].slice(0, 3).map(node => node.className || node.localName), ['h2', 'ctm-modes', 'p'], 'below the heading');
 }));
@@ -59,6 +61,13 @@ test('the bar comes last on a page, in front of the data that starts the script'
   assert.equal(holder.nextElementSibling.id, 'ctm-store-manifest');
   assert.equal(holder.content.querySelectorAll('.ctm-save-bar[hidden] button').length, 4);
   assert.ok(doc.querySelector('.ctm-modes').compareDocumentPosition(doc.querySelector('main p')) & 4, 'the switch stays at the top of a page');
+}));
+
+test('the bar takes no place in the grid of a dashboard', {skip}, () => render({
+  'board.qmd': '---\ntitle: Board\nformat: dashboard\n---\n\n::: {.card title="A"}\nText A.\n:::\n\n::: {.card title="B"}\nText B.\n:::\n'
+}, read => {
+  const doc = read('board.html');
+  assert.deepEqual([...doc.querySelectorAll('template.ctm-save-holder, #ctm-store-manifest')].map(node => node.parentElement.localName), ['body', 'body']);
 }));
 
 test('the site search and a listing show the words of the page, not those of the bar', {skip}, () => render({
