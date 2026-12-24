@@ -152,16 +152,10 @@ return function(ctm)
     -- JSON is data, never executable script. Escape '<' so author text cannot
     -- terminate the script element, including titles and storage-key.
     local json = quarto.json.encode(manifest):gsub("<", "\\u003c"):gsub(">", "\\u003e"):gsub("&", "\\u0026")
-    local parts = {'<script type="application/json" id="ctm-store-manifest">' .. json .. '</script>'}
-    if saving or export then table.insert(parts, 1, bar(saving, export)) end
-    if rawget(_G, "__ctmLibsEnd") then
-      -- Not among the blocks of the document: Quarto drops the last block with a hidden slide, and a dashboard gives it a
-      -- place in its grid. The umbrella comes here once.
-      quarto.doc.include_text("after-body", table.concat(parts, "\n"))
-    else
-      doc.blocks = doc.blocks:filter(function(block) return not (block.t == "RawBlock" and block.text:find("<!--ctm-save-generated-->", 1, true)) end)
-      for _, part in ipairs(parts) do doc.blocks:insert(pandoc.RawBlock("html", "<!--ctm-save-generated-->" .. part)) end
-    end
+    local mark = "<!--ctm-save-generated-->"
+    local parts = {mark .. '<script type="application/json" id="ctm-store-manifest">' .. json .. '</script>'}
+    if saving or export then table.insert(parts, 1, mark .. bar(saving, export)) end
+    doc = ctm.layout.tail(doc, mark, parts)
     finalized = true
     return doc
   end

@@ -1,6 +1,6 @@
 .ai-feedback-activity { border: 1px solid #c9d8e2; border-left: 4px solid #297a85; border-radius: .4rem; padding: 1.2rem; margin: 1.5rem 0; }
 .ai-feedback-activity > label { display: block; font-weight: 600; margin: .7rem 0 .3rem; }
-.ai-feedback-activity textarea { display: block; width: 100%; padding: .75rem; border: 1px solid #8a9ba8; border-radius: .3rem; font: inherit; resize: vertical; }
+.ai-feedback-activity textarea { display: block; box-sizing: border-box; width: 100%; padding: .75rem; border: 1px solid #8a9ba8; border-radius: .3rem; font: inherit; resize: vertical; }
 .ai-feedback-activity > textarea[hidden], .ai-feedback-activity > label[hidden] { display: none; }
 .ai-feedback-activity input[type="file"] { display: block; width: 100%; max-width: 100%; min-width: 0; font: inherit; }
 /* Common CTM button size, shared by all CTM components (math-exercise,
@@ -48,7 +48,7 @@
 .ai-feedback-help a { color: inherit; text-decoration: underline; }
 .ai-feedback-notice { font-size: .85rem; color: #425b66; color: color-mix(in srgb, #425b66 40%, currentColor); grid-column: 1 / -1; }
 .ai-feedback-output:not(:empty) { border-top: 1px solid #c9d8e2; margin-top: .8rem; padding-top: .8rem; }
-.ai-feedback-prompt { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24rem; overflow-y: auto; padding: .8rem; background: rgb(75 115 155 / 8%); }
+.ai-feedback-prompt { box-sizing: border-box; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24rem; overflow-y: auto; padding: .8rem; background: rgb(75 115 155 / 8%); }
 .ai-feedback-images { display: flex; gap: .6rem; flex-wrap: wrap; }
 .ai-feedback-images img { max-width: 180px; max-height: 180px; object-fit: contain; border: 1px solid #c9d8e2; }
 .ai-feedback-images figure { margin: .5rem 0; }
@@ -57,7 +57,7 @@
 .ai-feedback-hint { font-size: .85rem; font-weight: 600; }
 .ai-feedback-correction { border-top: 1px solid #c9d8e2; margin-top: .8rem; padding-top: .5rem; }
 .ai-feedback-correction label { display: block; font-weight: 600; }
-.ai-feedback-correction textarea { display: block; width: 100%; padding: .6rem; margin-top: .3rem; font: inherit; resize: vertical; }
+.ai-feedback-correction textarea { display: block; box-sizing: border-box; width: 100%; padding: .6rem; margin-top: .3rem; font: inherit; resize: vertical; }
 .ai-feedback-correction form[hidden] { display: none; }
 .ai-feedback-body table { width: 100%; border-collapse: collapse; }
 .ai-feedback-body td, .ai-feedback-body th { border: 1px solid #c9d8e2; padding: .3rem; }

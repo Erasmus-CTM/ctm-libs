@@ -465,15 +465,16 @@ test('named notes respect hidden and ignored ancestors, including inside inactiv
 });
 
 test('a named note reaches a task on another slide, but not what its author hid there', () => {
-  const {w, F} = page('<style>.slides section:not(.present) { visibility: hidden } .slides section.far { display: none } .notes { display: none }</style>'
+  const {w, F} = page('<style>.slides section:not(.present) { visibility: hidden } .slides section.far { display: none } .notes { display: none } .fragment:not(.visible), .own { visibility: hidden }</style>'
     + '<div class="reveal"><div class="slides"><section class="past" hidden aria-hidden="true"><div id="rule" class="ai-context">Shared rule'
-    + '<p style="visibility:hidden">Hidden line</p><aside class="notes">Speaker</aside></div>'
+    + '<p style="visibility:hidden">Hidden line</p><p class="own">Hidden by a class</p><p class="fragment">Still to come</p><p class="fragment visible">Shown</p><aside class="notes">Speaker</aside></div>'
     + '<div hidden><div id="inside" class="ai-context">Answer</div></div></section>'
     + '<section class="stack future far" hidden aria-hidden="true"><section class="present"><div id="deep" class="ai-context">In a stack</div></section>'
     + '<section class="hidden future"><div id="ignored" class="ai-context">Answer</div></section></section>'
     + '<section class="present"><div id="here" class="ai-context">Here</div></section></div></div>');
   try {
-    assert.deepEqual(Array.from(F.collectExplicitContexts('rule,inside,deep,ignored,here'), note => note.content), ['Shared rule', 'In a stack', 'Here']);
+    assert.deepEqual(Array.from(F.collectExplicitContexts('rule,inside,deep,ignored,here'), note => note.content), ['Shared rule\nShown', 'In a stack', 'Here']);
+    assert.equal(w.document.querySelector('.past').getAttribute('style') || '', '', 'the slide is as before');
   } finally { w.close(); }
 });
 

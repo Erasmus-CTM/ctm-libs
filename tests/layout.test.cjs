@@ -5,9 +5,9 @@ const vm=require('node:vm');
 const test=require('node:test');
 const source=fs.readFileSync(path.join(__dirname,'../_extensions/ctm-libs/ui/ctm-layout.js'),'utf8');
 
-function environment(noObserver=false,onSlides=[]){
+function environment(noObserver=false,onSlides=[],pictures=[]){
   const microtasks=[],frames=new Map(),events={},nodes={},mutations=[],observers=[];let next=0;
-  const document={readyState:'loading',getElementById:id=>nodes[id]||null,querySelector:()=>onSlides[0]||null,querySelectorAll:()=>onSlides,addEventListener:(name,fn)=>{events[name]=fn;}};
+  const document={readyState:'loading',getElementById:id=>nodes[id]||null,querySelector:()=>onSlides[0]||null,querySelectorAll:selector=>selector.includes('stretch')?pictures:onSlides,addEventListener:(name,fn)=>{events[name]=fn;}};
   const root={queueMicrotask:fn=>microtasks.push(fn),requestAnimationFrame:fn=>{const id=next++;frames.set(id,fn);return id;},cancelAnimationFrame:id=>frames.delete(id),
     addEventListener:(name,fn)=>{events[name]=fn;},removeEventListener:(name,fn)=>{if(events[name]===fn)delete events[name];},
     MutationObserver:class{constructor(callback){this.callback=callback;mutations.push(this);}observe(target,options){this.active=true;this.options=options;}disconnect(){this.active=false;}}};
@@ -37,13 +37,40 @@ test('reveal-only marker and late or unmarked consumers retain a readiness path'
   const fallback=environment();fallback.api.ready(()=>count++);fallback.events.DOMContentLoaded();fallback.microtask();assert.equal(count,2);
   fallback.document.readyState='complete';fallback.api.ready(()=>count++);assert.equal(count,3,'late scripts retain their original synchronous initialization');
 });
+// A deck that counts how often it is laid out.
+function deck(ready){
+  const handlers={},config={width:1050,height:700,keyboardCondition:null};
+  return {handlers,config,layouts:0,isReady:()=>ready,getConfig:()=>config,on:(name,fn)=>{handlers[name]=fn;},layout(){this.layouts++;}};
+}
 test('reveal.js places a slide again when an exercise on it grows, once per frame and not before it is ready',()=>{
-  const e=environment(false,['question','task']);let layouts=0,ready=false;e.root.Reveal={isReady:()=>ready,layout:()=>layouts++};
+  const e=environment(false,['question','task']);e.root.Reveal=deck(false);
   e.events.DOMContentLoaded();e.microtask();
+  assert.equal(e.observers.length,0);e.root.Reveal.handlers.ready();
   const [observer]=e.observers;assert.deepEqual(observer.targets,['question','task']);
-  observer.callback([]);e.frame();assert.equal(layouts,0);
-  ready=true;observer.callback([]);observer.callback([]);assert.equal(layouts,0);e.frame();e.frame();assert.equal(layouts,1);
+  observer.callback([]);observer.callback([]);assert.equal(e.root.Reveal.layouts,0);e.frame();e.frame();assert.equal(e.root.Reveal.layouts,1);
   const page=environment();page.events.DOMContentLoaded();page.microtask();assert.equal(page.observers.length,0,'a page has no slides');
+  const early=environment(false,['question']);early.nodes['ctm-layout-ready']={};early.mutate();early.microtask();assert.equal(early.observers.length,0);
+  early.root.Reveal=deck(true);early.document.readyState='interactive';early.events.DOMContentLoaded();assert.equal(early.observers.length,1,'the script of reveal.js can stand below the exercises');
+});
+test('a picture beside a long exercise keeps some room, and one that has it stays as reveal.js made it',()=>{
+  const picture=(height,naturalWidth,naturalHeight)=>({style:{height},naturalWidth,naturalHeight});
+  const pictures=[picture('0px',800,500),picture('40px',4000,500),picture('300px',800,500),picture('0px')];
+  const e=environment(false,['question'],pictures);e.root.Reveal=deck(true);e.events.DOMContentLoaded();e.microtask();
+  const sizes=()=>pictures.map(({style})=>[style.width,style.height]),kept=[['224px','140px'],['1050px','131px'],[undefined,'300px'],['1050px','140px']];
+  assert.deepEqual(sizes(),kept);
+  // reveal.js lays out the slides again, and the answer to that is no change of its own.
+  pictures[0].style.height='0px';const observer=e.mutations.at(-1),told=()=>observer.callback(pictures.map(target=>({target})));told();assert.deepEqual(sizes(),kept);
+  pictures[1].style=Object.freeze({...pictures[1].style});told();
+});
+test('keys that an exercise uses do not move the slides, and the others still do',()=>{
+  const e=environment(false,['question']);e.root.Reveal=deck(true);const {config}=e.root.Reveal;
+  config.keyboardCondition=event=>event.key!=='q';e.events.DOMContentLoaded();e.microtask();
+  // The tags and areas around the target of the key.
+  const press=(key,around,defaultPrevented=false)=>config.keyboardCondition({key,defaultPrevented,target:{closest:s=>around.some(name=>s.includes(name))||null,matches:s=>around[0]===s}});
+  const exercise='[data-ctm-component]';
+  assert.deepEqual([press(' ',['button',exercise]),press(' ',['summary','.ctm-reveal']),press('ArrowDown',['select',exercise]),press('ArrowLeft',['li',exercise],true)],[false,false,false,false]);
+  assert.deepEqual([press('ArrowRight',['button',exercise]),press(' ',['p',exercise]),press(' ',['button']),press('ArrowLeft',['li'],true)],[true,true,true,true]);
+  assert.equal(press('q',['p']),false,'the condition of the course stays');assert.equal(config.keyboardCondition({keyCode:39}),true,'a key that a script presses');
 });
 test('the initial fit stays synchronous; later notifications coalesce into a rendering frame',()=>{
   const e=environment(),model=editor(),container={style:{height:''}};e.api.fitEditor(model.value,container,{minHeight:80});

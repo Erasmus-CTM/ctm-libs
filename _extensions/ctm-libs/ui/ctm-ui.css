@@ -278,13 +278,23 @@ button.ctm-version-switch:focus-visible { outline: 3px solid currentColor; outli
 }
 /* An exercise is often taller than a slide. The slide then goes down to the edge of the window and scrolls, so that the
    buttons can be reached. reveal.js sets the variables; the slide stands in the middle of the window. */
-.reveal .slides section:not(.stack):has([data-ctm-component], .ai-feedback-activity, [id^="qpyodide-insertion-location"]) {
+.reveal:not(.overview) .slides section:not(.stack):has([data-ctm-component], .ai-feedback-activity, [id^="qpyodide-insertion-location"]) {
   height: auto; max-height: calc(50% + var(--viewport-height) / 2 / var(--slide-scale)); overflow-y: auto;
 }
-.reveal .slides section:not(.stack, .center):has([data-ctm-component], .ai-feedback-activity, [id^="qpyodide-insertion-location"]) { min-height: 100%; }
+/* Not with a picture that fills the slide: reveal.js measures what the rest needs. */
+.reveal:not(.overview) .slides section:not(.stack, .center, :has(> .r-stretch, > .stretch)):has([data-ctm-component], .ai-feedback-activity, [id^="qpyodide-insertion-location"]) { min-height: 100%; }
 /* On a narrow phone reveal.js puts the slides below each other, each on a page of the height of the window. */
 .reveal-viewport.reveal-scroll .scroll-page section:not(.stack):has([data-ctm-component], .ai-feedback-activity, [id^="qpyodide-insertion-location"]) {
   height: auto !important; min-height: var(--slide-height); max-height: calc(var(--page-height) / var(--slide-scale));
 }
-/* Above the deck, the settings button would push the whole deck down and out of the window. */
-.reveal-viewport > .ctm-settings-toolbar { position: absolute; top: 0; right: 0; z-index: 31; margin: .25rem; font-family: var(--r-main-font, sans-serif); }
+/* There reveal.js leaves no room for a picture that fills the slide. */
+.reveal-viewport.reveal-scroll .scroll-page section:has([data-ctm-component], .ai-feedback-activity, [id^="qpyodide-insertion-location"]) > :is(.r-stretch, .stretch) {
+  width: 100% !important; height: calc(var(--slide-height) * .3) !important; object-fit: contain;
+}
+/* Above the deck, the settings button would push the whole deck down and out of the window. reveal.js colours only the deck
+   itself, and marks it while the slide on the screen has a background of its own. */
+.reveal-viewport > .ctm-settings-toolbar { position: absolute; top: 0; right: 0; z-index: 31; margin: .25rem; color: var(--r-main-color, inherit); font-family: var(--r-main-font, sans-serif); }
+/* With a logo Quarto puts the slide number into the same corner. */
+.reveal-viewport:has(> .reveal.has-logo > .slide-number[style*="block"]) > .ctm-settings-toolbar { right: 5.5rem; }
+.reveal-viewport:has(> .reveal.has-light-background) > .ctm-settings-toolbar { color: #222; }
+.reveal-viewport:has(> .reveal.has-dark-background) > .ctm-settings-toolbar { color: #fff; }
