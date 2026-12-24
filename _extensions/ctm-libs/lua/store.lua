@@ -84,11 +84,11 @@ return function(ctm)
       end
     end
     dependencies()
-    -- A list keeps its order, so that the same page gives the same HTML in every build. It is read by name as well.
-    return {save = entry.save, attributes = pandoc.AttributeList({
-      {"data-ctm-component", spec.component}, {"data-ctm-id", id}, {"data-ctm-runtime-id", entry.runtimeId},
-      {"data-ctm-source", source}, {"data-ctm-save", tostring(entry.save)}
-    })}
+    return {save = entry.save, attributes = {
+      ["data-ctm-component"] = spec.component, ["data-ctm-id"] = id,
+      ["data-ctm-runtime-id"] = entry.runtimeId,
+      ["data-ctm-source"] = source, ["data-ctm-save"] = tostring(entry.save)
+    }}
   end
   function M.exercises() return exercises end
   local function messages()

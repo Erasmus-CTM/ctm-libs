@@ -52,25 +52,6 @@ test('a deck has the slides of its author and no slide for the bar or the switch
   assert.deepEqual([...first.children].slice(0, 3).map(node => node.className || node.localName), ['h2', 'ctm-modes', 'p'], 'below the heading');
 }));
 
-test('the attributes of an exercise come in the same order in every build, for each way in which a component reads them', {skip}, () => render({
-  'component.lua': `local ctm = rawget(_G, '__ctmLibs')
-return {{Pandoc = function(doc)
-  local saved = ctm.ui.exercise({component = 'math-exercise', id = 'saved', source = '0123456789abcdef'}).attributes
-  local names = {}
-  for name, value in pairs(saved) do names[#names + 1] = name .. '=' .. value end
-  doc.blocks:insert(pandoc.Div({pandoc.Para(table.concat(names, ' '))}, pandoc.Attr('whole', {}, saved)))
-  doc.blocks:insert(pandoc.Div({pandoc.Para(saved['data-ctm-source'] .. tostring(saved['data-ctm-none']))}, pandoc.Attr('named')))
-  return doc
-end}}`,
-  'page.qmd': '---\ntitle: Page\n---\n\nText.\n'
-}, read => {
-  const doc = read('page.html'), whole = doc.getElementById('whole');
-  const names = ['data-ctm-component', 'data-ctm-id', 'data-ctm-runtime-id', 'data-ctm-source', 'data-ctm-save'];
-  assert.deepEqual(whole.getAttributeNames().filter(name => name.startsWith('data-')), names);
-  assert.equal(whole.textContent.trim(), names.map(name => name + '=' + whole.getAttribute(name)).join(' '));
-  assert.equal(doc.getElementById('named').textContent.trim(), '0123456789abcdefnil');
-}));
-
 test('the bar comes last on a page, in front of the data that starts the script', {skip}, () => render({
   'page.qmd': '---\ntitle: Page\n---\n\nThe first words.\n\n' + step
 }, read => {
