@@ -55,9 +55,12 @@ The exact exclusions are in `skip` and `ignored`. Keep grading out of the
 presentation folders (including locales, feedback, widgets and saving).
 New files elsewhere count automatically. A removed or renamed input changes
 the digest too. The choice component has its own source contract above.
-The table `running` substitutes the old IDs only for the three reviewed
-digests of the December 2026 grading code. This also lets the older release
-read new checks after a rollback. Never move those entries to a new grader.
+The table `running` substitutes the old IDs only for the reviewed
+December builds, including the explicit extension to accepted mathematics
+notation in ctm-checkers 0.24.0.dev0. This release keeps the verdict earned
+when the student checked. If a previously wrong spelling is now accepted,
+the student gets the new grade on the next check. The old release can also
+read checks made before a rollback. Never move those entries to a new grader.
 
 For files that also implement presentation, the package builder checks
 `ctm-assessment/grading.json` when moving pins. A reviewed display-only edit

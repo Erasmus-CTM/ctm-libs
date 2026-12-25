@@ -103,6 +103,12 @@ return function(ctm)
     ["56038af143ea7a082ff8c347d379bcdd5025261d"] = "a52f890e11243d217f2114720e74ccbd234ad1ca", -- math
     ["57f170d5e29078e24f14a75c6cd75705c1a40b7b"] = "705b176f5cb6cd3ddf7c334a813eb0858c159aab", -- Python
     ["dfe2460c7ed9a0838d83e9c12799679b03c6cea4"] = "bcc6cc55c8ab709c61e644e00c3d53f577dea9bc", -- STACK
+    -- December's additive answer spellings (ctm-checkers 0.24.0.dev0).
+    -- Keep existing verdicts on upgrade and rollback. New attempts use the
+    -- extended syntax. This exception requires the full reviewed installation.
+    ["7cd748e6205de28966d2c8ce9779329e04e192be"] = "a52f890e11243d217f2114720e74ccbd234ad1ca", -- math
+    ["f2eea3c144fedeccc69822c332eadf2f72c97458"] = "705b176f5cb6cd3ddf7c334a813eb0858c159aab", -- Python
+    ["8d9c8e6da8f08f0c5abaadafc551c6ff9db7cf71"] = "bcc6cc55c8ab709c61e644e00c3d53f577dea9bc", -- STACK
   }
   return function(component)
     if not dependencies[component] then return nil end

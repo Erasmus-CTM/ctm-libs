@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The input help now shows `e`, `e^x` and `i` next to the existing mathematical spellings in English, German and Norwegian. The obsolete Euler hint is gone.
+
 - Printing a sorting exercise hides its interactive controls.
 - Saved marks survive changes to presentation and storage. The grader fingerprint follows the installed checks and runtimes.
 
