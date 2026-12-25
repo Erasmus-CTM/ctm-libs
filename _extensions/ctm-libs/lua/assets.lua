@@ -3,6 +3,7 @@
 return function(ctm)
   local M = {}
   local config, manifest, registered = nil, nil, false
+  local warnRemoteMath = false
   local INSTALL = "CTM Assessment's installer has no local-asset option yet: local assets are prepared with its offline tooling (docs/offline-install-preparation.md)."
   local function readJSON(path, message)
     local file = io.open(path, "r")
@@ -186,6 +187,13 @@ return function(ctm)
     local used = ctm.deps.uses(doc)
     if used.jsxgraph then M.requireOnline("jsxgraph") end
     if used.stack then M.requireOnline("stack") end
+    if warnRemoteMath then
+      local math = false
+      doc:walk({Math = function() math = true end})
+      if math then
+        quarto.log.warning("ctm-libs: formulas in this file need the network. With embed-resources, Quarto loads MathJax from the web unless you also set self-contained-math: true.")
+      end
+    end
   end
   -- Whether Quarto makes one file of the page and loads MathJax from the web all the same. The page's metadata does not
   -- say so; Quarto's record of the render does.
@@ -239,9 +247,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if method == "mathjax" and (M.mode() == "local" or default or slides) then
       local source = (M.mode() == "local" or default) and M.url("mathjax3", "es5/tex-chtml-full.js") or url
       local loader = '<script src="' .. source:gsub("&", "&amp;"):gsub('"', "&quot;") .. '" id="MathJax-script" async type="text/javascript"></script>'
-      if M.mode() == "local" and remoteMath() then
-        quarto.log.warning("ctm-libs: formulas in this file need the network. With embed-resources, Quarto loads MathJax from the web unless you also set self-contained-math: true.")
-      end
+      warnRemoteMath = M.mode() == "local" and remoteMath()
       -- Formulas change the height of a slide, so reveal.js places its content again.
       if slides then
         loader = loader .. '\n<script>window.addEventListener("load", function () {\n'

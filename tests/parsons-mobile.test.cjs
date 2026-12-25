@@ -145,18 +145,19 @@ test('narrow, a grid is placed row by row: the row\'s name, each cell under its 
 });
 
 // ---------------------------------------------------------------------------------------------------- tap detection
-test('tap is off for a mouse, on for a coarse pointer or a touch seen at run time, and can be forced', async () => {
+test('a mouse click places a step and changes the instructions to match the input device', async () => {
   const fine = page({}, {coarse: false});
   try {
     assert.equal(fine.wrap.dataset.tap, 'false');
     await tap(fine, pool(fine, 'a'));
-    assert.deepEqual(fine.editor.read().used, [[[]]], 'a click does nothing with a mouse: the widget is as it was');
-    assert.equal(fine.changes.length, 0);
+    assert.deepEqual(fine.editor.read().used, [[['a']]], 'a click places the step');
+    assert.equal(fine.changes.length, 1);
+    assert.match(fine.wrap.querySelector('.ctm-parsons-hint').textContent, /Click or drag/);
     const down = type => { const e = new fine.win.MouseEvent('pointerdown', {bubbles: true}); Object.defineProperty(e, 'pointerType', {value: type}); fine.wrap.dispatchEvent(e); };
     down('touch');
-    await tap(fine, pool(fine, 'a')); assert.deepEqual(fine.editor.read().used, [[['a']]], 'a touch seen at run time (a laptop with a touch screen): its tap places');
+    await tap(fine, pool(fine, 'b')); assert.deepEqual(fine.editor.read().used, [[['a','b']]], 'a touch seen at run time also places');
     assert.equal(fine.wrap.dataset.tap, 'true', 'and the widget shows it (once the touch is over)');
-    down('mouse'); await tap(fine, pool(fine, 'b')); assert.deepEqual(fine.editor.read().used, [[['a']]], 'the mouse again: a click does nothing');
+    down('mouse'); await tap(fine, pool(fine, 'c')); assert.deepEqual(fine.editor.read().used, [[['a','b','c']]], 'the mouse still places after touch');
     assert.equal(fine.wrap.dataset.tap, 'false');
   } finally { fine.dom.window.close(); }
   const coarse = page({}, {coarse: true});
@@ -493,7 +494,7 @@ test('nothing on the screen changes between a pointer going down and the click t
     assert.equal(b.wrap.dataset.tap, 'true'); assert.equal(helpHidden(b), true);
     assert.equal(b.host.querySelector('.ctm-parsons-available-box .ctm-parsons-head').textContent, 'Tap or drag from here:');
   } finally { b.dom.window.close(); }
-  // a mouse on a touch laptop, after a touch had turned tap on: it never taps, and the view returns to the mouse's after the click
+  // A mouse click on a touch laptop places the item before the mouse instructions appear.
   const c = page({}, {coarse: false});
   try {
     pointer(c, pool(c, 'a'), 'pointerdown', 'touch'); await tap(c, pool(c, 'a'));
@@ -501,7 +502,7 @@ test('nothing on the screen changes between a pointer going down and the click t
     pointer(c, pool(c, 'b'), 'pointerdown', 'mouse');
     assert.equal(c.wrap.dataset.tap, 'true', 'unchanged while the button is down'); assert.equal(helpHidden(c), true);
     await tap(c, pool(c, 'b'));
-    assert.deepEqual(c.editor.read().used, [[['a']]], 'a mouse click does nothing');
+    assert.deepEqual(c.editor.read().used, [[['a','b']]], 'a mouse click places the step');
     assert.equal(c.wrap.dataset.tap, 'false'); assert.equal(helpHidden(c), false);
   } finally { c.dom.window.close(); }
   // a touch that ends without a click (a swipe): the view changes a moment after the finger comes up

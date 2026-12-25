@@ -48,6 +48,18 @@ test('strict: true on the page alone makes that page fail; the key is known, so 
   assert.doesNotMatch(r.stderr, /unknown option strict/);
 }));
 
+test('printed files report misspelt settings and apply project strict mode', {skip}, () => withProject({
+  '_quarto.yml': project(UNKNOWN + 'ctm-assessment:\n  strict: true\n'),
+  'page.qmd': page('ctm-assessment:\n  lang: de\n'),
+}, dir => {
+  for (const format of ['gfm', 'docx', 'latex']) {
+    const r = C.render(dir, ['--to', format]);
+    assert.notEqual(r.status, 0, format);
+    assert.match(r.stderr, /strict: true stops the render/);
+    assert.match(r.stderr, /ai-feedback: unknown option modle/);
+  }
+}));
+
 test('strict: true with no warning builds normally', {skip}, () => withProject({
   '_quarto.yml': project('ctm-assessment:\n  strict: true\n'),
   'page.qmd': page(''),

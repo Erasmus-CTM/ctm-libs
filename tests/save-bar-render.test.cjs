@@ -33,6 +33,25 @@ end}}`,
 const deck = (title, body) => '---\ntitle: ' + title + '\nformat: revealjs\n---\n\n' + body;
 const slides = doc => [...doc.querySelectorAll('.reveal .slides section')].filter(slide => !slide.querySelector('section'));
 
+test('both roots of a duplicate label declare that saving is off', {skip}, () => render({
+  'page.qmd': '# Duplicate labels\n',
+  'component.lua': `local ctm = rawget(_G, '__ctmLibs')
+return {{Pandoc = function(doc)
+  local first = ctm.ui.exercise({component = 'math-exercise', id = 'duplicate', source = '0123456789abcdef'})
+  local second = ctm.ui.exercise({component = 'choice-exercise', id = 'duplicate', source = '0123456789abcdef'})
+  local attrs = {}
+  for key, value in pairs(first.attributes) do table.insert(attrs, key .. '="' .. value .. '"') end
+  doc.blocks:insert(pandoc.RawBlock('html', '<div ' .. table.concat(attrs, ' ') .. '>First</div>'))
+  doc.blocks:insert(pandoc.Div({pandoc.Para({pandoc.Str('Second')})}, pandoc.Attr('', {}, second.attributes)))
+  return doc
+end}}`,
+}, read => {
+  const doc = read('page.html');
+  const roots = [...doc.querySelectorAll('[data-ctm-id="duplicate"]')];
+  assert.deepEqual(roots.map(root => root.dataset.ctmSave), ['false', 'false']);
+  assert.deepEqual(roots[0].getAttributeNames(), ['data-ctm-component', 'data-ctm-id', 'data-ctm-runtime-id', 'data-ctm-save', 'data-ctm-source']);
+}));
+
 test('a deck has the slides of its author and no slide for the bar or the switch', {skip}, () => render({
   'plain.qmd': deck('Plain', '## One\n\nFirst.\n\n## Two\n\nSecond.\n'),
   'steps.qmd': deck('Steps', '## One\n\nFirst.\n\n## Two\n\n' + step),

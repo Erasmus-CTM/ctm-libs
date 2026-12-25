@@ -362,7 +362,7 @@ Identify up to three useful improvements. Preserve the learner's meaning.
 :::
 ````
 
-The main prose is the learner's task. `.feedback-criteria` is hidden author
+The main prose is the learner's task. `.feedback-criteria` is omitted from printed files and is hidden author
 instruction; `.feedback-starter` pre-fills the response. Profiles are `review`,
 `language-quality`, `translation`, `python` and `mathematics`.
 

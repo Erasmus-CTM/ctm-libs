@@ -61,6 +61,7 @@ function. `tests/api-level.test.cjs` checks that the last row is `ctm.api`.
 | 4 | [`ctm.python`](#ctmpython), the page's Python packages; also what came after CTM Assessment 0.13.0 while the level was 3: the `stack` settings section and the `ctm-stack` catalogue, [`ctm.assets`](#ctmassets), [`ctm.layout`](layout-lifecycle.md), [`ctm.variants`](student-variants.md), [`ctm.matrix`](step6-matrix-labels.md), [`ctm.parsons`](parsons-input.md) and [`ctm.equiv`](equiv-input.md) with their catalogues | after CTM Assessment 0.13.0 (changelog: "The page's Python packages load while the page starts") |
 | 5 | [`ctm.settings.declare`](#ctmsettings): a component names its own settings keys and the others warn; [`AIFeedback.errorText`](#prompt-and-transport); [`CTMWorker.start`](#ctmworker)'s `signal`; [`CTMCheckersStack.blobURL`](#the-stack-engine-on-the-page-ctmcheckersstack) and `fileURL`, with `MathExerciseRuntime.whenCheckers()`; [`ctm.assets.origins`](#ctmassets); the `math-exercise` texts `hintEulerE`, `hintMissingTimes` and `resForbiddenCall`; the `py-exercise` texts `msgCheckValue`, `msgCheckNone` and `msgCheckShape` | after CTM Assessment 0.13.0 (changelog: "Unknown keys under `py-exercise:`, `stack:` and `pyodide:` can warn") |
 | 6 | Multiple choice questions (choice-exercise): the `choice-exercise` settings section with [`ctm.settings.declare`](#ctmsettings), the `choice-exercise` catalogue (English, German, Bokmål and Nynorsk), the [feedback policy](feedback-policies.md) `choice-exercise`, `maxHintLevel` and `afterFeedback` of [`AIFeedback.attach`](#ui-adapter), and a place in quizzes and in [progress](store.md) | after CTM Assessment 0.13.0 (changelog: "ctm-libs supports multiple choice questions") |
+| 7 | [`ctm.settings`](#ctmsettings) reads and validates settings in every output format | Unreleased |
 
 Smaller additions inside a level (an option of a function, a text of a
 catalogue) are named in the [changelog](../CHANGELOG.md); a component that
@@ -116,7 +117,7 @@ had before they were read key by key (no other section uses it).
 `chapter/page.qmd`) or `document metadata`.
 
 The reader (`read-settings.ts`, one `quarto run` per page) starts on the
-first value asked for, and only on HTML pages whose metadata has a CTM
+first value asked for, on any page whose metadata has a CTM
 section; without one every value is its default. Its warnings print once;
 its errors stop the render in one message.
 
@@ -139,9 +140,8 @@ in the merged metadata, then warns once:
 Under `ctm-assessment: strict: true` that warning stops the render, like
 every CTM warning. The call returns the unknown keys, sorted. A section whose
 component does not call it is not checked. A component that should stay
-quiet about options older projects still carry lists those keys too. Like
-the reader, the check runs on HTML pages only; in other formats the call
-returns an empty list. Another section name stops the render (ctm-libs
+quiet about options older projects still carry lists those keys too. The
+check runs in every output format. Another section name stops the render (ctm-libs
 checks `ai-feedback`, `ctm-assessment` and `math-exercise` itself). The call
 needs [interface level](#interface-levels) 5 (`{api = 5}`), and level 6 for
 the section `choice-exercise`.

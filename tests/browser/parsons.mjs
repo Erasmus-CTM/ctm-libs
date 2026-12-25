@@ -237,7 +237,7 @@ async function reviewSuite(name, browser, origin, device) {
       assert.equal(await page.locator('#proof .ctm-parsons').getAttribute('data-tap'), 'true', label + ': tap is on after the touch');
       await context.close();
     }
-    // a mouse on a touch laptop, after a touch: the page does not move between the button going down and up, and a click places nothing
+    // Switching to a mouse after a touch preserves the layout until the click places the step.
     {
       const context = await browser.newContext({viewport: {width: 1280, height: 800}, hasTouch: true}), page = await context.newPage();
       await page.addInitScript(FINE); await page.goto(origin + '/phone'); await page.waitForSelector('#proof .ctm-parsons-item');
@@ -248,7 +248,7 @@ async function reviewSuite(name, browser, origin, device) {
       const during = await target.boundingBox();
       assert.deepEqual(during, before, name + ': nothing moved while the mouse button was down');
       await page.mouse.up(); await page.waitForTimeout(100);
-      assert.deepEqual((await snap(page, 'proof')).used, [[['a']]], 'a mouse click places nothing');
+      assert.deepEqual((await snap(page, 'proof')).used, [[['a','c']]], 'a mouse click places a step');
       assert.equal(await page.locator('#proof .ctm-parsons').getAttribute('data-tap'), 'false', 'the view is the mouse\'s again');
       assert.ok(await page.locator('#proof .ctm-parsons-help').evaluate(n => n.getBoundingClientRect().height) > 5);
       await context.close();
@@ -407,13 +407,13 @@ async function wideSuite(name, browser, origin) {
   // side by side: the answer left of the available items
   const sides = await page.evaluate(() => ({u: document.querySelector('#proof .ctm-parsons-used').getBoundingClientRect(), a: document.querySelector('#proof .ctm-parsons-available').getBoundingClientRect()}));
   assert.ok(sides.a.left >= sides.u.right - 1, name + ': wide layout is side by side');
-  // a click does not place with a mouse; a drag does
+  // Clicking and dragging both place a step with the mouse.
   await page.click(sel('proof', 'a'));
-  assert.deepEqual((await snap(page, 'proof')).used, [[[]]], 'a click places nothing with a mouse');
+  assert.deepEqual((await snap(page, 'proof')).used, [[['a']]], 'the mouse click places the step');
   assert.equal(await page.locator('[data-selected]').count(), 0);
-  await drag(page, page.locator(sel('proof', 'a')), page.locator('#proof .ctm-parsons-used'));
-  assert.deepEqual((await snap(page, 'proof')).used, [[['a']]], name + ': drag on a wide screen');
-  assert.deepEqual(await kinds(page, 'proof'), ['drag']);
+  await drag(page, page.locator(sel('proof', 'b')), page.locator('#proof .ctm-parsons-used'));
+  assert.deepEqual((await snap(page, 'proof')).used.flat(2).sort(), ['a','b'], name + ': drag on a wide screen');
+  assert.deepEqual(await kinds(page, 'proof'), ['tap','drag']);
   await drag(page, page.locator(sel('group', 'c')), page.locator('#group .ctm-parsons-used >> nth=0'));
   assert.deepEqual((await snap(page, 'group')).used, [[['c']], [[]]]);
   // the layout button turns the lists (the arrow keys follow it, see above)
