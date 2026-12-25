@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Saved marks survive changes to presentation and storage. The grader fingerprint follows the installed checks and runtimes.
+
 - Printed files read the project and page settings, including `strict`. Teacher-only feedback criteria are omitted when the output has no JavaScript. The task and student starter text remain visible.
 - The reasoning editor and reveal titles follow the page colours, and Check buttons use a darker theme shade. Mouse clicks place steps in drag-and-drop exercises, with keyboard instructions still visible.
 - German controls use the informal form of address. Saved-answer exports use Norwegian date formatting on Nynorsk pages. Exercises sharing a label both show that saving is off.

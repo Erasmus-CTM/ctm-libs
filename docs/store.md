@@ -33,3 +33,36 @@ the result that the page still shows, `{score, status, at}`, unless it has one. 
 `changed()` and `flush()` retain their normal invalidation/notification behavior.
 Generated practice uses these options so its saved work never changes the
 original exercise's navigation credit or answered marker.
+
+## When a saved check is still current
+
+A question's source identifies the work. Its grader identifies the rules that
+awarded credit. A different grader leaves the work available and the old check
+out of the total until the learner checks it again. No student data is migrated.
+
+`lua/grader.lua` hashes installed files once per page. Paths are relative,
+ordered and included in the hash. Source line endings count as LF. Wheels and
+other binary payloads count byte for byte. The dependency groups are
+
+| Questions | Grading inputs |
+| --- | --- |
+| All three below | Shared Python runtime and worker, import and checker loading code, runtime pins, checker scripts, manifest and wheels |
+| Mathematics, including sorting | Mathematics code such as the field and Parsons checks, score aggregation and Lua parsing, plus the native STACK files used by equivalence checks |
+| Python | Python exercise code, including the embedded test runner, rules and scoring |
+| STACK | STACK code including both backends, native workers, parsers, compiler, Maxima release and STACK pins |
+
+The exact exclusions are in `skip` and `ignored`. Keep grading out of the
+presentation folders (including locales, feedback, widgets and saving).
+New files elsewhere count automatically. A removed or renamed input changes
+the digest too. The choice component has its own source contract above.
+The table `running` substitutes the old IDs only for the three reviewed
+digests of the December 2026 grading code. This also lets the older release
+read new checks after a rollback. Never move those entries to a new grader.
+
+For files that also implement presentation, the package builder checks
+`ctm-assessment/grading.json` when moving pins. A reviewed display-only edit
+can keep the previous grading hash for that exact file. A standalone build
+without the record or any unreviewed edit uses the file's actual hash.
+See the assessment package's re-pinning guide. Course authors only install
+the package. Run `node --test tests/grader.test.cjs` with Quarto to test the
+boundaries, including a second edit after review.
