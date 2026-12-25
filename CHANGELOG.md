@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Printing a sorting exercise hides its interactive controls.
 - Saved marks survive changes to presentation and storage. The grader fingerprint follows the installed checks and runtimes.
 
 - Printed files read the project and page settings, including `strict`. Teacher-only feedback criteria are omitted when the output has no JavaScript. The task and student starter text remain visible.
