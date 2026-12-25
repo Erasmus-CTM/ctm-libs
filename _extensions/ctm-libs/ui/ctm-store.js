@@ -604,7 +604,8 @@
         }
         if (result) {
           var locale = config.messages && config.messages.locale || 'en';
-          var date = new Date(result.at).toLocaleDateString(locale), percent = (result.score * 100).toLocaleString(locale);
+          var date = new Date(result.at).toLocaleDateString(locale === 'nn' ? ['nn', 'nb'] : locale);
+          var percent = (result.score * 100).toLocaleString(locale);
           var status = text({correct: 'statusCorrect', partial: 'statusPartial', wrong: 'statusWrong'}[result.status], result.status);
           var description = 'Last checked ' + date + ': ' + status + ' (' + percent + ' %)';
           if (window.CTMLocales) {

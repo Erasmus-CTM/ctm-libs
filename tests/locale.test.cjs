@@ -21,6 +21,17 @@ function runtime(files = ['common.js', 'math-exercise.js', 'py-exercise.js', 'fe
   return {L: context.CTMLocales, context, warnings};
 }
 
+test('German messages address the learner as du', () => {
+  for (const file of fs.readdirSync(locales).filter(name => name.endsWith('.js') && name !== 'ctm-locale.js')) {
+    const source = fs.readFileSync(path.join(locales, file), 'utf8');
+    const json = /\/\*BEGIN-JSON\*\/([\s\S]*?)\/\*END-JSON\*\//.exec(source);
+    for (const [key, value] of Object.entries(JSON.parse(json[1]).de || {})) {
+      if (file === 'feedback.js' && key === 'pageOnly') continue;
+      assert.doesNotMatch(JSON.stringify(value), /\b(?:Sie|Ihnen|Ihr(?:e[rmns]?)?)\b/, `${file}:${key}`);
+    }
+  }
+});
+
 for (const [namespace, languages] of [['math-exercise', ['en', 'de', 'nb']], ['py-exercise', ['en', 'de']]]) {
   test(namespace + ': every legacy text is reproduced byte for byte', () => {
     const {L, warnings} = runtime();

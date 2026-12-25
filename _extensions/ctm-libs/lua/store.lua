@@ -2,6 +2,15 @@
 return function(ctm)
   local M = {}
   local exercises, finalized, warned, runtimeSeen = {}, false, false, {}
+  local attributeOrder = {"data-ctm-component", "data-ctm-id", "data-ctm-runtime-id", "data-ctm-save", "data-ctm-source"}
+  local orderedAttributes = {__pairs = function(attributes)
+    local index = 0
+    return function()
+      index = index + 1
+      local key = attributeOrder[index]
+      if key then return key, attributes[key] end
+    end
+  end}
   local function escape(value)
     return tostring(value or ""):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;")
   end
@@ -84,11 +93,11 @@ return function(ctm)
       end
     end
     dependencies()
-    return {save = entry.save, attributes = {
+    return {save = entry.save, attributes = setmetatable({
       ["data-ctm-component"] = spec.component, ["data-ctm-id"] = id,
       ["data-ctm-runtime-id"] = entry.runtimeId,
       ["data-ctm-source"] = source, ["data-ctm-save"] = tostring(entry.save)
-    }}
+    }, orderedAttributes)}
   end
   function M.exercises() return exercises end
   local function messages()
@@ -139,7 +148,34 @@ return function(ctm)
       elseif seen[entry.id] then duplicates[entry.id] = true
       else seen[entry.id] = true end
     end
-    for id in pairs(duplicates) do warnings[#warnings + 1] = id .. " (duplicate label)" end
+    local labels = {}
+    for id in pairs(duplicates) do labels[#labels + 1] = id end
+    table.sort(labels)
+    for _, id in ipairs(labels) do warnings[#warnings + 1] = id .. " (duplicate label)" end
+    if #labels > 0 then
+      local disabled = {}
+      for _, entry in ipairs(exercises) do
+        if duplicates[entry.id] then disabled[entry.runtimeId] = true end
+      end
+      -- An earlier component can already have written its exercise when a
+      -- later component registers the same label. Match the rendered root by
+      -- its unique runtime id, which the manifest uses for progress too.
+      doc.blocks = doc.blocks:walk({
+        Div = function(div)
+          if disabled[div.attributes["data-ctm-runtime-id"]] then
+            div.attributes["data-ctm-save"] = "false"
+            return div
+          end
+        end,
+        RawBlock = function(block)
+          if block.format ~= "html" then return end
+          block.text = block.text:gsub('(<[%a]+[^<>]- data%-ctm%-runtime%-id="([%w-]+)"[^<>]*>)', function(tag, runtimeId)
+            if disabled[runtimeId] then return (tag:gsub(' data%-ctm%-save="true"', ' data-ctm-save="false"')) end
+          end)
+          return block
+        end,
+      })
+    end
     if #warnings > 0 and not warned then
       warned = true
       quarto.log.warning("Saved answers: not saved on " .. ctm.source.pageName() .. ": " .. table.concat(warnings, ", ") .. ". Add unique exercise labels.")

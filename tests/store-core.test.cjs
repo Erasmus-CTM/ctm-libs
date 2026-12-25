@@ -91,6 +91,12 @@ function checkStore(source, assert) {
   var exporter=setup(),rawItem={title:'Code',parts:[{kind:'code',text:'print(1)'}]},eh=exporter.register({exportItem:function(){return rawItem;}});
   eh.result({status:'partial',score:.5});
   ok(exporter.store.exportItems()[0].parts[1].text.includes('50 %'),'export appends last check result');
+  const nynorsk=setup({messages:{locale:'nn'}});
+  const date='2026-03-04T12:00:00Z';
+  nynorsk.local[nynorsk.store.key('ex')]=JSON.stringify(record({result:{status:'correct',score:1,at:date}}));
+  const nynorskHandle=nynorsk.register({exportItem:function(){return rawItem;}});
+  nynorskHandle.restore();
+  ok(nynorsk.store.exportItems()[0].parts[1].text.includes(new Date(date).toLocaleDateString(['nn','nb'])),'export uses Norwegian date formatting for Nynorsk');
   ok(rawItem.parts.length===1,'export does not mutate adapter item');
   eh.changed();
   ok(exporter.store.exportItems()[0].parts[1].text.includes('Outdated'),'edited answer export marks historical result outdated');
@@ -313,5 +319,5 @@ function checkStore(source, assert) {
 }
 test('shared store contracts and durable quota recovery',()=>{
  const source=['ctm-layout.js','ctm-store.js'].map(name=>fs.readFileSync(path.join(__dirname,'../_extensions/ctm-libs/ui',name),'utf8')).join('\n');
- assert.equal(checkStore(source,assert.ok),103);
+ assert.equal(checkStore(source,assert.ok),104);
 });

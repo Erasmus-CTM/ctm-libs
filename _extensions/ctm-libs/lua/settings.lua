@@ -13,8 +13,8 @@
 -- opts.shared: fall back to ctm-assessment.<key> (stop-after, lang); a
 -- component's own spelling wins at any level. opts.default: value when unset.
 --
--- The reader runs once per page, on the first value asked for, and only on
--- HTML pages whose metadata has a CTM section: without one, no level sets a
+-- The reader runs once per page, on the first value asked for, on
+-- pages whose metadata has a CTM section: without one, no level sets a
 -- CTM key (Quarto merges every level into the page's metadata), and every
 -- value is its default.
 return function(ctm)
@@ -131,10 +131,6 @@ return function(ctm)
 
   local function read()
     if result then return result end
-    if not quarto.doc.is_format("html") then
-      result = {settings = {}, policies = EMPTY_POLICIES, policyNames = {}}
-      return result
-    end
     assert(pageMeta, "ctm-libs: a CTM setting was read before ctm.settings.load(meta) on this page. "
       .. "Every CTM filter calls ctm.settings.load (or ctm.feedback.prepare) first.")
     if hasSection(pageMeta) then

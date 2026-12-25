@@ -8,6 +8,24 @@ const skip = C.hasQuarto ? false : 'Quarto required';
 const MARKERS = /CRITERIA_MARKER_4412|STARTER_MARKER_9183|POLICY_MARKER_7731/;
 const MESSAGE = /AI feedback is off for this build \(([^)]*\)?)\); ([^\n]*)\./g;
 
+test('only the student task and starter are printed', {skip}, () => {
+  const dir = C.tempdir('ctm-print-ai-');
+  try {
+    C.install(dir);
+    C.write(dir, {'page.qmd': [
+      '---', 'filters: [ctm-libs]', '---', '', '::: {.ai-feedback}', 'Student task.', '',
+      '::: {.feedback-criteria}', 'CRITERIA_MARKER_4412', ':::', '',
+      '::: {.feedback-starter}', 'STARTER_MARKER_9183', ':::', ':::', '',
+    ].join('\n')});
+    const r = C.render(dir, ['page.qmd', '--to', 'gfm']);
+    assert.equal(r.status, 0, r.stderr);
+    const printed = fs.readFileSync(path.join(dir, 'page.md'), 'utf8');
+    assert.match(printed, /Student task\./);
+    assert.match(printed, /STARTER_MARKER_9183/);
+    assert.doesNotMatch(printed, /CRITERIA_MARKER_4412/);
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+});
+
 const activity = [
   '## Spanish', '', 'Context prose with $x^2$.', '',
   '::: {#notes .ai-feedback-context}', 'Notes with $y^3$.', ':::', '',

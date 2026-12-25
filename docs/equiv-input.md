@@ -1,5 +1,7 @@
 # Shared equivalence reasoning input
 
+The reasoning editor uses the page theme’s text and background colours. It follows the selected Quarto theme on a page with a light and dark switch or a single theme.
+
 `ctm.equiv.use()` adds the widget `ui/ctm-equiv-input.js`, its styles and the message catalogue `equiv` once per page. It is the
 one input for an argument written line by line, each line checked by the host when the learner asks for the check: math-exercise's `::: {.equiv}` cells and
 ctm-stack's equivalence reasoning input (STACK's `equiv`) both render through it. It edits and presents; the consumer owns admission

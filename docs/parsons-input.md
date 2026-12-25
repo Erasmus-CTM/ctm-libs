@@ -17,7 +17,7 @@ var editor = ParsonsInput.create({
   renderContent: function (element, text, role) {}, // role: 'item', 'header' or 'index'; default: element.textContent = text
   onChange: function (event) {},                    // {kind: 'drag' | 'key' | 'tap' | 'write' | 'reset', value: editor.read()}
   idPrefix: 'parsons', animation: 80,
-  tap: 'auto',                                      // tap to place: 'auto' (a coarse pointer, or a touch seen on the widget), true or false
+  tap: 'auto',                                      // click or tap to place; true forces touch instructions, false disables click and tap placement
   narrowBelow: 32                                   // the widget's width (rem) under which the regions stack
 }).mount(container, spec);
 editor.read();    // {type: 'parsons', mode, columns, rows, clone, used, available, ts, json}
@@ -109,11 +109,10 @@ column). Without a grab the focus follows the same order. The same keys in the w
 widens the widget); items have less padding and are at least 44 px tall. Nothing scrolls sideways inside the widget at
 320 to 400 px. On a wide screen the layout button shows its text ("Switch layout") with the longer sentence as its title.
 
-**Tap to place.** Active when the primary pointer is coarse (`(pointer: coarse)`) or once a touch pointer has been seen on
-the widget (a laptop with a touch screen: a mouse switches it off again); `tap: true` or `false` in the options forces it. With
-a mouse a click does nothing, as before.
+**Click or tap to place.** Click or tap an item to place it. The instructions follow the last mouse or touch input.
+The `tap: true` option forces the touch instructions. Set `tap: false` for drag and keyboard placement only.
 
-| Tap on | Result |
+| Click or tap on | Result |
 |---|---|
 | an available item, in a proof | it is added to the end of the answer (a copy, with `clone`) |
 | an available item, in grouping or matching | it is selected; then a tap on a column's button "Place in ..." (or its header, or the list) or on an empty cell places it at the end of the column or in the cell |
@@ -121,7 +120,7 @@ a mouse a click does nothing, as before.
 | the selected item | it is let go |
 | an occupied cell (in a matching) | it takes no second item: a tap on its item selects that item (a finger's tap near the edge of a cell lands on the item the browser snaps it to); a click that reaches the cell itself is refused ("That place is taken.") |
 
-The buttons "Place in ..." of the columns are there whenever tap is on, disabled until an item is selected (and the one of the
+The buttons "Place in ..." of the columns are there whenever click or tap placement is enabled, disabled until an item is selected (and the one of the
 column a placed item is in), so that selecting an available item moves nothing on the screen (selecting a placed item adds one row of buttons under it, and takes it away again); the colours of the buttons are the item's, so they
 read on any page in either colour scheme. The selected item has `aria-current="true"` and is named by its own text (not by its
 buttons). The selection is marked by a thick outline, a dashed border and a check mark as well as by colour, and the possible
@@ -141,11 +140,9 @@ instructions, the tap marker and the buttons that follow it, the wording of the 
 click that ends a touch, never between the finger going down and the click, so that nothing moves under the finger. The
 keyboard works the same everywhere (in the stacked layout see above).
 
-**Empty answer.** An empty answer list (each cell in a matching) shows a hint, "Tap or drag steps here", "Tap or drag items
-here" in a column and "Tap or drag here" in a cell (`emptyAnswer`, `emptyColumn`, `emptyCell`); without tap the hint says
-only "drag" (`emptyAnswerDrag`, `emptyColumnDrag`, `emptyCellDrag`), and a locked answer shows none. It is a list element
-hidden from assistive technology (`aria-hidden`), no item (not counted, not in `read()`), and goes with the first item. With
-tap the header of the available items reads "Tap or drag from here:" (`availableHeaderTap`), unless the author gave one.
+**Empty answer.** An empty answer list, column or cell tells the learner to click or drag with a mouse, or tap or drag on a touch screen.
+With `tap: false` the hint says "drag". A locked answer has no hint. The hint goes away when the first item is placed and
+is hidden from assistive technology. The available items use the same wording in their header unless the author gave one.
 On a touch screen the clone's bin is at least 44 px tall.
 
 The texts are in the catalogue `parsons` (en, de, nb, nn); a host that passes an older table gets the English defaults for the

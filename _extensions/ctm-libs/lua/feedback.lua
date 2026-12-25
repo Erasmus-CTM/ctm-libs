@@ -390,7 +390,12 @@ function M.markCallout(c)
   return c
 end
 function M.prepare(doc)
-  if not quarto.doc.is_format("html") then return doc end
+  if not quarto.doc.is_format("html:js") then
+    doc.blocks = doc.blocks:walk({Div = function(div)
+      if div.classes:includes("feedback-criteria") then return {} end
+    end})
+    return doc
+  end
   if doc.meta["ctm-feedback-prepared"] then return doc end
   doc.meta["ctm-feedback-prepared"] = true
   ctm.settings.load(doc.meta)

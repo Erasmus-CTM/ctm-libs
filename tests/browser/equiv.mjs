@@ -8,6 +8,7 @@
 // Needs Playwright (.github/workflows/browser.yml); CHROMIUM_PATH selects a local Chromium. KaTeX (node_modules, `npm ci`) typesets the
 // formulas; without it they are plain text.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import playwright from 'playwright';
 import {serve, hasKatex} from './equiv-fixture.mjs';
 
@@ -168,6 +169,56 @@ async function wide(name, browser, origin) {
   await ctx.close();
 }
 
+async function contrastChecks(browser, origin) {
+  const page = await browser.newPage();
+  try {
+    await page.goto(origin + '/');
+    await rows(page).first().waitFor();
+    for (const theme of [
+      {mode: 'light', system: 'dark', color: 'rgb(55, 58, 60)', background: 'rgb(255, 255, 255)'},
+      {mode: 'dark', system: 'light', color: 'rgb(255, 255, 255)', background: 'rgb(34, 34, 34)'},
+      {mode: '', system: 'light', color: 'rgb(255, 255, 255)', background: 'rgb(34, 34, 34)'},
+    ]) {
+      await page.emulateMedia({colorScheme: theme.system});
+      await page.evaluate(({mode, color, background}) => {
+        document.body.classList.toggle('quarto-dark', mode === 'dark');
+        document.body.classList.toggle('quarto-light', mode === 'light');
+        document.body.style.setProperty('--bs-body-color', color);
+        document.body.style.setProperty('--bs-body-bg', background);
+      }, theme);
+      assert.deepEqual(await rows(page).first().evaluate(input => {
+        const styles = getComputedStyle(input);
+        return [styles.color, styles.backgroundColor];
+      }), [theme.color, theme.background], 'the editor uses the page colours with either system colour scheme');
+    }
+    await page.addStyleTag({content: `summary { color: #373a3c; }
+      .btn-primary { --bs-btn-bg: #2780e3; --bs-btn-hover-bg: #216dc1;
+        --bs-btn-border-color: #2780e3; --bs-btn-hover-border-color: #1f66b6;
+        background: var(--bs-btn-bg); color: white; }`});
+    await page.addStyleTag({content: readFileSync(new URL('../../_extensions/ctm-libs/ui/ctm-ui.css', import.meta.url), 'utf8')});
+    await page.evaluate(() => {
+      const demo = document.createElement('div');
+      demo.style.color = '#fff';
+      demo.innerHTML = '<details class="ctm-reveal hint"><summary>Hint</summary></details>' +
+        '<details class="ctm-reveal solution"><summary>Solution</summary></details>' +
+        ['math-check-btn', 'choice-exercise-check', 'py-exercise-check'].map(name =>
+          `<button class="btn-primary ${name}">Check</button>`).join('');
+      document.body.append(demo);
+    });
+    assert.deepEqual(await page.locator('.ctm-reveal > summary').evaluateAll(headings => headings.map(h => getComputedStyle(h).color)),
+      ['rgb(255, 255, 255)', 'rgb(255, 255, 255)']);
+    for (const ratio of await page.locator('button.btn-primary').evaluateAll(buttons => {
+      const luminance = rgb => rgb.match(/\d+/g).slice(0, 3).map(Number)
+        .map(value => (value /= 255) <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)
+        .reduce((sum, value, index) => sum + value * [.2126, .7152, .0722][index], .05);
+      return buttons.map(button => {
+        const style = getComputedStyle(button);
+        return luminance(style.color) / luminance(style.backgroundColor);
+      });
+    })) assert.ok(ratio >= 4.5, `Check button contrast in Cosmo: ${ratio.toFixed(2)}`);
+  } finally { await page.close(); }
+}
+
 for (const name of browsers) {
   const {server, origin} = await serve();
   const options = {};
@@ -176,6 +227,7 @@ for (const name of browsers) {
   try {
     for (const device of PHONES[name] || []) for (const width of WIDTHS) { await suite(name, browser, origin, device, width); await stability(name, browser, origin, device, width); }
     await wide(name, browser, origin);
+    await contrastChecks(browser, origin);
     console.log(name + ': ok' + (hasKatex ? '' : ' (without KaTeX)'));
   } finally { await browser.close(); server.close(); }
 }
