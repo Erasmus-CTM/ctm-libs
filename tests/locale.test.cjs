@@ -51,9 +51,15 @@ for (const [namespace, languages] of [['math-exercise', ['en', 'de', 'nb']], ['p
           if (namespace === 'py-exercise' && key === 'btnCheckTitle') expected = {
             en: 'Run checks (Shift+Enter or Ctrl+Enter; Cmd+Enter on a Mac)',
             de: 'Code prüfen (Shift+Enter oder Strg+Enter; Cmd+Enter auf dem Mac)'}[lang];
-          // Keep the historical golden unchanged; input examples are plain CAS syntax.
-          if (namespace === 'math-exercise' && key === 'legend') expected[0][1] =
-            'x^2 ' + {en:'or',de:'oder',nb:'eller'}[lang] + ' x**2';
+          // Keep the historical catalogue intact. Account for the revised input examples.
+          if (namespace === 'math-exercise' && key === 'legend') {
+            const or = {en: 'or', de: 'oder', nb: 'eller'}[lang];
+            expected[0][1] = 'x^2 ' + or + ' x**2';
+            expected[5][1] = 'e ' + or + ' E';
+            expected.splice(6, 0,
+              ['e^x', 'e^x ' + or + ' exp(x)', {en: 'Exponential', de: 'Exponentialfunktion', nb: 'Eksponentialfunksjon'}[lang]],
+              ['i', 'i ' + or + ' I', {en: 'Imaginary unit', de: 'Imaginäre Einheit', nb: 'Imaginær enhet'}[lang]]);
+          }
           assert.deepEqual(plain(table[key]), expected, lang + '.' + key);
         }
       }
