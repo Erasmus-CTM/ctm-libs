@@ -149,10 +149,10 @@ test('a mouse click places a step and changes the instructions to match the inpu
   const fine = page({}, {coarse: false});
   try {
     assert.equal(fine.wrap.dataset.tap, 'false');
+    assert.match(fine.wrap.querySelector('.ctm-parsons-hint').textContent, /Click or drag/);
     await tap(fine, pool(fine, 'a'));
     assert.deepEqual(fine.editor.read().used, [[['a']]], 'a click places the step');
     assert.equal(fine.changes.length, 1);
-    assert.match(fine.wrap.querySelector('.ctm-parsons-hint').textContent, /Click or drag/);
     const down = type => { const e = new fine.win.MouseEvent('pointerdown', {bubbles: true}); Object.defineProperty(e, 'pointerType', {value: type}); fine.wrap.dispatchEvent(e); };
     down('touch');
     await tap(fine, pool(fine, 'b')); assert.deepEqual(fine.editor.read().used, [[['a','b']]], 'a touch seen at run time also places');
@@ -484,11 +484,11 @@ test('nothing on the screen changes between a pointer going down and the click t
   const b = page({}, {coarse: false});
   try {
     assert.equal(b.wrap.dataset.tap, 'false'); assert.equal(helpHidden(b), false);
-    assert.equal(b.host.querySelector('.ctm-parsons-hint').textContent, 'Drag steps here');
-    assert.equal(b.host.querySelector('.ctm-parsons-available-box .ctm-parsons-head').textContent, 'Drag from here:');
+    assert.equal(b.host.querySelector('.ctm-parsons-hint').textContent, 'Click or drag steps here');
+    assert.equal(b.host.querySelector('.ctm-parsons-available-box .ctm-parsons-head').textContent, 'Click or drag from here:');
     pointer(b, pool(b, 'b'), 'pointerdown', 'touch');
     assert.equal(b.wrap.dataset.tap, 'false', 'not yet: the finger is down'); assert.equal(helpHidden(b), false);
-    assert.equal(b.host.querySelector('.ctm-parsons-hint').textContent, 'Drag steps here');
+    assert.equal(b.host.querySelector('.ctm-parsons-hint').textContent, 'Click or drag steps here');
     await tap(b, pool(b, 'b'));
     assert.deepEqual(b.editor.read().used, [[['b']]], 'the tap itself counted');
     assert.equal(b.wrap.dataset.tap, 'true'); assert.equal(helpHidden(b), true);

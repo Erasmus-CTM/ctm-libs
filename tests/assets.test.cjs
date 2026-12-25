@@ -88,6 +88,19 @@ test('CDN mode preserves normal MathJax and accepts existing URL overrides witho
     assert.match(C.html(p.dir,p.file), /https:\/\/cdn\.jsdelivr\.net\/npm\/mathjax/);
   } finally {fs.rmSync(p.dir,{recursive:true,force:true});}
 });
+
+test('a single-file page without formulas does not warn about remote MathJax', {skip: !C.hasQuarto}, () => {
+  const p = project();
+  try {
+    const config = path.join(p.dir, '_quarto.yml'), page = path.join(p.dir, p.file);
+    fs.writeFileSync(config, fs.readFileSync(config, 'utf8').replace('theme: [default, offline.scss]',
+      'theme: [default, offline.scss]\n    embed-resources: true'));
+    fs.writeFileSync(page, fs.readFileSync(page, 'utf8').replace('$x^2$', 'A task with prose.'));
+    const result = render(p.dir);
+    assert.equal(result.status, 0, result.stderr);
+    assert.doesNotMatch(result.stderr, /formulas in this file need the network/);
+  } finally { fs.rmSync(p.dir, {recursive:true, force:true}); }
+});
 test('local preflight rejects missing bundle, wrong versions, missing resources/theme, overrides and packages outside subset', {skip: !C.hasQuarto}, () => {
   const cases = [
     [{manifest:false}, /manifest is missing or invalid/],

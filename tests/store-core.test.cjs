@@ -319,5 +319,5 @@ function checkStore(source, assert) {
 }
 test('shared store contracts and durable quota recovery',()=>{
  const source=['ctm-layout.js','ctm-store.js'].map(name=>fs.readFileSync(path.join(__dirname,'../_extensions/ctm-libs/ui',name),'utf8')).join('\n');
- assert.equal(checkStore(source,assert.ok),103);
+ assert.equal(checkStore(source,assert.ok),104);
 });

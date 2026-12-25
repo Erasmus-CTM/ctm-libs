@@ -53,6 +53,8 @@
     flipLabel: 'Switch layout',
     emptyAnswer: 'Tap or drag steps here', emptyColumn: 'Tap or drag items here', emptyCell: 'Tap or drag here',
     emptyAnswerDrag: 'Drag steps here', emptyColumnDrag: 'Drag items here', emptyCellDrag: 'Drag here',
+    emptyAnswerClick: 'Click or drag steps here', emptyColumnClick: 'Click or drag items here', emptyCellClick: 'Click or drag here',
+    availableHeaderClick: 'Click or drag from here:',
     selectedPool: function (i) { return 'Selected ' + i + '. Tap a column to place it.'; },
     selectedPoolCell: function (i) { return 'Selected ' + i + '. Tap an empty cell to place it.'; },
     selectedPlaced: function (i, l, p, c) { return sub('Selected {i}, position {p} of {c} in {l}. Use the buttons to move it.', { i: i, l: l, p: p, c: c }); },
