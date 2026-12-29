@@ -1341,3 +1341,7 @@ type. Cancellation (native file input `cancel` event) resolves to an empty
 array. Dialog errors reject the promise. Use a current browser supporting
 that event. The filter is a hint. The caller validates and reads the
 returned Files in browser order. No worker or network access is needed.
+
+With Playwright installed, run `node tests/browser/file-picker.mjs` for
+a standalone browser check. It uses a real file chooser and dispatches
+the native input's cancel event to simulate dismissal.
