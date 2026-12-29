@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "erasmus-ctm-data"
+version = "0.1.0"
+description = "Read Measurement CSV files in Python and Jupyter"
+requires-python = ">=3.9"
+dependencies = ["numpy"]
+license = "AGPL-3.0-or-later"
+
+[project.optional-dependencies]
+plot = ["matplotlib"]
+
+[tool.setuptools]
+py-modules = ["ctm_data"]
+package-dir = {"" = "_extensions/ctm-libs/python"}

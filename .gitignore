@@ -12,3 +12,6 @@ __pycache__/
 /_ci/
 /.pyodide-cache/
 /.worker-profile-*/
+
+/build/
+*.egg-info/
