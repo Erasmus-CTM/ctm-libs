@@ -21,6 +21,8 @@ filters: [ctm-assessment]
 
 ## What it provides
 
+- **[Measurement CSV](docs/measurements.md).** Read samples and markers in Python, Jupyter or a CTM Python cell.
+
 - **Settings, key by key.** One reader for every CTM section (`ai-feedback`,
   `ctm-assessment`, `math-exercise`, `py-exercise`, `choice-exercise`,
   `pyodide`, `stack`) across `_quarto.yml`,

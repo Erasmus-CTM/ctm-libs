@@ -60,7 +60,7 @@ class Measurements(unittest.TestCase):
                     "2,NaN", "2,1e999", "1,1.", "3,+2", "2,٣", '2,"1"', "-2,4",
                     "2147483648,5", "0,4\n\n", "7,2\n7,4", "8,2\n6,4"):
             with self.subTest(row=row), self.assertRaises(RecordingError):
-                self.read("elapsed_ms,T\n" + row + "\n" if not row else "elapsed_ms,T\n" + row)
+                self.read("elapsed_ms,T\n" + (row or "\n"))
         with self.assertRaisesRegex(RecordingError, "Line 2.*UTF-8"):
             self.read(b"elapsed_ms,t\n2,\xff")
         for rows in ("1,0,1,2,", "5,8,1,,", "4,0,0,2,\n5,1,1,2,", "3,0,0,2,\n3,2,2,,",
