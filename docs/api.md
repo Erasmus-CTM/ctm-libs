@@ -1321,3 +1321,23 @@ controls, notifies the consumer of the new start, and uses the normal restart
 path after a fatal worker failure. `onFailure(error)` reports fatal worker
 failures so IDE controls can disable Run while keeping editing/export available.
 A normal Stop/restart is not reported as a fatal failure.
+
+## Local file picker
+
+Load `_extensions/ctm-libs/runtime/file-picker.js` as a classic script from
+your local bundle (AGPL-3.0-or-later, see LICENSE and NOTICE). A component
+can register it with `ctm.deps.html({name = "ctm-file-picker", scripts = {"runtime/file-picker.js"}})`.
+A plain HTML page needs only the script and a user action.
+
+```js
+button.onclick = async () => {
+  const files = await window.CTMFilePicker.pick({accept: ".csv", multiple: true});
+  console.log(files.map(file => file.name));
+};
+```
+
+Call directly in the click handler. The defaults allow one file of any
+type. Cancellation (native file input `cancel` event) resolves to an empty
+array. Dialog errors reject the promise. Use a current browser supporting
+that event. The filter is a hint. The caller validates and reads the
+returned Files in browser order. No worker or network access is needed.
