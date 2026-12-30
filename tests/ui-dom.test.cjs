@@ -52,6 +52,32 @@ test('the switch: shown by the script, lecture first, reading opens every readin
   w.close();
 });
 
+test('a leading switch shares the Python status row without replacing any controls', async () => {
+  const header = '<header id="title-block-header"></header>';
+  const row = '<div id="qpyodide-status-message-body"><div><p id="qpyodide-status-message-text">Ready</p>'
+    + '<div id="qpyodide-status-right"><button>Settings</button></div></div></div>';
+  for (const late of [false, true]) {
+    const w = await load(header + BODY, {before(w) {
+      const mount = () => { w.document.querySelector('header').innerHTML = row; };
+      if (late) w.document.addEventListener('DOMContentLoaded', mount);
+      else mount();
+    }});
+    const doc = w.document;
+    assert.equal(doc.querySelectorAll('.ctm-modes').length, 1);
+    const group = doc.querySelector('#qpyodide-status-message-body .ctm-modes');
+    assert.equal(group.nextElementSibling.textContent, 'Ready');
+    assert.equal(doc.querySelector('#qpyodide-status-right button').textContent, 'Settings');
+    const reading = group.querySelector('[data-mode=reading]');
+    assert.equal(reading.title, group.querySelector('.ctm-modes-status').dataset.reading);
+    reading.click();
+    assert.deepEqual(opened(w), ['one', 'two']);
+    w.close();
+  }
+  const w = await load(header.replace('</header>', row + '</header>') + '<p>Intro</p>' + BODY);
+  assert.ok(w.document.querySelector('p + .ctm-modes'), 'honour a later marker in the lesson');
+  w.close();
+});
+
 test('the status line: its first text comes before its live region, so loading announces nothing', async () => {
   const records = [];
   const w = await load(BODY, {before: w => {

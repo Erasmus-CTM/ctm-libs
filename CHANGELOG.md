@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The two reading modes now share a compact control. At the top of a lesson it sits next to Python's status when available. Screen readers still announce mode changes.
+
 - The input help now shows `e`, `e^x` and `i` next to the existing mathematical spellings in English, German and Norwegian. The obsolete Euler hint is gone.
 
 - Printing a sorting exercise hides its interactive controls.
