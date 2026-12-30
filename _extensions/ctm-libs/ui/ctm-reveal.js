@@ -5,7 +5,7 @@
  *   closes every reading step (details.ctm-reveal.reading-step), "reading"
  *   opens them all. The mode lasts for the browser tab, per course:
  *   sessionStorage "ctm|1|<course>|~mode"; a new tab starts in lecture mode.
- *   The status line gets its live region after its first text, so loading
+ *   The status gets its live region after its first text, so loading
  *   the page announces nothing; switching does.
  * - Printing opens the reading steps and restores them afterwards.
  * - Opening or closing reveals dispatches one resize per animation frame, so
@@ -53,6 +53,14 @@
   }, true);
 
   var mode = 'lecture';
+  // Pyodide builds its status row in a module script, sometimes after the
+  // lesson has been parsed. Keep explicitly positioned switches in place.
+  function joinStatusRow() {
+    var group = document.querySelector('#title-block-header + .ctm-modes');
+    var message = document.querySelector('#title-block-header #qpyodide-status-message-text');
+    if (group && message && !group.contains(document.activeElement)) message.before(group);
+  }
+
   function select(next, remember) {
     mode = next === 'reading' ? 'reading' : 'lecture';
     each(readingSteps(), function (step) { step.open = mode === 'reading'; });
@@ -71,14 +79,19 @@
   function startModes() {
     var groups = document.querySelectorAll('.ctm-modes');
     if (!groups.length) return;
+    joinStatusRow();
+    if (document.readyState !== 'complete') {
+      document.addEventListener('DOMContentLoaded', joinStatusRow, {once: true});
+    }
     var stored = null;
     try { stored = sessionStorage.getItem(key('~mode')); } catch (error) { stored = null; }
     select(stored === 'reading' ? 'reading' : 'lecture', false);
     each(groups, function (group) {
+      var status = group.querySelector('.ctm-modes-status');
       each(group.querySelectorAll('button[data-mode]'), function (button) {
+        if (status) button.title = status.getAttribute('data-' + button.getAttribute('data-mode')) || '';
         button.addEventListener('click', function () { select(button.getAttribute('data-mode'), true); });
       });
-      var status = group.querySelector('.ctm-modes-status');
       if (status) {
         status.setAttribute('role', 'status');
         status.setAttribute('aria-live', 'polite');

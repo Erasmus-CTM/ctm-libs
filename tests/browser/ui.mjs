@@ -916,6 +916,13 @@ async function reveals(browser, base, name) {
   const steps = () => page.evaluate(() => [...document.querySelectorAll('details.reading-step')].map(d => d.open));
   const pressed = () => page.evaluate(() => [...document.querySelectorAll('.ctm-modes button')].map(b => b.getAttribute('aria-pressed')).join());
   assert.equal(await page.isVisible('.ctm-modes'), true, name + ': the script shows the switch');
+  const compact = await page.evaluate(() => {
+    const group = document.querySelector('.ctm-modes');
+    const [first, second] = [...group.querySelectorAll('button')].map(b => b.getBoundingClientRect());
+    return first.top === second.top && group.getBoundingClientRect().height < first.height + 12
+      && group.querySelector('.ctm-modes-status').getBoundingClientRect().height <= 1;
+  });
+  assert.ok(compact, name + ': both choices share one compact row with a screen reader status');
   assert.deepEqual(await steps(), [false, false]);
   await page.click('.ctm-modes button[data-mode="reading"]');
   assert.deepEqual(await steps(), [true, true], name + ': reading opens every reading step');
